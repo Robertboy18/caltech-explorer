@@ -20,16 +20,33 @@ export function diningFurniture(kit) {
     }
     solid(x, z, 0.49, 0.515, false)
     chairs.push([x, z, angle])
-    piece(rounded, 0, 0.446, 0, 0.474, 0.068, 0.473, '#988b84', 'fabric')
-    piece(rounded, 0, 0.402, 0, 0.459, 0.032, 0.465, '#89543b', 'wood')
-    shell(x, 0, z, '#c5843f', angle)
-    for (const r of sides) {
-      piece(box, 0.188 * r, 0.205, -0.189, 0.025, 0.41, 0.028, frame, 'metal')
-      piece(box, 0.188 * r, 0.397, 0.223, 0.029, 0.793, 0.03, frame, 'metal', 0.069)
-      piece(box, 0.188 * r, 0.363, -0.003, 0.028, 0.031, 0.441, frame, 'metal')
-      piece(drum, 0.191 * r, 0.716, 0.254, 0.025, 0.019, 0.025, '#b7b4ab', 'metal', pi / 2)
+    // The 2025 and May 2026 entrance views show open, stained-wood backs
+    // in the west room. Keep the older curved shells along the north glass.
+    if (z > 1) {
+      const stain = '#794033'
+      piece(rounded, 0, 0.446, 0, 0.474, 0.068, 0.473, '#bea08a', 'upholstery')
+      piece(rounded, 0, 0.402, 0, 0.459, 0.032, 0.465, stain, 'wood')
+      for (const r of sides) {
+        piece(box, 0.188 * r, 0.205, -0.189, 0.034, 0.41, 0.033, stain, 'wood')
+        piece(box, 0.188 * r, 0.425, 0.214, 0.03, 0.85, 0.024, stain, 'wood', 0.06)
+        piece(box, 0.188 * r, 0.182, 0, 0.023, 0.026, 0.409, stain, 'wood')
+      }
+      piece(box, 0, 0.182, 0.2, 0.38, 0.027, 0.023, stain, 'wood')
+      piece(box, 0, 0.811, 0.237, 0.427, 0.092, 0.026, stain, 'wood', 0.06)
+      for (let i = -2; i <= 2; i++)
+        piece(box, i * 0.062, 0.621, 0.226, 0.024, 0.3, 0.016, stain, 'wood', 0.06)
+    } else {
+      piece(rounded, 0, 0.446, 0, 0.474, 0.068, 0.473, '#988b84', 'fabric')
+      piece(rounded, 0, 0.402, 0, 0.459, 0.032, 0.465, '#89543b', 'wood')
+      shell(x, 0, z, '#c5843f', angle)
+      for (const r of sides) {
+        piece(box, 0.188 * r, 0.205, -0.189, 0.025, 0.41, 0.028, frame, 'metal')
+        piece(box, 0.188 * r, 0.397, 0.223, 0.029, 0.793, 0.03, frame, 'metal', 0.069)
+        piece(box, 0.188 * r, 0.363, -0.003, 0.028, 0.031, 0.441, frame, 'metal')
+        piece(drum, 0.191 * r, 0.716, 0.254, 0.025, 0.019, 0.025, '#b7b4ab', 'metal', pi / 2)
+      }
+      piece(box, 0, 0.177, 0.218, 0.389, 0.021, 0.027, frame, 'metal')
     }
-    piece(box, 0, 0.177, 0.218, 0.389, 0.021, 0.027, frame, 'metal')
     if (occupied) {
       // Compressed cushion, tabletop, foot bar and hand reach in metres.
       patrons.push([x, z, pi + angle, 0.461, round ? 0.778 : 0.7665, null, round ? 0.426 : 0.477])
@@ -39,7 +56,7 @@ export function diningFurniture(kit) {
     const w = alongX ? 1.68 : 1.024,
       d = alongX ? 1.024 : 1.68
     solid(x, z, w, d)
-    rounded(x, 0.741, z, w, 0.051, d, '#ffffff', 'laminate')
+    rounded(x, 0.741, z, w, 0.051, d, alongX ? '#ffd9c9' : '#ffffff', 'laminate')
     rounded(x, 0.718, z, w + 0.012, 0.032, d + 0.012, graphite)
     for (const side of sides) {
       const a = x + (alongX ? 0.451 * side : 0),
@@ -119,7 +136,7 @@ function partition({ box, solid, fixture }) {
     [-9.048, 3.28],
   ]) {
     const s = Math.sign(x)
-    box(x, 1.934, z, 0.058, 0.296, 0.301, '#49362a')
+    box(x, 1.934, z, 0.082, 0.296, 0.301, '#49362a')
     box(x - s * 0.055, 1.934, z, 0.098, 0.211, 0.204, '#ffdfa1', 'light')
     for (const u of [-1, 1])
       box(x - s * 0.054, 1.934, z + u * 0.099, 0.105, 0.257, 0.019, '#b1845e')
@@ -170,19 +187,20 @@ function partition({ box, solid, fixture }) {
       )
     }
   }
-  // Geometric color fields stand in for the framed artwork in the tour.
+  // Gold piers under the shallow cove. The three prints are original
+  // hillside studies, sized relative to the sconces and chair backs.
+  box(8.906, 3.501, 1.88, 0.386, 0.085, 8.04, '#ffe4af', 'light')
+  box(8.685, 3.495, 1.88, 0.065, 0.117, 8.06, '#ddbe86')
+  for (const z of [-1.16, 1.24, 4.53])
+    box(9.076, 1.746, z, 0.058, 3.49, 0.913, '#ca843c')
   for (const [i, z] of [-3.116, 0.03, 2.922].entries()) {
-    box(9.048, 1.792, z, 0.087, 1.27, 1.032, '#482e22', 'wood')
-    box(8.998, 1.792, z, 0.018, 1.17, 0.947, '#eee3c8')
-    for (let j = 0; j < 6; j++)
-      box(
-        8.977,
-        1.414 + 0.151 * j,
-        z,
-        0.011,
-        0.149,
-        0.738,
-        ['#546957', '#be6747', '#b98449', '#715648', '#556869', '#2f3f42'][(i + j) % 6],
-      )
+    box(9.048, 1.834, z, 0.1, 0.826, 0.899, '#422c21', 'wood')
+    box(8.998, 1.834, z, 0.018, 0.741, 0.817, '#f8edd8')
+    box(8.987, 1.837, z, 0.008, 0.524, 0.625, ['#89abba', '#edb78b', '#81a3a7'][i])
+    for (let j = 0; j < 9; j++) {
+      const h = 0.248 + 0.109 * Math.sin(j * 0.82 + i * 2.2)
+      box(8.98, 1.575 + h / 2, z + (j - 4) * 0.069, 0.009, h, 0.069, j % 3 ? '#546957' : '#456264')
+    }
+    box(8.972, 1.66, z, 0.01, 0.12, 0.621, ['#995033', '#8b705a', '#c88843'][i])
   }
 }

@@ -651,19 +651,14 @@ function registers(kit) {
   }
   const rail = (x, w) => {
     const v = -1.36
-    for (const side of sides) {
-      const a = x + w * 0.435 * side
+    const span = w - 0.22
+    for (const a of [x - span / 2, x, x + span / 2]) {
       drum(a, 0.503, v, 0.046, 1.001, 0.046, steel, 'metal')
-      drum(a, 0.034, v, 0.206, 0.051, 0.206, iron, 'metal')
+      drum(a, 0.0255, v, 0.206, 0.051, 0.206, iron, 'metal')
+      drum(a, 0.949, v, 0.067, 0.103, 0.067, iron)
     }
     solid(x, v, w, 0.226)
-    box(x, 1.014, v, w, 0.077, 0.213, chrome, 'metal')
-    box(x, 0.369, v, w - 0.451, 0.033, 0.039, steel, 'metal')
-    for (const u of [x - 0.226, x + 0.132]) {
-      box(u, 1.139, v, 0.165, 0.179, 0.046, '#e1d7bf')
-      box(u, 1.182, v + 0.027, 0.113, 0.021, 0.009, '#ba6736')
-      box(u, 1.086, v + 0.027, 0.106, 0.019, 0.009, '#584d43')
-    }
+    box(x, 0.946, v, span, 0.062, 0.018, '#201e23')
   }
   rail(3.208, 5.47)
   rail(-3.985, 5.34)
@@ -682,20 +677,52 @@ function registers(kit) {
   casework(kit, 4.878, -4.185, 3.94, 1.134)
   shields(kit, 4.878, -4.185, 3.89, 2)
   for (let j = 0; j < 8; j++) pan(kit, 3.289 + j * 0.449, -4.185, j + 1)
-  for (const [i, u] of [-5.207, 4.665].entries()) {
-    box(u, 2.91, -4.091, 1.484, 0.396, 0.06, '#ece4d2')
-    const sign = painted(480, 128, (g, w, h) => {
-      g.fillStyle = '#f0e5d6'
-      g.fillRect(0, 0, w, h)
-      g.fillStyle = i ? '#efad36' : '#9c473a'
-      g.fillRect(21, 21, 95, 86)
-      g.fillStyle = '#39372e'
-      g.font = 'bold 56px sans-serif'
-      g.fillText(i ? 'Deli' : 'Grab & Go', 144, 85)
-    })
-    kit.panel(u, 2.91, -4.056, 1.461, 0.382, sign)
-    for (const side of sides) drum(u + side * 0.592, 3.31, -4.09, 0.017, 0.448, 0.017, steel)
-  }
+  box(4.665, 2.91, -4.091, 1.484, 0.396, 0.06, '#ece4d2')
+  const sign = painted(480, 128, (g, w, h) => {
+    g.fillStyle = '#f0e5d6'
+    g.fillRect(0, 0, w, h)
+    g.fillStyle = '#efad36'
+    g.fillRect(21, 21, 95, 86)
+    g.fillStyle = '#39372e'
+    g.font = 'bold 56px sans-serif'
+    g.fillText('Deli', 144, 85)
+  })
+  kit.panel(4.665, 2.91, -4.056, 1.461, 0.382, sign)
+  for (const side of sides) drum(4.665 + side * 0.592, 3.31, -4.09, 0.017, 0.448, 0.017, steel)
+
+  drum(-5.207, 3.105, -4.091, 0.044, 0.206, 0.044, iron, 'metal')
+  box(-5.207, 2.62, -4.091, 1.486, 0.866, 0.076, iron)
+  kit.panel(-5.207, 2.62, -4.048, 1.42, 0.806, diningMonitor('Grab & Go'))
+  box(9.032, 2.811, 1.326, 0.12, 0.846, 1.484, iron)
+  kit.panel(8.965, 2.811, 1.326, 1.427, 0.791, diningMonitor('Browne Dining'), -half)
+}
+
+// Illustrative station cards, with no time-sensitive menu or prices.
+function diningMonitor(title) {
+  return painted(480, 270, (g, w, h) => {
+    g.fillStyle = '#175788'
+    g.fillRect(0, 0, w, h)
+    g.fillStyle = '#bfe6f5'
+    g.fillRect(5, 5, 349, 183)
+    g.fillStyle = '#ce3841'
+    g.fillRect(5, 189, 349, 49)
+    g.fillStyle = '#fff8eb'
+    g.font = 'bold 34px sans-serif'
+    g.fillText(title, 21, 225)
+    g.font = 'bold 20px sans-serif'
+    g.fillText('Caltech', 373, 49)
+    g.fillText('Dining', 373, 74)
+    for (let i = 0; i < 3; i++) {
+      const x = 18 + i * 111
+      g.fillRect(x, 22, 100, 146)
+      g.fillStyle = ['#ecc573', '#69ad85', '#ee9964'][i]
+      g.fillRect(x, 22, 100, 27)
+      g.fillStyle = '#7797ac'
+      for (let j = 0; j < 6; j++) g.fillRect(x + 7, 63 + j * 17, 83 - ((i + j) % 3) * 10, 4)
+      g.fillStyle = '#fff8eb'
+    }
+    g.fillRect(6, 244, 468, 20)
+  })
 }
 
 function canopies({ assembly, box, drum }) {
@@ -733,7 +760,7 @@ function canopies({ assembly, box, drum }) {
       box(u + s * w * 0.284, 4.658, v, 0.147, 0.93, 0.163, '#918475')
       for (let j = 0; j < 3; j++) {
         const a = u - w * 0.338 + w * 0.338 * j
-        drum(a, 3.383, v + s * d * 0.265, 0.207, 0.04, 0.207, '#fffadd', 'light')
+        drum(a, u < -3 ? 3.165 : 3.386, v + s * d * 0.265, 0.207, 0.04, 0.207, '#fffadd', 'light')
       }
     }
   }

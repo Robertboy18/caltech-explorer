@@ -63,13 +63,15 @@ export function carpet(c, chairs) {
   const { data } = grain().image
   for (let y = 0, k = 0; y < 96; y++) {
     for (let x = 0; x < 96; x++, k += 4) {
-      const dir = Math.abs((x % 48) - 24)
-      const stitch = (y + dir) % 8
+      // Quarter-turn carpet tiles, two across each repeat. Keep the low
+      // frequency tone difference when the individual threads mip out.
+      const turn = (x < 48) !== (y < 48)
+      const stitch = (turn ? x : y) % 8
       const value =
-        (data[k + 2] - 128) * 0.026 + (stitch < 3 ? 4 : -3) + ((x + y) % 4 === 0 ? -3 : 1)
-      weave.data[k] = 37 + value
-      weave.data[k + 1] = 29 + value
-      weave.data[k + 2] = 26 + value
+        (data[k + 2] - 128) * 0.06 + (stitch < 3 ? 4 : -3) + (turn ? 3 : -3)
+      weave.data[k] = 59 + value
+      weave.data[k + 1] = 50 + value
+      weave.data[k + 2] = 46 + value
       weave.data[k + 3] = 255
     }
   }
