@@ -143,6 +143,45 @@ describe('Bechtel ground-floor island sink', () => {
 })
 
 describe('Bechtel ground-floor wall kitchen', () => {
+  it('recesses the dark tile above the uppers, with a storage cupboard over the fridge', () => {
+    const { parts } = build(1)
+    const at = (depth, y, u) => parts.filter(p => inside(p, w - depth, y, -1.948 + u))
+    expect(at(.061, 2.39, .21).some(p => p.name === 'box metal')).toBe(true)
+    expect(at(.212, 2.39, .21)).toHaveLength(0)
+    expect(at(.34, 2.185, 0).some(p => p.name === 'box wood')).toBe(true)
+    expect(at(.483, 2.233, -1.6).some(p => p.color === '#e6e8e2')).toBe(true)
+    expect(at(.238, 2.673, 0).some(p => p.name === 'box wood')).toBe(true)
+    const shelf = at(.34, 2.185, 0).find(p => p.name === 'box wood')
+    const plates = parts.filter(p => p.name === 'drum matte' &&
+      Math.abs(p.center.z - (-1.948 + 1.79)) < .01 && p.center.y > 2)
+    expect(plates).toHaveLength(4)
+    expect(Math.min(...plates.map(p => p.bounds.min.y))).toBeCloseTo(shelf.bounds.max.y, 4)
+  })
+
+  it('anchors the fridge pulls to the appliance face', () => {
+    const { parts } = build(1)
+    const door = parts.find(p => inside(p, w - .702, 1.03, -1.948 - 1.58))
+    const pulls = parts.filter(p => p.color === '#928882')
+    expect(pulls).toHaveLength(2)
+    for (const pull of pulls) {
+      expect(pull.bounds.intersectsBox(door.bounds)).toBe(true)
+      expect(pull.bounds.max.x).toBeGreaterThanOrEqual(door.bounds.min.x)
+      expect(pull.bounds.min.x).toBeLessThan(door.bounds.min.x)
+    }
+  })
+
+  it('carries concrete form joints across the slab without burying the downlights', () => {
+    const { parts } = build(1)
+    const joints = parts.filter(p => p.center.y > h - .06 && p.name === 'box matte'
+      && Math.min(p.size.x, p.size.z) < .026 && Math.max(p.size.x, p.size.z) > 10)
+    expect(joints.filter(p => p.size.x > 10).length).toBeGreaterThanOrEqual(3)
+    expect(joints.filter(p => p.size.z > 10).length).toBeGreaterThanOrEqual(5)
+    const lights = parts.filter(p => p.name === 'drum light' && p.center.y > h - .06)
+    expect(lights.length).toBeGreaterThan(4)
+    for (const light of lights) for (const seam of joints)
+      expect(seam.bounds.intersectsBox(light.bounds)).toBe(false)
+  })
+
   it('has a chevron backsplash and keeps the wall sink and tap', () => {
     const { parts } = build(1)
     const strokes = chevrons(parts)

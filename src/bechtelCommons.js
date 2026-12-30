@@ -19,38 +19,68 @@ function glazedBay(k, window, x, z, width) {
 }
 
 function pendant(k, x, z) {
+  k.drum(x, 3.023, z, .124, .042, .124, midnight, 'metal')
   k.drum(x, 2.56, z, 0.014, 1.028, 0.014, midnight, 'metal')
   k.drum(x, 2.111, z, 0.086, 0.102, 0.086, midnight, 'metal')
   k.cone(x, 2.015, z, 0.344, 0.149, 0.344, midnight, 'metal')
   k.drum(x, 1.937, z, 0.318, 0.016, 0.318, '#fff4d5', 'light')
 }
 
-// Alternating slanted strokes over the dark splash, right of the refrigerator.
+// The dark tile continues into the open shelf above the cupboards in the
+// ZGF kitchen views. Keep the strips in the existing wall material batches.
 function chevron(f) {
-  for (let i = 0; i < 14; i++)
-    for (let j = 0; j < 3; j++)
-      f.box(-1.2 + i * 0.24, 1.04 + j * 0.175, 0.08, 0.29, 0.018, 0.008,
-        '#3a3b3f', 'matte', 0, 0, i % 2 ? -0.6 : 0.6)
+  for (let i = 0; i < 22; i++) {
+    const x = -1.263 + .156 * i, angle = i % 2 ? -.69 : .69
+    for (let j = 0; j < 5; j++)
+      f.box(x, 1.018 + j * .099, .08, .202, .01, .008, '#3a3b3f', 'matte', 0, 0, angle)
+    if (i < 18) for (let j = 0; j < 4; j++)
+      f.box(x, 2.283 + j * .083, .08, .202, .009, .008, '#3e4041', 'metal', 0, 0, angle)
+  }
+}
+
+// Keep the returns within the existing run, including the open ends.
+function niche(f) {
+  const maple = '#f9dfb1'
+  f.box(.37, 2.397, .056, 3.445, .448, .046, '#575659', 'metal')
+  f.box(.37, 2.185, .215, 3.447, .034, .401, maple, 'wood')
+  f.box(0, 2.755, .301, 4.317, .27, .58, maple, 'wood')
+  f.box(0, 2.965, .294, 4.316, .15, .564, midnight)
+  for (const s of sides) {
+    f.box(-1.753 + s * .194, 2.33, .342, .38, .567, .674, '#e6e8e2')
+    f.box(-1.753 + s * .024, 2.21, .692, .044, .089, .034, steel)
+    f.drum(.038 + s * .92, 2.615, .333, .081, .012, .081, '#ffefc4', 'light')
+  }
+  for (const x of [1.478, 2.11])
+    f.box(x, 2.404, .213, .037, .434, .4, maple, 'wood')
+  for (let i = 0; i < 4; i++)
+    f.drum(1.79, 2.218 + i * .032, .233, .242, .032, .242, '#f4f2e7')
+  f.drum(-.735, 2.267, .244, .143, .132, .143, '#73694e')
+  for (const s of sides)
+    f.oval(-.735 + .024 * s, 2.369, .24, .069, .165, .044, '#77853f', 'matte', 0, 0, s * .51)
 }
 
 function kitchen(f, ground = false) {
   f.solid(0, 0.342, 4.32, 0.684)
   f.box(0, 1.51, 0.019, 4.326, 3.02, 0.038, timber, 'wood')
   f.box(0, 1.191, 0.056, 4.21, 0.68, 0.046, '#514d48')
-  if (ground) chevron(f)
+  if (ground) {
+    chevron(f)
+    niche(f)
+  }
   f.box(0, 0.429, 0.314, 4.248, 0.856, 0.589, ground ? '#cbc5b9' : '#5c5146')
   f.box(0, 0.897, 0.338, 4.262, 0.082, 0.659, pale)
   f.box(-1.753, 1.021, 0.392, 0.781, 2.038, 0.684, '#e6e8e2', 'metal')
   f.box(-1.753, 1.513, 0.738, 0.781, 0.024, 0.014, steel)
   for (const [y, h] of [[1.184, 0.408], [1.725, 0.279]])
-    f.box(-1.492, y, 0.769, 0.032, h, 0.054, '#928882', 'metal')
+    f.box(-1.492, y, 0.759, 0.032, h, 0.054, '#928882', 'metal')
   for (let i = 0; i < 6; i++) {
     const x = -1.061 + i * 0.576
     const door = i === 2 ? steel : ground ? pale : timber
     f.box(x, 0.476, 0.624, 0.565, 0.752, 0.04, door, ground && i !== 2 ? 'matte' : 'wood')
     f.box(x, 0.783, 0.663, 0.245, 0.023, 0.045, steel, 'metal')
-    f.box(x, 1.83, 0.197, 0.566, 0.679, 0.361, !ground && i % 3 ? '#f7f5ed' : timber, 'wood')
-    f.box(x - 0.208, 1.57, 0.395, 0.033, 0.084, 0.034, steel)
+    const upper = ground ? (i < 2 ? '#fffaf3' : '#fae3b7') : (i % 3 ? '#f7f5ed' : timber)
+    f.box(x, 1.83, 0.197, 0.566, 0.679, 0.361, upper, 'wood')
+    f.box(x + (i % 2 ? -.252 : .252), 1.663, .392, .045, .084, .034, steel)
     if (i % 2 === 0) f.box(x, 1.483, 0.289, 0.508, 0.018, 0.038, '#fff1d0', 'light')
   }
   f.box(0.098, 0.451, 0.657, 0.469, 0.393, 0.031, '#22292c', 'glass')
@@ -160,6 +190,9 @@ function groundFloor(k, window) {
     alcove.box((i - 3.5) * 0.8, 1.026, 0.047, 0.786, 1.966, 0.085, '#3f4040', 'upholstery')
   for (const s of sides)
     alcove.box(s * 3.261, 1, 0.327, 0.151, 2, 0.643, birch, 'wood')
+  alcove.box(0, 2.963, .648, 6.674, .158, .029, midnight)
+  for (const x of [-2.09, 0, 2.09])
+    alcove.drum(x, 1.947, .464, .068, .012, .068, '#ffe7b4', 'light')
   alcove.solid(0, 0.326, 6.66, 0.652)
   alcove.box(0, 0.223, 0.327, 6.356, 0.447, 0.645, birch, 'wood')
   alcove.rounded(0, 0.469, 0.336, 6.358, 0.069, 0.642, '#423e3a', 'upholstery')
@@ -262,11 +295,21 @@ function study(k, x) {
   k.box(x, 2.891, 0, 4.248, 0.371, 0.125, steel, 'metal')
 }
 
-export function commons(k, window, level) {
-  k.box(0, k.h - 0.019, 0, k.w * 2, 0.038, k.d * 2, '#b1aba0')
+// Cool cast-in-place slab under warm interior light. Estimate the form
+// spacing from the downlight rows, with no separate ceiling material.
+function slab(k) {
+  k.box(0, k.h - .019, 0, k.w * 2, .038, k.d * 2, '#afc5df')
+  for (let x = -k.w + .515; x < k.w; x += 1.45)
+    k.box(x, k.h - .038, 0, .015, .006, k.d * 2, '#9ca6b1')
+  for (let z = -k.d + 3.133; z < k.d; z += 3.12)
+    k.box(0, k.h - .039, z, k.w * 2, .006, .017, '#9da5ae')
   for (let x = -k.w + 1.24; x < k.w; x += 2.9)
     for (let z = -k.d + 1.573; z < k.d; z += 3.12)
       k.drum(x, k.h - 0.043, z, 0.154, 0.015, 0.154, '#fff6de', 'light')
+}
+
+export function commons(k, window, level) {
+  slab(k)
   if (level === 1) {
     groundFloor(k, window)
   } else if (level === 2) {
