@@ -1,5 +1,6 @@
 import { painted } from './roomKit'
 import { galcitBalloon } from './world/galcitBalloon'
+import { galleryShell, graphicFloor } from './world/galcitGallery'
 import { table, bench, chair } from './roomFurniture'
 import { sides, cream, steel, walnut, gardenWindow, roundSet, circle } from './roomDetails'
 const pi = Math.PI
@@ -177,35 +178,16 @@ export function keck(k) {
 }
 
 export function guggenheim(k) {
-  const { box, w, d, h } = k
-  balcony(k, 1, 1.72, 3.64)
-  balcony(k, -1, 1.72, 3.64)
-  for (const s of sides)
-    for (const z of [-5.64, 0.23, 5.72]) {
-      k.drum(4.28 * s, h / 2, z, 0.58, h, 0.58, '#a7a091')
-      k.solid(4.28 * s, z, 0.58, 0.58)
-    }
+  const { box, d, h } = k
+  galleryShell(k)
   galcitBalloon(k)
-  k.panel(
-    -w + 0.07,
-    1.68,
-    1.89,
-    6.8,
-    3.25,
-    painted(1024, 480, (c) => {
-      c.fillStyle = '#eeeae6'
-      c.fillRect(0, 0, 1024, 480)
-      c.fillStyle = '#b52946'
-      c.font = 'italic 358px Georgia'
-      c.fillText('galcit', 40, 390)
-    }),
-    pi / 2,
-  )
   // In the balloon photograph, a pale green wall and the kitchenette
   // occupy the back of the lounge. Glazed doors flank the casework.
   box(0, 1.75, -d + 0.04, 7.88, 3.5, 0.1, '#d0d8b3')
   for (const s of sides)
     gardenWindow(k, s * 4.92, -d + 0.055, 0, 1.82, 0.07, 3.31, 2, cream, 2)
+  box(1.594, .051, -d + .36, 3.55, .102, .58, '#493b2c')
+  box(1.594, 1.863, -d + .086, 3.58, .827, .029, '#91694b', 'wood')
   for (let j = 0; j < 6; j++) {
     const x = 0.106 + j * 0.595
     box(x, 0.479, -d + 0.44, 0.587, 0.923, 0.689, '#dba264', 'wood')
@@ -223,7 +205,16 @@ export function guggenheim(k) {
   box(2.93, 0.64, 2.4, 0.72, 1.28, 0.72, walnut, 'wood')
   k.solid(2.93, 2.4, 0.72, 0.72)
   box(2.93, 1.32, 2.4, .48, .088, .43, '#3f3933', 'metal')
-  k.oval(2.93, 1.48, 2.4, 0.58, 0.29, 0.37, '#514735', 'metal')
-  k.oval(2.93, 1.76, 2.4, 0.32, 0.45, 0.33, '#504831', 'metal')
-  return { spawn: { x: 0.91, z: 4.52, yaw: -0.26, pitch: 0.235 } }
+  const bust = k.fixture(2.93, 2.4, -.56), bronze = '#4e4637'
+  bust.oval(0, 1.437, 0, .52, .224, .269, bronze, 'metal')
+  bust.drum(0, 1.547, 0, .153, .162, .133, bronze, 'metal')
+  bust.oval(0, 1.713, .017, .233, .314, .244, bronze, 'metal')
+  bust.oval(0, 1.758, -.012, .242, .252, .226, '#342f27', 'metal')
+  bust.oval(0, 1.688, .136, .045, .078, .054, bronze, 'metal')
+  for (const s of sides) {
+    bust.oval(.111 * s, 1.688, .009, .038, .081, .049, bronze, 'metal')
+    bust.box(.055 * s, 1.738, .116, .081, .013, .031, '#433b30', 'metal', s * .55)
+    bust.box(.071 * s, 1.451, .107, .043, .186, .027, '#6f654f', 'metal', 0, -.21, -s * .5)
+  }
+  return { paint: graphicFloor, spawn: { x: 0.91, z: 4.52, yaw: -0.26, pitch: 0.235 } }
 }

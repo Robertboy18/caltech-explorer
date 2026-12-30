@@ -6,7 +6,7 @@ import { einstein, feynman } from './historyRooms'
 import { mooreLab } from './mooreLab'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
-import { balloonFinishes } from './world/galcitBalloon'
+import { galleryFinishes } from './world/galcitGallery'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
@@ -97,7 +97,7 @@ export function campusRoom(code,level,staged) {
   const detail = code === '014' ? bechtelSpaces[level] : code === '051' ? hameetmanSpaces[level] : undefined
   const [title, w, d, h, build, color] = detail ?? plans[code]
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)),
-    code === '045' ? { finishes: balloonFinishes } : undefined)
+    code === '045' ? { finishes: galleryFinishes } : undefined)
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
   const pavilion = code === '014' && !detail
@@ -112,7 +112,8 @@ export function campusRoom(code,level,staged) {
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.
     if (pavilion || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
-    box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
+    // Guggenheim supplies its own recessed observation bay on the right.
+    if (!(s === 1 && code === '045')) box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
   // Annenberg builds a stairwell opening in its ceiling.
