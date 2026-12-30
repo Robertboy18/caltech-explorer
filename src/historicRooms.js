@@ -1,4 +1,5 @@
-import { oakDesk, printer, readingCase, readingChair, windowDesk } from './fairchildFittings'
+import { ExtrudeGeometry, Shape } from 'three'
+import { oakDesk, printer, readingChair, windowDesk } from './fairchildFittings'
 import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
@@ -92,7 +93,7 @@ export function fairchild(k) {
         ? '#fff9c1'
         : fromEdge < 7
           ? '#edb577'
-          : ['#ba8259', '#d89e66', '#c78f60', '#b57a55'][i % 4]
+          : ['#8b5e3d', '#a97449', '#946043', '#966544'][i % 4]
     box(x, y, 0, width - 0.006, 0.139, 2 * d, color, 'cove', 0, 0, roll)
     // Short louvres follow the vault on both sides above the tables.
     if (fromEdge >= 5 && fromEdge <= 19 && fromEdge % 2) {
@@ -136,9 +137,13 @@ export function fairchild(k) {
     box(s * 4.32, 2.61, 0, 0.24, 0.056, 2 * d, '#fff7da', 'light')
     box(s * 4.61, 2.693, 0, 0.23, 0.064, 2 * d, '#fffcef', 'light')
     for (const z of [-9, -5, -1, 3, 7]) {
-      box(s * 4.32, 1.41, z, 0.35, 2.82, 0.39, '#efe4c9')
-      box(s * 4.12, 1.982, z, 0.092, 0.36, 0.133, '#fff2bf', 'light')
-      box(s * 4.073, 1.982, z, 0.035, 0.089, 0.144, brass, 'metal')
+      box(s * 4.32, 1.41, z, 0.35, 2.82, 0.39, '#e8e4d8')
+      box(s * 4.32, 0.366, z, 0.392, 0.732, 0.446, oak, 'wood')
+      box(s * 4.32, 0.746, z, 0.421, 0.041, 0.471, walnut, 'wood')
+      box(s * 4.32, 0.044, z, 0.406, 0.088, 0.467, walnut, 'wood')
+      box(s * 4.12, 1.982, z, 0.092, 0.319, 0.158, '#ffe7a2', 'light')
+      for (const t of [-1, 1])
+        box(s * 4.113, 1.982 + t * 0.156, z, 0.116, 0.026, 0.181, brass, 'metal')
       for (let i = 0; i < 6; i++) {
         const a = ((i + 0.5) * pi) / 12
         box(
@@ -156,7 +161,9 @@ export function fairchild(k) {
         )
       }
       k.solid(s * 4.32, z, 0.35, 0.39)
-      if (z < 7 && !(z === -9 && s < 0)) readingCase(k, s * 5.72, z + 1.79)
+      // The side bays in the 2025 walkthrough are open at eye height.
+      // Keep the original footprints for seated movement and room play.
+      if (z < 7 && !(z === -9 && s < 0)) oakDesk(k, s * 5.72, z + 1.79, 3, 0.49, false)
     }
     for (const z of [-6.4, -2.6, 1.2]) {
       oakDesk(k, s * 2, z, 2.51, 1.31)
@@ -198,7 +205,6 @@ export function fairchild(k) {
     k.solid(s * 2.325, -10.72, 0.734, 0.34)
     box(s * 3.65, 1.34, 10.92, 0.24, 2.68, 0.48, '#dbccae')
     k.solid(s * 3.65, 10.92, 0.24, 0.48)
-    box(s * 2.76, 2.08, 11.21, 0.198, 0.35, 0.162, '#ffdf9d', 'light')
   }
   for (let i = 0; i < 36; i++) {
     const a = ((i + 0.5) * pi) / 36
@@ -222,6 +228,35 @@ export function fairchild(k) {
       z = 5.93 + 4.73 * Math.cos(a)
     bench(k, x, z, 1.093, pi + a, '#9b643f', 1, false)
   }
+  // The north inscription sits within the arch in the walkthrough.
+  // Keep it high enough to clear the simulated restroom doors below it.
+  const arch = new Shape()
+  const outer = 2.648, inner = 2.052
+  arch.moveTo(outer, 0)
+  arch.lineTo(outer, 2.68)
+  arch.absarc(0, 2.68, outer, 0, pi, false)
+  arch.lineTo(-outer, 0)
+  arch.lineTo(-inner, 0)
+  arch.lineTo(-inner, 2.68)
+  arch.absarc(0, 2.68, inner, pi, 0, true)
+  arch.lineTo(inner, 0)
+  arch.closePath()
+  const relief = new ExtrudeGeometry(arch, { depth: 0.14, bevelEnabled: false, curveSegments: 16 })
+  k.profile('Reading arch', 'matte', relief)(0, 0, 11.4, '#dfd3bd')
+  for (const s of [-1, 1]) {
+    box(s * 2.35, 2.038, 11.34, 0.232, 0.405, 0.136, '#ffe7a3', 'light')
+    for (const a of [-1, 1])
+      box(s * 2.35, 2.038 + a * 0.21, 11.331, 0.262, 0.028, 0.176, brass, 'metal')
+  }
+  const lettering = painted(768, 124, c => {
+    c.fillStyle = '#a4411e'
+    c.font = 'bold 102px sans-serif'
+    c.fillText('Caltech', 4, 99, 387)
+    c.fillStyle = '#363130'
+    c.font = '96px serif'
+    c.fillText('Library', 404, 99, 358)
+  })
+  k.panel(0, 2.961, 11.461, 3.282, 0.527, lettering, pi).name = 'Caltech Library'
   windowDesk(k)
   printer(k, -5.46, -8.632, pi / 2)
   for (const s of [-1, 1]) {

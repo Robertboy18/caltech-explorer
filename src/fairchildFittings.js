@@ -1,3 +1,4 @@
+import { informationDesk } from './world/libraryDesk'
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -62,21 +63,6 @@ export function bookFinish() {
     }
   })
   return new MeshPhongMaterial({ map, ...uvFinish('panel', .0009), specular: 0x252220, shininess: 12 })
-}
-
-export function readingCase(k, x, z) {
-  // Six shelves seen from both aisles, with broader flush end panels
-  // than the metal racks on the collection floor.
-  const f = k.fixture(x, z, 0)
-  f.solid(0, 0, 3, 0.49)
-  f.box(0, 1.11, 0, 2.967, 2.04, 0.418, '#e2d7bd', 'spines')
-  for (const s of sides) {
-    f.box(s * 1.49, 1.09, 0, 0.062, 2.163, 0.526, cherry, 'wood')
-    f.box(s * 0.495, 1.09, 0, 0.038, 2.119, 0.494, oak, 'wood')
-  }
-  f.box(0, 0.061, 0, 3, 0.122, 0.498, '#58382a')
-  for (let i = 1; i <= 6; i++) f.box(0, 0.09 + i * 0.34, 0, 3, 0.032, 0.502, oak)
-  f.box(0, 2.153, 0, 3.06, 0.054, 0.556, oak, 'wood')
 }
 
 export function stack(k, x, z, yaw, w, low = false) {
@@ -237,7 +223,7 @@ export function windowDesk(k) {
   function pot(z, y, tone, stem = 0) {
     const tall = !y
     const u = -6.992
-    const r = tall ? 0.23 : 0.158
+    const r = tall ? 0.23 : stem > 0.5 ? 0.253 : 0.145
     drum(u, y + r * 0.48, z, r, r * 0.96, r, tone)
     drum(u, y + r * 0.94, z, r * 1.11, r * 0.17, r * 1.11, tone)
     drum(u, y + r * 1.033, z, r * 0.922, 0.012, r * 0.922, '#493529')
@@ -272,9 +258,10 @@ export function windowDesk(k) {
       }
     }
   }
-  pot(z - 0.418, 0.791, '#c58961', 0.081)
-  pot(z, 0.791, '#babeb1')
-  pot(z + 0.416, 0.791, '#8e5638', 0.247)
+  pot(z - 0.44, 0.791, '#395577', 0.026)
+  pot(z - 0.163, 0.791, '#bd865c', 0.143)
+  pot(z + 0.118, 0.791, '#9e8556', 0.059)
+  pot(z + 0.453, 0.791, '#a65c37', 0.687)
   pot(z - 1.156, 0, '#b28d5a')
   pot(z + 1.149, 0, '#ad7547')
 }
@@ -339,16 +326,7 @@ export function printer(k, x, z, yaw) {
   f.box(-0.055, 1.093, -0.073, 0.32, 0.018, 0.24, '#faf8f3')
 }
 
-function selfCheck(frame, x) {
-  const f = frame.at(x, -3.41)
-  f.solid(0, 0, 1.36, 0.701)
-  f.box(0, 0.49, 0, 1.3, 0.98, 0.635, cherry, 'wood')
-  f.box(0, 1, 0, 1.39, 0.071, 0.734, '#d6c7a8')
-  monitor(f, 0, 1.034, -0.048)
-  frame.sign(f, 'Self checkout', 0, 0.792, 0.325, 1.02, 0.186)
-}
-
-function circulation(frame) {
+function circulation(k, frame) {
   const f = frame.at(-5.58, 2.39, pi)
   f.solid(0, 0, 3.56, 2.27)
   f.box(0, 0.47, 0.72, 3.53, 0.926, 0.694, oak, 'wood')
@@ -363,24 +341,7 @@ function circulation(frame) {
   const rear = frame.at(-5.6, 4.554, pi)
   frame.sign(rear, 'Closed reserves', 0, 2.33, 0.038, 1.61, 0.264)
   f.solid(0.17, -1.6, 3.19, 1.61)
-  for (const s of sides) selfCheck(frame, s * 4.16)
-  // Bowed face of the information station with a short straight return.
-  for (let i = -5; i <= 5; i++) {
-    const a = i * 0.115,
-      x = 3.11 * Math.sin(a),
-      z = -5.73 + 3.07 * Math.cos(a)
-    const bay = frame.at(x, z, a)
-    bay.box(0, 0.463, 0, 0.368, 0.926, 0.4, cherry, 'wood')
-    bay.box(0, 0.98, 0, 0.386, 0.111, 0.554, '#d3b891')
-    bay.box(0, 0.867, 0.211, 0.394, 0.026, 0.03, '#f7d38a', 'light')
-  }
-  const desk = frame.at(0, -4.026)
-  desk.solid(0, 0.167, 3.88, 2.53)
-  desk.box(0, 0.483, 0.17, 3.285, 0.963, 1.842, oak, 'wood')
-  desk.box(0, 0.983, 0.148, 3.387, 0.073, 1.857, '#c5ae90')
-  desk.box(0, 0.569, 1.591, 1.536, 0.347, 0.058, '#4b4b42')
-  frame.sign(desk, 'Information', 0, 0.569, 1.625, 1.525, 0.335)
-  monitor(desk, 0.85, 1.025, 0.374)
+  informationDesk(k, frame, k.profile('Fairchild leaves', 'matte', frond()))
 }
 
 // Caltech locates both quiet booths on the north side. This wall,
@@ -492,7 +453,7 @@ function lobbyFixtures({ box, drum }) {
 export function serviceFloor(k, frame) {
   lobbyFixtures(k)
   quietBooths(k)
-  circulation(frame)
+  circulation(k, frame)
   for (const x of [5.03, 6.383]) printer(k, x, 2.393, pi)
   frame.sign(frame.at(5.69, 4.54, pi), 'Printers', 0, 2.36, 0.064, 1.34, 0.234)
   for (const s of sides) {

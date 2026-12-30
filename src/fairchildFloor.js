@@ -1,3 +1,4 @@
+import { lobbyLamps, lobbyRows } from './world/libraryLights'
 import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
@@ -36,7 +37,7 @@ function contacts(c, kit) {
     c.save()
     c.translate(x, z)
     if (yaw) c.rotate(-yaw)
-    c.globalAlpha = Math.min(0.91, opacity * 1.23)
+    c.globalAlpha = Math.min(0.94, opacity * 1.46)
     // Keep a wide desk's shadow from doubling the size of the top.
     c.drawImage(tile, -w, -d, 2 * w, 2 * d)
     c.restore()
@@ -88,9 +89,11 @@ function reflections(c) {
     c.fillStyle = tone
     for (let j = 0; j < 10; j++) {
       const sway = (phase) => 0.024 * Math.sin(j * 1.35 + phase) - width / 2
-      for (const x of [-3.24, 0, 3.24])
-        for (const z of [-2.723, -0.715, 1.293])
-          c.fillRect(x - 1.25 + j * 0.25, z + sway(x + z), 0.25, width)
+      for (let i = -2; i <= 2; i++) {
+        const x = i * lobbyLamps.x
+        for (const z of lobbyRows)
+          c.fillRect(x - 0.178 + j * 0.036, z + sway(x + z), 0.036, width)
+      }
       // The side fixtures run the other way.
       for (const x of [-5.96, 5.96])
         for (const z of [-3.08, 0, 3.08])
@@ -101,8 +104,7 @@ function reflections(c) {
 }
 
 // Reflect the ceiling grid analytically on the one existing lobby mesh.
-// Intersect the reflected sightline with the lamp plane. The nearest
-// centre in either run suffices, even for the two rotated outer strips.
+// Find the closest strip and round fitting on their respective planes.
 function polishedLobby(shader) {
   const point = 'varying vec2 floorPoint;\n'
   shader.vertexShader =
@@ -124,17 +126,33 @@ function polishedLobby(shader) {
       hit += .032 * sin(floorPoint.yx*29.5 + floorPoint.xy*8.3);
       vec2 pitch = vec2(3.24,2.008);
       vec2 offset = hit + vec2(0.,.715);
-      vec2 index = clamp(floor(offset/pitch + .5),vec2(-1.,-7.),vec2(1.));
+      vec2 index = clamp(floor(offset/pitch + .5),vec2(-1.,-7.),vec2(1.,-3.));
       vec2 a = abs(offset - index*pitch) - vec2(.945,.16);
       hit -= .0205 * ray;
       float row = clamp(floor(hit.y/3.08+.5),-5.,1.);
       vec2 b = abs(vec2(abs(hit.x)-5.96,hit.y-row*3.08)) - vec2(.105,.79);
       float gap = min(max(a.x,a.y),max(b.x,b.y));
+      // Pendants and recessed lamps replace the four centre strip rows.
+      vec2 lamp = hit - (3.2575-${lobbyLamps.y}) * ray;
+      vec2 cell = vec2(${lobbyLamps.x}, ${lobbyLamps.z});
+      vec2 delta = vec2(abs(lamp.x), lamp.y - (${lobbyLamps.center}));
+      vec2 slot = clamp(floor(delta/cell + .5), vec2(0.,-1.), vec2(2.,1.));
+      vec2 dist = abs(delta - slot*cell);
+      dist.x = min(dist.x,abs(delta.x-${lobbyLamps.side}));
+      dist.y = min(dist.y,abs(lamp.y-(${lobbyLamps.rear})));
+      gap = min(gap,length(dist)-.077);
       float glint = 1.-smoothstep(-.135,.26,gap);
       float haze = 1.-smoothstep(-.12,1.,gap);
       float gloss = .42+.58*smoothstep(.3,3.,length(ray));
       // The reading desks and shelves break up the distant reflections.
       float fade = 1. - smoothstep(3., 6., length(ray));
+      // A ray across the bowed front hits wood before it can see a lamp.
+      if (ray.y < 0. && floorPoint.y > -2.97) {
+        float front = -2.46 - .16 * floorPoint.x * floorPoint.x;
+        float t = (front - floorPoint.y) / ray.y;
+        float onDesk = 1. - smoothstep(1.60, 1.88, abs(floorPoint.x + t * ray.x));
+        if (t > 0.) fade *= 1. - onDesk * (1. - smoothstep(.91, 1.12, t));
+      }
       outgoingLight += vec3(1.,.902,.65) * gloss * fade * (.196*glint+.043*haze);
     }
     #include <opaque_fragment>`,
@@ -212,8 +230,8 @@ function lobby(c) {
   c.fillStyle = '#5a412618'
   for (let i = -3; i <= 3; i++) c.fillRect(i * 1.92, -3.92, 0.012, 8.49)
   for (const z of [-2.04, 0.19]) c.fillRect(-7.54, z, 15.08, 0.012)
-  for (const x of [-3.24, 0, 3.24])
-    for (const z of [-2.723, -0.715, 1.293]) pool(c, x, z, 1.15, 0.58, '#ffe6b524')
+  for (const x of [-2 * lobbyLamps.x, 0, 2 * lobbyLamps.x])
+    for (const z of lobbyRows) pool(c, x, z, 1.16, 0.61, '#ffe6b524')
   reflections(c)
   plugs(c)
   kicks(c)

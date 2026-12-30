@@ -1,3 +1,4 @@
+import { foyerLights } from './world/libraryLights'
 import { Color, DirectionalLight, HemisphereLight, MathUtils, PerspectiveCamera } from 'three'
 import { mobileBoard, seminarRooms } from './fairchildStudy'
 import { lowerStudy } from './fairchildBasement'
@@ -30,6 +31,7 @@ function lighting(frame) {
   const { level, box } = frame
   if (level === 0) return
   const reading = level === 3
+  if (level === 1) foyerLights(frame)
   for (const s of [-1, 1]) {
     for (let i = -5; i <= 1; i++) {
       const z = 3.08 * i
@@ -41,6 +43,7 @@ function lighting(frame) {
   for (const x of [-3.24, 0, 3.24]) {
     for (let i = -7; i <= (level === 1 ? 1 : 9); i++) {
       if (i >= 2 && i < 8) continue
+      if (level === 1 && i >= -2) continue
       const z = i * 2.008 - 0.715
       box(x, 3.319, z, 1.952, 0.052, 0.36, '#938c7d')
       box(x, 3.291, z, 1.89, 0.026, 0.32, '#fff7dd', 'light')
@@ -79,7 +82,12 @@ function* furnish(level) {
       mobileBoard(kit.fixture(-3.819, -5.442, 0.232))
     } else stackFloor(kit, frame)
     yield
-    kit.finish()
+    // The wall panes are thin along x, including the basement's projecting
+    // bay. Reuse their transformed limits so light and view agree upstairs.
+    kit.finish(kit.assembly, windows.map(({ min, max }) => [
+      (min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2,
+      max.z - min.z, max.y - min.y, Math.PI / 2,
+    ]))
     yield
     room = finish(kit, level, windows)
     return room
@@ -91,7 +99,7 @@ function* furnish(level) {
 function finish(kit, level, windows) {
   const { scene } = kit
   const floor = libraryFloor(kit, level, windows)
-  const sky = new HemisphereLight(0xfff1df, 0xd8b691)
+  const sky = new HemisphereLight(0xfff7ef, 0xc1b09f)
   const sun = new DirectionalLight(0xfff3e1)
   sun.position.set(-6, 6, -4)
   scene.add(sky, sun)
@@ -138,8 +146,9 @@ function finish(kit, level, windows) {
       )
     },
     light(day) {
-      sky.intensity = 1.166 + day * 0.596
-      sun.intensity = 0.606 + day * 1.07
+      kit.field.roomDay.value = day
+      sky.intensity = 1.08 + day * 0.43
+      sun.intensity = 0.606 + day * 0.957
       floor(day)
     },
     dispose: kit.dispose,
