@@ -3,6 +3,7 @@ import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
+import { court as garden, lowerSand, terraceEnd } from './world/associatesPlan'
 import { poolShader, poolUniforms } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
@@ -223,7 +224,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      (x> -334.51 && x< -329.79 && z> -195.26 && z< -191.41) ||
      (z< -138.2 && z> -145.34 && x> -339.01 && x< -330.02 &&
        z> -145.29-.804*min(0.,x+337.84));
-   bool brick=catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances||athenaeum) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   bool associates=x>${garden[0]} && x<${garden[2]} && z>${garden[1]} && z<${garden[3]};
+   bool sand=associates && (z<${terraceEnd} || (x>${lowerSand[0]} && x<${lowerSand[2]} && z<${lowerSand[3]}));
+   bool oliveWell=associates && z>22. && diffuseColor.r<.124;
+   bool brick=(associates && !sand && !oliveWell) || catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances||athenaeum) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
@@ -338,6 +342,15 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      }
    }
    float soil=0.;
+   if(sand || oliveWell){
+     // Retain the baked contact shade in the sand and keep wet slab
+     // reflections and seams on the brick surround.
+     base=oliveWell ? vec3(.14,.081,.039)*(.82+flecks.g*.47)
+       : vec3(.96,.654,.266)*clamp(diffuseColor.r/.72,.38,1.)*(1.+.38*(flecks.g-.5)+.17*(patches.r-.5));
+     soil=1.;
+     pavement=0.;
+     lawnMask=0.;
+   }
    // The low seat wall turns around bare soil. Stop the paving where
    // it meets the ends of the cast units, even with a coarse soil map.
    if(x> -162.58 && x< -158.35 && z> -260.04 && z< -254.85) {

@@ -28,6 +28,7 @@ import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
+import { stairAxis, stairFoot } from './world/associatesPlan'
 import { createContacts } from './contacts'
 // Use the same tread rectangles for rendering and wheel contact. Only
 // nearby cells need checking, including for walkers on the far side of campus.
@@ -150,6 +151,8 @@ export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
+    // The Garden of the Associates draws the three treads with its wall.
+    if (line[0][0]===stairAxis && line[0][1]===stairFoot) continue
     // The two west pond stairs share a lower landing. lilyEntry
     // follows the Facilities polygons across both raw and aligned paths.
     if (line[0][0] === -36.74 && line[0][1] === -31.97 ||

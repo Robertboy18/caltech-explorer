@@ -1,4 +1,5 @@
 import { hallSteps, courtStairs, courtFoot } from './hallSteps'
+import { stairAxis, stairHead, stairFoot } from './world/associatesPlan'
 
 // Fit imported centerlines to the modeled walkable surfaces. Shared endpoints
 // move together. These offsets are estimates, not surveyed coordinates.
@@ -14,6 +15,10 @@ shift(-64.18,-31.88,-60.33,-31.19)
 
 // Carry the full bike lane beyond the northeast corner of the lily pond.
 shift(31.28, -31.15, 32.53, -31.15)
+
+// The imported line crossed the retaining wall west of the opening.
+shift(10.12,14.75,stairAxis,stairHead)
+shift(10.15,16.6,stairAxis,stairFoot)
 
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
@@ -167,6 +172,8 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    if (line[0][0]===10.12 && line[0][1]===14.75 && line[1]?.[1]===3.47)
+      points.splice(1,0,[stairAxis,6.9])
     // Follow each flight through the two rails, then turn into the
     // portico. Keep the southern stair spur ending at its own riser.
     if (line[3]?.[0] === -65.49 && line[3][1] === 82.65)

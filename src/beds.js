@@ -1,4 +1,5 @@
 import { studyBedHeight, studyGroundCover, studySoil } from './moorePlanting'
+import { gardenFloor } from './world/associatesPlan'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
@@ -438,6 +439,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       const color = new T.Color(...tint)
       if (!sample) continue
       const [x, y, z, h] = sample
+      // Keep the random stream unchanged beyond the garden terrace.
+      if (gardenFloor(x,z)) continue
       obj.position.set(x, y, z)
       const spread=h*(1.47+.24*Math.sin(x*4+z*11))
       obj.scale.set(spread, h * rise, spread)

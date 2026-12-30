@@ -21,7 +21,7 @@ const places = [
 
 // s is the way the sitter faces along X. Offsets u run forward from the
 // middle of the seat, so the back is always at negative u.
-function bench(b, ground, x, z, s) {
+export function slattedBench(b, ground, x, z, s) {
   const y = ground(x, z),
     yaw = (s * Math.PI) / 2,
     rear = -depth / 2,
@@ -58,5 +58,5 @@ function bench(b, ground, x, z, s) {
 }
 
 export function keckSeats(b, ground) {
-  for (const [x, z, s] of places) bench(b, ground, x, z, s)
+  for (const [x, z, s] of places) slattedBench(b, ground, x, z, s)
 }
