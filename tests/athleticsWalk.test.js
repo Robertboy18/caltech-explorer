@@ -127,6 +127,26 @@ test('the shared chain link leaves a clear view from the front row',()=>{
     // The top is the same net as both sides. Each corner must meet
     // its own post even when the field slopes.
     const { position:p, uv } = meshes[0].geometry.attributes
+    // Behind home plate the frame is level even though the terrain
+    // slopes. Use emitted geometry so end offsets cannot get lost.
+    let screen=0
+    for(let j=0;j<p.count;j+=6) {
+      if(p.getX(j)> -204.54 || p.getX(j)< -208.74 ||
+        p.getZ(j)<371.6 || p.getZ(j)>379.47) continue
+      expect(p.getY(j)).toBeCloseTo(p.getY(j+1),5)
+      expect(p.getY(j+5)).toBeCloseTo(p.getY(j+2),5)
+      for(const [l,r] of [[j,j+3],[j+2,j+4]]) {
+        expect(uv.getX(l)).toBe(uv.getX(r))
+        expect(uv.getY(l)).toBe(uv.getY(r))
+        expect(p.getY(l)).toBe(p.getY(r))
+      }
+      for(const [lo,hi] of [[j,j+5],[j+1,j+2]]) {
+        const length=p.getY(hi)-p.getY(lo)
+        expect((uv.getY(hi)-uv.getY(lo))/length).toBeCloseTo(12,4)
+      }
+      screen++
+    }
+    expect(screen).toBe(5)
     for (const {a,b,c,d} of goals) {
       const top = [a,b,c,d]
       const roof = [], cornersUV = [new Set(),new Set(),new Set(),new Set()]
