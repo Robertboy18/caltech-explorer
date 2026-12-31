@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { sample } from './geo'
 import { valleyTexture } from './valley'
+import { districtSites, skyline } from './world/skyline'
 
 // One small atlas spans four levels of development. The roofs and foliage
 // within a cell only suggest distance. No individual addresses are inferred.
@@ -52,10 +53,27 @@ function profiles() {
   return texture
 }
 
+// A card runs along the tangent (-z,x). Test the two map axes and its
+// normal against nearby roof rectangles. Clipping just its centre can
+// leave as much as 77 m of painted houses behind a surveyed facade.
+function crossesRoof(roofs, x, z, size, r) {
+  if (Math.abs(x) > 2304 + size || Math.abs(z) > 2048 + size) return false
+  const ax = Math.abs(x), az = Math.abs(z)
+  const rx = size * az/r, rz = size * ax/r
+  for (const roof of roofs) {
+    const dx = roof[0]-x, dz = roof[1]-z
+    const w = roof[2], d = roof[3]
+    if (Math.abs(dx) > w+rx || Math.abs(dz) > d+rz) continue
+    if (Math.abs(dx*x + dz*z) <= w*ax + d*az) return true
+  }
+  return false
+}
+
 // At a shallow angle even anisotropic filtering flattens a ground map into
 // horizontal streaks. Stand profiles on the same far-terrain samples. Keep
 // them fixed to the landscape so the silhouette never pivots during flight.
-export function fringe(near, farHeight, data) {
+export function fringe(near, farHeight, data, sites = districtSites()) {
+  const roofs = sites.filter(row => row[2]).map(([x,z,w,d]) => [x+w/2,z+d/2,w/2,d/2])
   const datum = sample(near, 0, 0)
   const elevation = (x, z) =>
     Math.max(Math.abs(x), Math.abs(z)) < 1000 ? sample(near, x, z) - datum : farHeight(x, z)
@@ -78,15 +96,11 @@ export function fringe(near, farHeight, data) {
       const size = 49 + 28 * random()
       const height =
         size * (0.245 + 0.225 * random()) * (1 - 0.8 * T.MathUtils.smoothstep(r, 3910, 5050))
-      // Keep the entire upright profile out of South Lake, even when its
-      // centre is on another block. Its horizontal axis is tangent to r.
-      // Only reject it after consuming its random draws.
-      if (x - size < -500) {
-        const dx = x + 646.5, dz = z + 97
-        if (Math.abs(dx) <= 146.5 + size*Math.abs(z)/r &&
-            Math.abs(dz) <= 308 + size*Math.abs(x)/r &&
-            Math.abs(dx*x + dz*z) <= 146.5*Math.abs(x) + 308*Math.abs(z)) continue
-      }
+      // The foreground and the westward view through the Civic Center
+      // now have surveyed massing. Include the ends of the cards in the
+      // clearance and consume the draws before rejecting the whole span.
+      if (r < 1370 || (x+size > -1840 && x-size < -540 &&
+          z+size > -1260 && z-size < -352) || crossesRoof(roofs,x,z,size,r)) continue
       const i = pos.length / 3
       for (const side of [-1, 1]) {
         const px = x - (side * size * z) / r,
@@ -116,14 +130,16 @@ export function suburbs(near, farHeight, night) {
         `
       float light=smoothstep(.60,.89,diffuseColor.r)*(1.-smoothstep(.22,.37,diffuseColor.b));
       float depth=smoothstep(500.,5700.,vFogDepth);
-      vec3 sunlit=mix(diffuseColor.rgb*.87,fogColor*vec3(.62,.68,.72),.18+.16*depth);
-      vec3 dark=diffuseColor.rgb*.038+fogColor*(.16+.32*depth)+light*vec3(1.,.58,.24);
+      vec3 sunlit=mix(diffuseColor.rgb*.87,fogColor*vec3(.62,.68,.72),.07+.29*depth);
+      vec3 dark=diffuseColor.rgb*.038+fogColor*(.05+.42*depth)+light*vec3(1.,.58,.24);
       outgoingLight=mix(sunlit,dark,lights);
       #include <opaque_fragment>
     `,
       )
   }
-  const mesh = new T.Mesh(fringe(near, farHeight, valleyTexture().image.data), material)
+  const sites = districtSites()
+  const mesh = new T.Mesh(fringe(near, farHeight, valleyTexture().image.data, sites), material)
   mesh.name = 'Pasadena beyond campus'
+  mesh.add(skyline(near, farHeight, night, sites))
   return mesh
 }

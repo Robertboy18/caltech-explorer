@@ -10,12 +10,14 @@ are visual estimates and must never determine routes, addresses or collision.
 """
 
 import io
+import json
 import struct
 import zlib
 from pathlib import Path
 
 import laspy
 import numpy as np
+from pasadena_skyline import encode, fit_sites
 import roof_survey as roof
 
 WIDTH = 1024
@@ -104,7 +106,8 @@ def classify(keys):
     match = np.take_along_axis(counts, labels[None], axis=0)[0]
     majority = counts.max(axis=0)
     isolated = ((match <= 2) & (majority >= 4)) | (majority >= 7)
-    return np.where(isolated, counts.argmax(axis=0), labels).astype("u1")
+    cover = np.where(isolated, counts.argmax(axis=0), labels).astype("u1")
+    return cover, (mean - grade).reshape(WIDTH, WIDTH)
 
 
 def texture(labels):
@@ -127,6 +130,10 @@ def texture(labels):
 if __name__ == "__main__":
     # Web Mercator bounds enclose the local square with a small safety margin.
     tiles = sorted(set(roof.region_tiles(-2786, 2169, -2492, 2492, 80, 400, 10)))
-    output = Path("src/world/pasadena.png")
-    output.write_bytes(texture(classify(tiles)))
-    print(f"{output}: {len(tiles)} tiles, {output.stat().st_size} bytes")
+    cover, heights = classify(tiles)
+    campus = json.loads(Path("public/data/campus.json").read_text())
+    sites = fit_sites(cover, heights, campus["buildings"])
+    output = Path("src/world")
+    (output / "pasadena.png").write_bytes(texture(cover))
+    (output / "skyline.bin").write_bytes(encode(sites))
+    print(f"{len(tiles)} tiles, {len(sites)} sites")
