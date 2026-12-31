@@ -229,6 +229,10 @@ export function directory(points, buildings, wet) {
     // Clear the street trees and leave room for both bicycle wheels.
     if (code === '375') place.walk = [-332.13, -327]
     if (code === '090A') place.walk = [287.76, -195.88]
+    // Face the steps from the paved bend west of the Wilson marker.
+    if (code === '122') Object.assign(place, { walk: [-268.94, -294.11], z: -294.11 })
+    // Keep the rear wheel north of the tree on the approach to Dabney Hall.
+    if (code === '040') place.walk = [3.48, 72.88]
     // Face the glazed public entrances. The longest wall at 084 is the service yard.
     if (code === '083') Object.assign(place,{walk:[167.79,-21.82],x:167.79,z:-32.8})
     if (code === '084') Object.assign(place,{walk:[218.77,-117.44],x:206.78,z:-117.44})
@@ -254,6 +258,8 @@ export function directory(points, buildings, wet) {
   }
   for (const l of list) {
     if (l.code === '060') l.walk = [241.73, 186.16]
+    // Face the track with the bicycle clear of the bench behind it.
+    if (l.short === 'South Field') l.walk = [-119, 462.4]
     if(l.i>=46 && l.i<=48){
       const club=buildings.find(b=>b.cat===Number(l.code))
       if(club)Object.assign(l,courtyardView(club))
