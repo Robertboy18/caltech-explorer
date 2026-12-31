@@ -1,4 +1,5 @@
-import { firstMark, lastMark, lane, oval, radius, sprintFinish, straight } from './athletics'
+import { firstMark, lastMark, lane, sprintFinish } from './athletics'
+import { trackFrame } from './trackSurface'
 import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
 import { poolShader, poolUniforms } from './lighting'
@@ -19,7 +20,6 @@ export function laneStencils(ctx) {
 }
 
 const f = (n) => n.toFixed(7)
-const [x, z, a] = oval
 
 // Resolve the narrow white lanes analytically, in the same pass as the
 // field markings. Fade to pixel coverage as each stripe becomes subpixel.
@@ -53,13 +53,10 @@ export function trackPaint(shader, poolsMap, nightLight) {
         '#include <map_fragment>',
         `
     #include <map_fragment>
-    const float halfStraight=${f(straight / 2)}, inside=${f(radius)};
-    const float c=${f(Math.cos(a))}, s=${f(Math.sin(a))};
-    vec2 q=mat2(c,-s,s,c)*(trackWorld.xz-vec2(${f(x)},${f(z)}));
+    ${trackFrame('trackWorld.xz')}
     vec2 texel=1./vec2(textureSize(map,0));
     vec2 stamp=vec2(256.,64.)*texel;
     if(vMapUv.x<stamp.x+texel.x*4. && vMapUv.y>1.-stamp.y-texel.y*4.) diffuseColor.a=0.;
-    float ring=length(vec2(max(0.,abs(q.x)-halfStraight),q.y))-inside;
     float white=laneLine(ring,6.);
     float y=q.y-inside;
     float chute=laneLine(y,8.);

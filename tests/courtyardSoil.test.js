@@ -2,6 +2,21 @@ import { test, expect } from 'vitest'
 import { soil } from '../src/detail'
 import { Color } from 'three'
 
+test('the planted athletics verge stops at the curb, court walk and south crossing', () => {
+  const shader={ uniforms:{}, vertexShader:'#include <begin_vertex>', fragmentShader:'#include <map_fragment>' }
+  soil(null,null,null,{},{}).onBeforeCompile(shader)
+  const rule=shader.fragmentShader.match(/bool courtBeds=([^;]+);/)
+  expect(rule).toBeTruthy()
+  const bed=new Function('x','z','return '+rule[1])
+  for (const [x,z] of [[-36.75,216.18],[-37.4,225.7],[-36.44,249.82],[-38.22,275],[-37.89,292.94],[-37.75,320.51]])
+    expect(bed(x,z)).toBe(true)
+  for (const [x,z] of [[-42,225],[-34.42,226],[-37,195],[-37,372]])
+    expect(bed(x,z)).toBe(false)
+  // The real edge comes from the surface mask, leaving the concrete
+  // seating pads, gates and pedestrian crossings untouched.
+  expect(shader.fragmentShader).toMatch(/if\([^\n]*courtBeds[^\n]*&& lawnMask>/)
+})
+
 test('display beds and the Bechtel gate leave concrete scoring on the path alone', () => {
   const shader = {
     uniforms: {},

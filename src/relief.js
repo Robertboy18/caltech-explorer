@@ -1,4 +1,5 @@
 import { biologyGrade } from './biologyEast'
+import { barnGrade, barnPatch } from './world/barnPlan'
 import { mooreGrade } from './mooreApproach'
 import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
@@ -129,6 +130,7 @@ export function terrainSampler({ relief, near }, data) {
     if (weight < 1) h = sample(near, x, z) - originHeight
     if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
+    if (x > -26 && x < -1.85 && z > 458 && z < 473.3) h = barnGrade(x,z,h)
     if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
     // C45 and LA-B23. The kerb rises into raised beds at both sides of
     // Keck. Follow the eastward fall of the paving between their faces.
@@ -445,7 +447,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport])
+  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport, barnPatch(ground)])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

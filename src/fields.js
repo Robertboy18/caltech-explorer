@@ -123,13 +123,6 @@ export function fields(b, ground, panel) {
     }
     for (const p of [c, d])
       b.cyl(p[0], ground(...p) + 1.22, p[1], 0.03, 2.44, white)
-    for (let i = 1; i < 44; i++) {
-      const at = ([x, z], [X, Z]) => [
-        x + ((X - x) * i) / 44,
-        z + ((Z - z) * i) / 44,
-      ]
-      bar(at(a, end), at(d, c), 2.44, 0.012, white)
-    }
   }
   for (const [x, z] of [
     [home[0] + basePath, home[1]],

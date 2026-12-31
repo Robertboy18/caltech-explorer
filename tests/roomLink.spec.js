@@ -121,6 +121,37 @@ test('a still Braun view updates its wall clock and shows the new time on return
   expect((await face('00')).equals(noon)).toBe(true)
 })
 
+test('load the court approach and sit facing the tennis courts at both bleachers', async ({page}, info)=>{
+  const errors = []
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript(()=>localStorage.setItem('caltech.quality','low'))
+  const action = page.locator('#interact')
+  for (const [x,z] of [[-35.43,260.76],[-35.58,335.48]]) {
+    await page.goto('/#at=-34.64,'+z+',1.57,0,0,0,first')
+    await expect(action).toHaveText('Sit on bench',{timeout:90000})
+    await action.click()
+    await expect(action).toHaveText('Stand up')
+    await page.screenshot({path:info.outputPath('bleachers-'+z+'.jpg')})
+    // The UI text is identical at the two stops. Verify the actual seat
+    // via the local download without opening a draft or touching GitHub.
+    await page.locator('#settings').click()
+    await page.locator('#report').click()
+    const download = page.waitForEvent('download')
+    await page.locator('#reportText').click()
+    const stream = await (await download).createReadStream()
+    const text = Buffer.concat(await stream.toArray()).toString()
+    expect(text).toContain(',seat,'+x.toFixed(6)+','+z.toFixed(6))
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('e')
+    await expect(action).toHaveText('Sit on bench')
+    await page.goto(text.match(/Simulator view: (\S+)/)[1])
+    await expect(action).toHaveText('Stand up')
+    await page.keyboard.press('e')
+    await expect(action).toHaveText('Sit on bench')
+  }
+  expect(errors).toEqual([])
+})
+
 test('the Kármán west landing still opens the lecture hall between the two benches', async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem('caltech.quality','low'))
   await page.goto('/#at=36.25,141,1.57,0,0,0,first')

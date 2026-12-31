@@ -173,6 +173,8 @@ try {
         [-115, 144, -111, 165], // West Bridge rails, curb walls and hedge
         [-128, 78, -103, 89], [-131, 93, -106, 105], // Merkin oak, bin and braced tree on the south lawn
         [-184, 4, -167, 8], // Church racks
+        [-35, 460, -3, 473], // Barn doors, sail posts and weight racks
+        [-38, 215, -35, 218], // Welcome pylon on the athletics walk
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
         [-236.95, 469.6, -233.2, 473.9], // Morrisroe entrance

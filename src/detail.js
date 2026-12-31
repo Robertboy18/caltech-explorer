@@ -1,3 +1,4 @@
+import { trackEdge } from './trackSurface'
 import { ladderShader } from './hillCrossing'
 import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
@@ -455,6 +456,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
    float weather=texture2D(grain,metres*.066+patches.a*.002).a-.5;
+   ${trackEdge}
    // Fox Stanton has poured orange polyurethane, without the square
    // concrete joints of the adjoining apron. Retain a fine rubber grain.
    if(z>461. && z<547. && x> -205. && x< -24. && base.r>base.g*2.){
@@ -524,8 +526,15 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
    bool wilsonMedian=x> -246.65 && x< -238.05 && z>57.6 && z<124.92;
    bool gateBeds=x>275. && x<301. && z>.45 && z<18.;
-   if((northBeds || wilsonMedian || gateBeds) && lawnMask>.01){
-     vec3 chips=gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
+   // Open tree wells and bark behind the bleachers. Keep the two
+   // concrete pads and crosswalks in the underlying Facilities map.
+   bool courtBeds=x> -39.95 && x< -35.20 && z>210.48 && z<364.86;
+   // Under a trunk the baked shade reduces the contrast of the
+   // planting mask. Recover the bed there without tinting the curb.
+   if(courtBeds) lawnMask=max(lawnMask,smoothstep(.002,.016,base.g-max(base.r,base.b)));
+   if((northBeds || wilsonMedian || gateBeds || courtBeds) && lawnMask>.01){
+     vec3 chips=courtBeds?vec3(.165,.113,.081):gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
+     if(courtBeds) chips*=clamp(.52+1.74*base.g,.61,1.);
      base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
      soil=lawnMask;
      pavement*=1.-soil;
