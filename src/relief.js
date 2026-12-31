@@ -519,7 +519,9 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
           vec3 ray=normalize(cameraPosition-poolPoint);
           float f=pow(1.-max(ray.y,0.),3.);
           vec2 tapUV=p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple;
-          vec4 base=texture2D(tDiffuse,tapUV);
+          // Stay a texel inside the last scissor, including during turns.
+          vec2 safeUV=pond>.5?clamp(tapUV,sampleBounds.xy+.002,sampleBounds.zw-.002):tapUV;
+          vec4 base=texture2D(tDiffuse,safeUV);
           vec3 deep=mix(vec3(.005,.039,.044),vec3(.021,.042,.028),pond);
           if(splash>0.){
             float d=length(nozzle);
@@ -569,7 +571,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             // A turn may expose the edge of a previous reflection. Blend
             // back to soft sky instead of repeating its last column.
             vec2 edge=min(tapUV-sampleBounds.xy,sampleBounds.zw-tapUV);
-            float valid=smoothstep(.002,.016,min(edge.x,edge.y));
+            float valid=smoothstep(-.009,0.,min(edge.x,edge.y));
             float sky=.12+.38*f+.038*wave.y+.05*sin(plane.x*.84+plane.y*.37);
             deep*=mix(1.,.15,night);
             vec3 ambient=mix(deep,mix(vec3(.18,.32,.41),vec3(.013,.021,.041),night),sky);
