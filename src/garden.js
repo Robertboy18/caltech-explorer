@@ -1,7 +1,6 @@
-import { pondDeck } from './pondBridges.js'
+import { shoreRocks } from './world/pondBanks'
 import * as T from 'three'
 import { inside } from './geo'
-import { grasses } from './commons'
 
 // Two quiet basins and the short channel between them, stepped to follow
 // the west-to-east drop in the Throop garden survey.
@@ -89,81 +88,7 @@ export function pondGeometry(ring) {
   return g
 }
 export function rockGarden(b, ring, ground) {
-  let seed = 10025
-  function rand() {
-    return (seed = (seed * 16807) % 2147483647) / 2147483647
-  }
-  const types = [
-    '#6f685d',
-    '#a69c84',
-    '#787369',
-    '#746659',
-    '#8d8575',
-    '#b0aaa2',
-    '#615e55',
-  ]
-  const shapes = []
-  for (let n = 0; n < 7; n++) {
-    const g = new T.IcosahedronGeometry(1, 1)
-    const a = g.attributes.position
-    for (let i = 0; i < a.count; i++) {
-      const x = a.getX(i),
-        y = a.getY(i),
-        z = a.getZ(i)
-      const j = 1 + 0.157 * Math.sin(17 * x + 31 * z + y * 14 + 12.2 * n)
-      a.setXYZ(i, x * j, Math.min(0.77 + x * 0.21, y * j), z * j)
-    }
-    shapes.push(g)
-  }
-  for (let i = 0; i < ring.length; i++) {
-    let [x, z] = ring[i],
-      [X, Z] = ring[(i + 1) % ring.length]
-    const len = Math.hypot(X - x, Z - z)
-    for (let a = 0; a < len; a += 0.43 + rand() * 0.43) {
-      const u = x + ((X - x) * a) / len,
-        v = z + ((Z - z) * a) / len
-      const r = 0.32 + rand() ** 2 * 0.75,
-        h = pondLevel(u)
-      if (pondDeck(u,v,Math.max(1.05,r*1.17)) !== undefined) continue
-      b.shape(
-        shapes[Math.floor(rand() * 7)],
-        u,
-        h + 0.045,
-        v,
-        r,
-        0.21 + r * 0.66,
-        r * 0.86,
-        types[Math.floor(rand() * 7)],
-        rand() * 6.28,
-      )
-      let dx = (Z - z) / len,
-        dz = (x - X) / len
-      if (inside(ring, u + 0.34 * dx, v + 0.34 * dz)) {
-        dx *= -1
-        dz *= -1
-      }
-      // Keep the west concrete promenade and bridge landing free of tufts.
-      if (rand() < 0.62 && !(u<0 && v<94))
-        grasses(b, ground, u + dx * 0.84, v + dz * 0.84, 0.85, 0.83, 5)
-      for (let k = 0; k < 4; k++) {
-        const s = 0.07 + rand() * 0.21
-        b.shape(
-          shapes[k],
-          u + dx * (rand() - 0.48) * 1.45,
-          h + 0.01,
-          v + dz * (rand() - 0.48) * 1.45,
-          s,
-          s * 0.69,
-          s * 0.78,
-          types[k],
-          rand() * 6,
-        )
-      }
-    }
-  }
-  for(const [x,z] of basking){
-    b.shape(shapes[2], x, pondLevel(x) + 0.035, z, 0.61, 0.226, 0.48, '#605848')
-  }
+  shoreRocks(b, ring, ground, pondLevel, basking)
 }
 
 // Shared rock locations and basking directions in both basins.
