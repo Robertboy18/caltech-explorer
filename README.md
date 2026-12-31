@@ -42,7 +42,9 @@ Talk to a student using **T** or the nearby prompt. Choose two different convers
 
 Open a tour note and choose **Listen** to read it aloud with an English voice installed on the device. Close the note or choose **Stop listening** to end playback. Text works even when the browser has no local voice.
 
-At Red Door, order at the register beside the pastries and collect your espresso at the main counter. You can leave and come back while it brews.
+At Red Door (`#inside-051`), approach the registers beside the pastry case. Use **Order at the register** or **E**. Pick a category, choose an item and its options, then review up to eight items together. **Place order** gives you one pickup number. The two **Order now** shortcuts skip review. You can leave and come back to collect your order around the corner at the main counter.
+
+Face the barista or a seated student and use **T** to talk. In a shared room, **Nearby** or **N** opens the room conversation when another visitor is close. Talking works while seated.
 
 The simulator remembers visited stops for 180 days from your last new stop and an uncollected order for up to a day. It uses two cookies scoped to this site’s app directory. Progress stays in the current tab if cookies are blocked. Clearing this site’s cookies resets both. A new preview address has its own progress.
 
@@ -120,7 +122,7 @@ Enter [Feynman Lecture Hall](docs/feynman-hall.md) through the East Bridge stair
 
 Use the [room guide](docs/interior-references.md#buildings-with-multiple-spaces) for direct links to the Dabney and Avery libraries, CAST lobby, TechHub and Lloyd dining hall. In Dabney, use the stair door to move between the two library levels.
 
-Try the red portal on the north side of Hameetman, or enter `#inside-051` directly. At Red Door, press **E** near the register to order espresso, collect it at the espresso station or sit at the long table. See the [reference photos, dimensions and benchmark instructions](docs/realism.md). Browne (`#inside-052`) depicts an earlier [Chandler serving area](https://www.caltech.edu/map/landmark_ajax/314/campus/details). Dimensions, circulation and furniture placement are estimates. In-game entry does not indicate real access.
+Try the red portal on the north side of Hameetman, or enter `#inside-051` directly. At Red Door, press **E** near the side register to order or near the long table to sit. See the [reference photos, dimensions and benchmark instructions](docs/realism.md). Browne (`#inside-052`) depicts an earlier [Chandler serving area](https://www.caltech.edu/map/landmark_ajax/314/campus/details). Dimensions, circulation and furniture placement are estimates. In-game entry does not indicate real access.
 
 **Explore Fairchild.** Walk through either entrance, cross the lobby and leave on the other side. Choose the floor beside the map or press **E** by the stairs or elevator. Try the [basement, service desk, stacks and reading room](docs/alpha.md#sherman-fairchild-library--sfl-west). Open `#inside-043-b` for the basement window seats. The old `#inside-043` link still goes straight to the reading room.
 
