@@ -10,6 +10,13 @@ const hooks = {
   name: 'room-motion-survey',
   enforce: 'pre',
   transform(code, file) {
+    // Inspect the exact solids used for outdoor flight. The extra
+    // accessor exists only in this offline bake, never the game.
+    if (file.endsWith('/src/contacts.js')) {
+      const anchor='return { circle, box, polygon,'
+      if(!code.includes(anchor))throw Error('Missing outdoor contacts')
+      return code.replace(anchor,'return { surveyCells: cells, circle, box, polygon,')
+    }
     if (file.endsWith('/src/build.js'))
       return "import { surveyTrunks } from '../scripts/room-stems.mjs'\n" + code.replace(
         'const stemContacts = steps.contacts',
@@ -26,6 +33,7 @@ const hooks = {
       return (
         `
         import { flightPanels } from '../scripts/flight-panels.mjs'
+        import { fieldPanels } from '../scripts/field-panels.mjs'
         import { railRegions, seatRegions } from '../scripts/rail-regions.mjs'
         import { roomMasks } from '../scripts/room-masks.mjs'
         import { roofAt } from './geo'
@@ -43,7 +51,7 @@ const hooks = {
         const addStep = (x,v,z,w,h,d) => lowerSteps.push({ x, z, w:w/2, d:d/2, y:v+h/2 })
         bakeWest(()=>{},addStep)
         bakeNorth(()=>{},addStep)
-        window.field = { flightPanels, railRegions, seatRegions, roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        window.field = { flightPanels, fieldPanels, railRegions, seatRegions, roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -175,6 +183,10 @@ try {
         [-184, 4, -167, 8], // Church racks
         [-35, 460, -3, 473], // Barn doors, sail posts and weight racks
         [-38, 215, -35, 218], // Welcome pylon on the athletics walk
+        [-235,394,-231,398], // Wilson board and bus arrow
+        [-204,337,-200,370], [-210,370,-200,381], // West fence and bleachers
+        [-204,378,-194,388], [-195,385,-161,388], // Home plate and portable stand
+        [-214,390,-196,394], [-193,388,-182,400], // Braun guards, hoops and raised bed
         [-60, 276, -51, 289], // P3 northeast stair and rail return
         [-100, 394, -49, 411], // P3 driveway
         [-176, 413, -110, 416], // North pool rail and banner poles
@@ -340,6 +352,8 @@ try {
         roofs[cell] = Math.min(roofs[cell], height(x, gap), height(x + 1, gap))
       })
       // Mirror the catalog and floor keys in places.js, including repeated codes.
+      const contacts=[...ground.contacts.surveyCells.values()].flat()
+      panels.push(...window.field.fieldPanels(contacts,ground.terrain))
       const list = bakeCatalog(data.roomFootprints, data.visits)
       const ramo = list.find((item) => item.code === '077' && item.visit)
       const roomKeys = new Map()

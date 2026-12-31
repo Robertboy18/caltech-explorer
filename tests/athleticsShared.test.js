@@ -2,6 +2,59 @@ import { expect, test } from 'vitest'
 import { arrivalBlock, arrivalLevel, flightBlock, ground, benchSpots, staticBlock } from '../rooms/playfield'
 import { walk } from './terrainFixture'
 
+test('the new North Field line blocks both ground arrivals and low flight, with the old edge open',()=>{
+  for(let x=-194;x< -177.95;x+=.1){
+    for(const bike of [true,false]){
+      expect(arrivalBlock(x,386.38,bike),String(x)).toBe(true)
+      expect(arrivalBlock(x,384,bike),String(x)).toBe(false)
+    }
+    for(const h of [1.5,6,9.66]){
+      expect(flightBlock({x,z:386.38,y:ground(x,386.38)+h}),[x,h].join()).toBe(true)
+    }
+    expect(flightBlock({x,z:386.38,y:ground(x,386.38)+10.5})).toBe(false)
+  }
+  for(let i=0;i<=100;i++) {
+    const x=-202.26+.0714*i, z=379.22+.0716*i
+    expect(arrivalBlock(x,z),[x,z].join()).toBe(true)
+    expect(flightBlock({x,z,y:ground(x,z)+6}),[x,z].join()).toBe(true)
+    const a=x-1.55, b=z+1.55
+    for(const bike of [true,false])expect(arrivalBlock(a,b,bike),[a,b].join()).toBe(false)
+  }
+})
+
+test('room seating covers all three spectator areas at North Field',()=>{
+  const row=benchSpots.filter(([x,z])=>x>-210&&x< -180&&z>371&&z<389)
+  expect(row.filter(([x])=>Math.abs(x+204.85)<.02)).toHaveLength(2)
+  expect(row.filter(([x,z])=>x> -203&&x< -198&&z>381&&z<387)).toHaveLength(4)
+  expect(row.filter(([x,z])=>x> -187&&x< -182&&Math.abs(z-387.36)<.05)).toHaveLength(2)
+  for(const [x,z,y] of row){
+    expect(arrivalBlock(x,z),[x,z].join()).toBe(true)
+    expect(flightBlock({x,z,y:y+.19}),[x,z].join()).toBe(true)
+    expect(y-ground(x,z)).toBeGreaterThan(.22)
+    expect(y-ground(x,z)).toBeLessThan(.68)
+  }
+})
+
+test('the Braun north handrails and the two Wilson boards do not obstruct the through paths',()=>{
+  for (const [x,z] of [[-212.18,392.48],[-202.13,392.47],[-233.38,396.19],[-232.86,395.6]]){
+    expect(arrivalBlock(x,z),[x,z].join()).toBe(true)
+    expect(flightBlock({x,z,y:ground(x,z)+1.11}),[x,z].join()).toBe(true)
+  }
+  for(let x=-211;x< -189.8;x+=.09)
+    expect(arrivalBlock(x,390.19,true),String(x)).toBe(false)
+  for(let z=391;z<=402;z+=.1)
+    expect(arrivalBlock(-236.31,z,true),String(z)).toBe(false)
+  for(const [x,z] of [[-191.57,389.25],[-191.57,391.16],[-186.39,397.38],[-184.02,395.89]]) {
+    expect(arrivalBlock(x,z,true),[x,z].join()).toBe(true)
+    expect(flightBlock({x,z,y:ground(x,z)+1.25}),[x,z].join()).toBe(true)
+  }
+  for(let i=0;i<5;i++){
+    const x=-212.18+3.35*i,z=393.2
+    expect(flightBlock({x,z,y:ground(x,z)+3.57}),[x,z].join()).toBe(true)
+    expect(flightBlock({x,z,y:ground(x,z)+2.38}),[x,z].join()).toBe(false)
+  }
+})
+
 test('the pool rail, piers and both closed gates block the shared site at the surveyed line',()=>{
   for(let x=-173.75;x<=-114.8;x+=.125) {
     expect(staticBlock(x,415.04),String(x)).toBe(true)
