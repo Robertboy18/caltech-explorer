@@ -1,8 +1,9 @@
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Frustum, Matrix4, Mesh, MeshLambertMaterial } from 'three'
 import encoded from './skyline.bin?url&inline'
 import { sample } from '../geo'
 import { surveyNormals } from '../terrainGrid'
 import { civicHall } from './civicHall'
+import { indexedRuns } from '../faceRuns'
 
 // Compact district silhouettes from scripts/pasadena_skyline.py. A solid
 // rectangle starts at its NW corner. A tree is at the centre of its cell.
@@ -56,7 +57,26 @@ function geometry(rows, ground) {
     triangle(a,c,d)
   }
 
-  for (const [x,z,w,d,h] of rows) {
+  // Pack by bearing once, so that neighbouring index ranges occupy small
+  // arcs. A view crossing the south seam just draws a little extra.
+  const ordered = rows.map(site => ({ site, angle: Math.atan2(site[0],-site[1]) }))
+  ordered.push({angle:Math.atan2(-1680,1104)})
+  ordered.sort((a,b) => a.angle-b.angle)
+  for (const { site } of ordered) {
+    if (!site) {
+      // Negative coordinates are free on unwindowed masonry. Fade the light
+      // toward the cornice without another texture or a dynamic point light.
+      for (const { points, tint, columns, levels, wash = 0 } of landmark) {
+        const base = k
+        vertex(...points[0], tint, .85, 0, -wash)
+        vertex(...points[1], tint, .85, columns, -wash)
+        vertex(...points[2], tint, 1, columns, levels-wash*.13)
+        vertex(...points[3], tint, 1, 0, levels-wash*.13)
+        quad(base,base+1,base+2,base+3)
+      }
+      continue
+    }
+    const [x,z,w,d,h] = site
     const id = Math.abs(13*x+7*z)
     if (w) {
       const face = walls[id%walls.length]
@@ -97,16 +117,6 @@ function geometry(rows, ground) {
     }
   }
 
-  // Negative coordinates are free on unwindowed masonry. Fade the light
-  // toward the cornice without another texture or a dynamic point light.
-  for (const { points, tint, columns, levels, wash = 0 } of landmark) {
-    const base = k
-    vertex(...points[0], tint, .85, 0, -wash)
-    vertex(...points[1], tint, .85, columns, -wash)
-    vertex(...points[2], tint, 1, columns, levels-wash*.13)
-    vertex(...points[3], tint, 1, 0, levels-wash*.13)
-    quad(base,base+1,base+2,base+3)
-  }
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(position,3))
   g.setAttribute('color', new BufferAttribute(new Uint8Array(color.buffer),3,true))
@@ -158,6 +168,18 @@ export function skyline(near, farHeight, night, rows = districtSites()) {
       s.fragmentShader.replace('#include <opaque_fragment>',lighting+'#include <opaque_fragment>')
   }
   const mesh = new Mesh(geometry(rows,ground),material)
+  const clip = indexedRuns(mesh.geometry)
+  if (clip) {
+    // The real pass camera includes the restored far plane for indoor
+    // windows and the oblique projection for pool reflections. Never reuse
+    // the previous pass's range, even if this one sees no blocks.
+    const view = new Frustum(), matrix = new Matrix4()
+    mesh.onBeforeRender = (_,scene,camera,g) => {
+      matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      view.setFromProjectionMatrix(matrix.multiply(mesh.matrixWorld))
+      if (!clip(view,0,g.index.count)) g.setDrawRange(0,0)
+    }
+  }
   mesh.name = 'Pasadena roofs and groves'
   mesh.matrixAutoUpdate = false
   return mesh
