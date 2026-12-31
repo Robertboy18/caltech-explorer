@@ -78,6 +78,20 @@ The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map
 
 Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof near y 5.55 in campus coordinates. The soffit, post widths, planting and exact door positions are estimates. One western post has supporting vertical returns. The two flanking it continue the spacing by estimate. The visible pale patch on the roof has no assigned function. Test both approaches, paths 469 and 546, the bike crossing behind the south piers and flight under and over the canopy.
 
-### Pasadena background, December 29, 2026
+## Gates–Thomas south entrance
+
+The [2015 project photographs](https://www.caltech.edu/about/news/modernized-open-space-mce-46943)
+show two lines of raised lettering under a round lamp with metal bands.
+A 2019 approach distinguishes the glazed pair from the fixed side lights
+and the six columns of the central transom. The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf)
+locates building 044. It does not establish the current door hardware.
+The fitted dimensions, brass finish and evening light are estimates.
+
+Use `#at=57.11,79.24,0,0.329,0,0,first` to inspect the front, then look up
+from the stair. At night the transom, side lights and both leaves draw
+light from one lobby. The distant lamp retains its support and diffuser.
+See `tests/gatesThreshold.test.js` and `tests/signTextures.test.js`.
+
+## Pasadena background, December 29, 2026
 
 The unnamed blocks outside the core use the existing footprint and height estimates. Paired lights and transoms replace one sheet of glazing and a detached strip with the same two rectangular faces per bay. The window types illustrate neighborhood variation, with no claim about an individual property. Compare the east side of Hill at `#at=399.2,43.8,0,0.12,0,0,first`. Named landmarks, playable boundaries and collision surfaces were unchanged in that pass. See the [December 31 district survey](pasadena.md) for the later South Lake and City Hall models.

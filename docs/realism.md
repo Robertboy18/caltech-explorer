@@ -42,11 +42,39 @@ Use `QUALITY=low`, `performance`, `balanced`, `high`, `maximum` or `auto` to sel
 
 For a longer flight, run `FLY_THROUGH=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs flyover`. The route flies 710 ticks north along x = 126 m at a starting altitude of 62 m, then turns for 210 ticks. Compare consecutive frame timestamps in `flight.json` including outliers. The fourth column counts submitted triangles across passes. The stills and geometry breakdown are captured after timing.
 
+### Maps and contact shadows
+
+Starting a walk in central campus can defer the Pasadena map until takeoff,
+an approach to the campus edge or an interior view that draws the city.
+The default unsaved overview requests the map during startup. When decoding
+finishes, the current view refreshes even if the camera has stopped. The
+offline service worker can still cache the same file in the background.
+See `tests/preload.spec.js` for cold entry and a delayed map response.
+
+Red Door bakes two single-channel light maps from the counter fixtures when
+the room opens. Their combined size is 336 KiB before mipmaps. Only the tops
+receive this shade. The existing instanced batches draw it without a decal
+pass. Bechtel uses the same support positions to paint chair and table feet
+into the room's floor texture. These approximations assume fixed furniture.
+Run `tests/fixtureShade.test.js` when changing furniture, appliance heights
+or counter layouts.
+
 ### Geometry and reflections
 
 Distant narrow panels retain the two broad faces with their original glass, color and night lighting. Small decorative parts drop out by distance to the tile bounds. The terrain and collision surfaces remain unchanged. The horizon is divided into independently culled sectors. Above 10 m, flying over Red Door or Cahill cancels queued interior work and hides cached furniture until descent.
 
 `PROFILE=1` captures the geometry counters in place of a timing run. The byte totals cover unique array buffers attached to the scene at that point. They exclude inactive alternative indices, textures, render targets, the driver and other application memory. Static positions retain 32-bit precision. Signed normalized 16-bit face normals and half-precision linear colors and lamp intensities preserve gradients and highlights. Distant small cylinders reuse eight sides of the original 24, with intact caps. One draw range per tile selects these or the full mesh. The changeover has a distance margin to avoid switching back and forth near a boundary. Water visibility bounds also constrain which trees and terrain tiles are needed for reflections.
+
+Maximum resolves finer leaves and building edges in nearby reflected windows.
+The filter measures the shorter distance across the wrap in the sky texture
+and blends back to the usual blur with distance. The distant shader and other
+quality levels keep their previous sampling. Check Broad's curved wall in a
+slow pan, then switch quality without leaving the scene. The sky strip is
+an approximation. It cannot reproduce every tree across the path.
+
+On a low flight through the Mall, the chase camera checks the arcade beams
+and pulls clear of broadleaf crowns. These camera limits do not turn leaves
+into barriers for pilots. Check both directions past the Hale memorial.
 
 ### Hameetman windows
 
@@ -137,6 +165,22 @@ The [2013 view of Baxter Hall](https://commons.wikimedia.org/wiki/File:Baxter_Ha
 The [LA B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) shows roof surfaces near 14.78 m above the simulator datum, parapet returns near 15.18 m, and a low extension at the west service drive near 5.2 m. The 13 solar rows on Baxter follow the sloped returns and gaps visible in the May 2024 NAIP tiles. Heights and plan limits are rounded. Panel subdivisions, equipment housings, ducts, lighting, soffit depth, window heights and the unphotographed backs are estimates. The overhang and service wing are separate from the wall footprint for flight.
 
 Use `SCENES=mall MALL_FLIGHT=1 AUDIT=1 node scripts/realism.mjs mall` to check the crosswalk, both long fronts, reverse views, the two roofs, shadowed eaves, dusk and night. Fly across the low service roof, climb toward the high slab, then reverse. The script records the actual camera elevations in `mall-flight.json`.
+
+### Hale memorial, south arcade
+
+The [Caltech self-guided tour](https://ctlo.caltech.edu/documents/19148/245-self-guided_tour_letter-sized_booklet2_march2016.pdf#page=3)
+identifies George Ellery Hale across the pond. A February 2024 approach
+shows the bronze and the gold lettering in the middle arch between
+Parsons-Gates and Dabney. The top of the tiled crossing sits near 1.36 m
+in the simulator datum, consistent with the ground survey. The canopy
+obscures the monument from above. The shaft, patina and casting are
+estimates based on the width of the opening.
+
+From `#at=-32.49,51.1,3.14,-0.05,0,0,first`, walk toward the inscription.
+The simulator keeps passages on either side instead of extending the
+foreground ironwork across the center. The stone and bronze form one
+solid for movement, camera clearance and room flight. See
+`tests/haleBust.test.js` and `tests/signTextures.test.js`.
 
 ### Baxter steps and crosswalk
 
