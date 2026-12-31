@@ -249,6 +249,7 @@ export function walkers(
   let motion,
     sharedPeople,
     routing,
+    retimed = false,
     clock = 0
   function graph() {
     if (!routing)
@@ -339,7 +340,7 @@ export function walkers(
         const record = motion.students[p.id]
         const period = record?.task?.period ?? motion.period
         const route = shifts[period][p.id]
-        const state = studentAt(p,route,route!==people[p.id],period,time,record)
+        const state = studentAt(p,route,route!==people[p.id],period,time,record,motion.hour)
         p.offstage = !state
         if (!state) continue
         const {x,z,yaw,step,fall,gait,helping} = state
@@ -352,20 +353,32 @@ export function walkers(
       }
     } else for (const p of people) {
       let period = shift
+      // A first look, or a time set by hand, takes effect at once.
+      const settled = p.period !== undefined && !retimed
       if (p.period !== undefined && p.period !== shift) {
         const next = shifts[shift][p.id]
         // Finish errands and recover in place. Wait until both routes are
         // out of sight before changing destinations.
-        if (p.fall || errand?.p === p ||
-            (!p.offstage && Math.hypot(eye.x - p.X, eye.z - p.Z) < 100) ||
-            Math.hypot(eye.x - next.x, eye.z - next.z) < 100 + next.length)
+        if (p.fall || errand?.p === p || (settled &&
+            ((!p.offstage && Math.hypot(eye.x - p.X, eye.z - p.Z) < 100) ||
+              Math.hypot(eye.x - next.x, eye.z - next.z) < 100 + next.length)))
           period = p.period
       }
       if(p.buddy)period=p.period
       const route = shifts[period][p.id]
-      p.offstage = !p.buddy && !turnout(p.id, period, route !== p)
+      let outdoors = p.buddy || errand?.p === p || p.fall ||
+        turnout(p.id, period, route !== p, hour)
+      // Nobody vanishes or appears in front of a visitor as the hours pass.
+      if (settled && !outdoors !== !!p.offstage && (p.offstage
+        ? Math.hypot(eye.x - route.x, eye.z - route.z) < 100 + route.length
+        : Math.hypot(eye.x - p.X, eye.z - p.Z) < 100))
+        outdoors = !p.offstage
+      p.offstage = !outdoors
       if (p.offstage) {
         p.period = period
+        // Whoever comes out again starts afresh where their walk has got to.
+        p.time = undefined
+        p.offset = 0
         continue
       }
       const { x, z, dx, dz, length } = route
@@ -467,7 +480,7 @@ export function walkers(
         const distance = Math.hypot(X-player.x,Z-player.z)
         const yieldToPlayer = pass && distance < (bike ? 1.24 : .65) &&
           distance < Math.hypot(p.X-player.x,p.Z-player.z) && sameLevel(X,Z)
-        if (!walking && p.period === period && !away && (yieldToPlayer ||
+        if (!walking && p.time !== undefined && p.period === period && !away && (yieldToPlayer ||
             occupied.some(q => (q.X-X)**2+(q.Z-Z)**2 < .6**2))) {
           p.delay = (p.delay || 0) + time-p.time
           gait = 0
@@ -491,6 +504,7 @@ export function walkers(
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
     probes.clear()
+    retimed = false
     return { friend, active: active || !!errand, bumped }
   }
   // Who is close enough to bump into, for a rider in a shared world.
@@ -526,10 +540,15 @@ export function walkers(
     if (!!motion !== !!next) {
       nearby = []
       sharedPeople = undefined
+      retimed = true
     }
     motion = next
   }
   tick.draw = peopleView.draw
   tick.summon = summon
+  // The visitor set the time, so the next step shows that hour's crowd.
+  tick.retime = () => {
+    retimed = true
+  }
   return tick
 }

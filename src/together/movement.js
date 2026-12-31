@@ -196,14 +196,14 @@ export function applyFall(p, mode, motion, id, now) {
 
 // Compute the very same route on the server and each client. Only exceptions
 // (conversation, lifting the cannon, a collision) need to travel over the wire.
-export function studentAt(person, route, moved, period, now, record) {
+export function studentAt(person, route, moved, period, now, record, hour) {
   const task = record?.task
   if(record?.buddy && task?.kind!=='fall'){
     const view=buddyAt(record.buddy,now)
     if(task?.kind==='talk')view.yaw=task.yaw
     return view
   }
-  if (!task && !turnout(person.id, period, moved)) return
+  if (!task && !turnout(person.id, period, moved, hour)) return
   const frozen = task ? Math.min(now, task.time) + Math.max(0, now - task.until) : now
   const step = (frozen - (record?.delay || 0)) * 0.001 * person.speed
   const { u, rotation, pace } = paceRoute(person, step, route.length)

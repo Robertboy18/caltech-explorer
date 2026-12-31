@@ -1728,6 +1728,8 @@ function frame(now) {
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
+    // A time set by hand, not one that ran on: show that hour's crowd at once.
+    if (Math.abs(ms / 60000 - minute) > 30) updateWalkers.retime()
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
     porchTime(hour, minute)

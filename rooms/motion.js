@@ -33,7 +33,7 @@ export const rules = 2
 const periodAt = (hour) => hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
 
 export function initMotion(hour = 14) {
-  return { students: {}, falls: {}, period: periodAt(hour), rules }
+  return { students: {}, falls: {}, period: periodAt(hour), hour, rules }
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -49,7 +49,7 @@ export function studentPosition(motion, id, now) {
   const record = motion.students[id]
   const period = record?.task?.period ?? motion.period
   const path = person.paths[period]
-  return studentAt(person, path, path.moved, period, now, record)
+  return studentAt(person, path, path.moved, period, now, record, motion.hour)
 }
 
 function endTask(record, now) {
@@ -62,9 +62,12 @@ function endTask(record, now) {
 
 export function advanceMotion(s, now) {
   const m = s.world.motion
-  const period = periodAt(worldHour(s.world, now))
-  let changed = m.period !== period
+  const hour = worldHour(s.world, now),
+    period = periodAt(hour)
+  // How many students are about changes with the hour, not only the period.
+  let changed = m.period !== period || m.hour !== hour
   m.period = period
+  m.hour = hour
   for (const [id, hit] of Object.entries(m.falls)) {
     if (now < hit.time + recoveryTime) continue
     const player = s.players.find((p) => p.id === Number(id))
