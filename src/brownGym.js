@@ -1,6 +1,6 @@
-import { Color, CylinderGeometry } from 'three'
-import { painted } from './roomKit'
-import { circle, sides } from './roomDetails'
+import { BoxGeometry, Color, CylinderGeometry } from 'three'
+import { climbingWall } from './world/brownClimbing'
+import { sides } from './roomDetails'
 import { beaver, exitLight } from './braunFinish'
 
 // Scott Brown Gym, after the 2023–24 renovation. The room still uses
@@ -38,11 +38,19 @@ function vault({ w, h, d, box, profile }) {
   bell.clearGroups()
   bell.setIndex(indices)
   const shade = profile('bell', 'light', bell)
+  // Stem ends are inside the bell and the roof lattice. Leave the
+  // concealed caps out of all 35 copies.
+  const stem = new BoxGeometry(.045, .78, .045)
+  const faces = stem.groups.filter(g => g.materialIndex !== 2 && g.materialIndex !== 3)
+  const indicesOpen = faces.flatMap(g => Array.from(stem.index.array.slice(g.start, g.start+g.count)))
+  stem.clearGroups()
+  stem.setIndex(indicesOpen)
+  const hanger = profile('lamp stem','matte',stem)
   const glow = new Color(6.9, 7.1, 7.5)
   for (let i = -4; i <= 4; i += 2)
     for (let j = -6; j <= 6; j += 2) {
       const x = i * dx, z = j * dz, y = top(z)
-      box(x, y - .39, z, .045, .78, .045, iron)
+      hanger(x, y - .39, z, iron)
       shade(x, y - .82, z, glow)
     }
   return top
@@ -108,44 +116,6 @@ function sideCourts(k) {
     box(x, (top + 3.07) / 2, 0, .34, top - 3.07, depth, j % 2 ? '#d7d0c7' : '#ece4da')
   }
   k.solid(w - 1.2, 0, 2.4, .51)
-}
-
-function climbingWall(k, top) {
-  const { w, d, box, panel } = k
-  // Paint the small holds and seams into a single panel. Individual
-  // routes and the distribution of holds are illustrative.
-  const face = painted(256, 384, (c, width, height) => {
-    c.fillStyle = '#a44528'
-    c.fillRect(0, 0, width, height)
-    c.fillStyle = '#51494a'
-    c.fillRect(0, 0, 87, height)
-    c.fillStyle = '#cc965c'
-    c.fillRect(87, 0, 50, height)
-    c.fillStyle = '#3f231e78'
-    for (let y = 65; y < height; y += 64) c.fillRect(0, y, width, 1.5)
-    const colors = ['#35323c', '#db985d', '#842929', '#8697a6', '#b5b884']
-    for (let i = 0; i < 106; i++) {
-      const x = 6 + k.random() * 244, y = 7 + k.random() * 355
-      const r = 1.7 + k.random() * 3
-      circle(c, x + 1, y + 2, r + .7, '#1c0c0985')
-      circle(c, x, y, r, colors[i % colors.length])
-    }
-  })
-  // Trim the upper corners to the vault. Keep the printed seams level.
-  const z = -d + 2.58, full = 6.5
-  const wall = panel(w - .055, full / 2, z, 3.04, full, face, -PI / 2)
-  const { position, uv } = wall.geometry.attributes
-  for (let i = 0; i < position.count; i++) {
-    if (position.getY(i) < 0) continue
-    const height = top(z + position.getX(i)) - .25
-    position.setY(i, height - full / 2)
-    uv.setY(i, height / full)
-  }
-  box(w - .05, 1.54, -d + .53, .094, 3.08, 1.06, orange)
-  for (let j = 0; j < 4; j++)
-    box(w - .475, .746, -d + .52 + 1.025 * j, .223, 1.5, 1.014,
-      j % 2 ? '#635f5d' : '#716d6a', 'matte', 0, 0, -.29)
-  k.solid(w - .42, -d + 2.05, .84, 4.1)
 }
 
 // The Athletics photo of 2024-03-30 shows two double doors on the short

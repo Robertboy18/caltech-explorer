@@ -1,6 +1,7 @@
 import { Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
 import { campusRoom } from '../src/campusRooms'
+import { warmRoom } from '../src/roomKit'
 import { move } from '../src/geo'
 
 let court
@@ -83,7 +84,7 @@ test('the climbing wall follows the curved timber soffit below the lattice', () 
   setup()
   court.scene.updateMatrixWorld()
   const soffit = court.scene.getObjectByName('box wood')
-  let corners = 0
+  let corners = 0, trimmed = 0
   court.scene.traverse(obj => {
     if (!obj.isMesh || obj.position.x < 11 || obj.position.z > -11) return
     const points = obj.geometry.attributes.position
@@ -95,10 +96,87 @@ test('the climbing wall follows the curved timber soffit below the lattice', () 
       expect(hit).toBeDefined()
       expect(hit.distance).toBeGreaterThan(.14)
       expect(hit.distance).toBeLessThan(.46)
-      corners++
+      trimmed++
+      if (Math.abs(p.z+13.94)<.001 || (Math.abs(p.z+10.9)<.001 && p.x>11.5)) corners++
     }
   })
   expect(corners).toBe(2)
+  expect(trimmed).toBe(5)
+})
+
+test('the climbing face folds at the warm stripe and returns to the wall without touching the mats', ()=>{
+  setup()
+  court.scene.updateMatrixWorld()
+  const shot=(y,z)=>new Raycaster(new Vector3(9.5,y,z),new Vector3(1,0,0))
+    .intersectObject(court.scene,true)[0]
+  const gray=shot(2.75,-13.54), yellow=shot(2.75,-12.46), orange=shot(2.75,-11.34)
+  expect(gray.point.x-orange.point.x).toBeGreaterThan(.23)
+  expect(gray.point.x).toBeGreaterThan(yellow.point.x+.04)
+  expect(yellow.point.x).toBeGreaterThan(orange.point.x+.03)
+  expect(orange.object.uuid).toBe(gray.object.uuid)
+  expect(shot(4.61,-11.34).point.x).toBeLessThan(orange.point.x-.07)
+  const hit = new Raycaster(new Vector3(11.47,2.75,-10.66),new Vector3(0,0,-1))
+    .intersectObject(court.scene,true)[0]
+  expect(hit.object.uuid).toBe(gray.object.uuid)
+  expect(hit.point.z).toBeCloseTo(-10.9)
+  const cap=new Raycaster(new Vector3(11.57,1.76,-10.66),new Vector3(0,0,-1))
+    .intersectObject(court.scene,true)
+  expect(cap[0].object.uuid).toBe(gray.object.uuid)
+  for(const z of [-13.94,-13.28,-12.65,-11.96,-11.28]) {
+    const hits=new Raycaster(new Vector3(9.5,1.376,z),new Vector3(1,0,0))
+      .intersectObject(court.scene,true)
+    const face=hits.find(h=>h.object===gray.object)
+    expect(face.point.x-hits[0].point.x).toBeGreaterThan(.23)
+    expect(face.point.x-hits[0].point.x).toBeLessThan(.53)
+  }
+})
+
+test('the wall volumes have depth while a single painted hold map uploads and releases once',()=>{
+  setup()
+  court.scene.updateMatrixWorld()
+  const body=court.scene.getObjectByName('Brown climbing wall')
+  expect(body).toBeDefined()
+  const map=body.material.map, uploaded=[], disposed=vi.fn()
+  expect(map.image.width).toBeGreaterThanOrEqual(352)
+  expect(map.image.height).toBeGreaterThanOrEqual(680)
+  expect(map.image.width*map.image.height).toBeLessThanOrEqual(300000)
+  const pieces=court.scene.getObjectByName('Brown climbing volumes')
+  expect(pieces.geometry.attributes.position.count).toBeGreaterThanOrEqual(12)
+  const here=new Vector3(), points=pieces.geometry.attributes.position
+  let sum=0
+  for(let i=0;i<points.count;i++){
+    pieces.localToWorld(here.fromBufferAttribute(points,i))
+    const probe=new Raycaster(new Vector3(),new Vector3(1,0,0),0,.29)
+    function depth(point) {
+      probe.ray.origin.copy(point)
+      probe.ray.origin.x-=.03
+      const [hit]=probe.intersectObject(body)
+      expect(hit).toBeDefined()
+      return hit.distance-.03
+    }
+    const relief=depth(here)
+    if(i%3!==2) {
+      expect(relief).toBeLessThanOrEqual(0)
+      expect(relief).toBeGreaterThan(-.02)
+    } else {
+      expect(relief).toBeGreaterThan(.05)
+      sum=Math.max(sum,relief)
+    }
+    if(i%3===0) {
+      const next=pieces.localToWorld(new Vector3().fromBufferAttribute(points,i+1))
+      expect(depth(next.lerp(here,.5))).toBeLessThanOrEqual(0)
+    }
+    expect(court.blocked(here.x,here.z)).toBe(true)
+  }
+  expect(sum).toBeGreaterThan(.09)
+  map.addEventListener('dispose',disposed)
+  const renderer={compileAsync(){},initTexture:t=>uploaded.push(t)}
+  let stage=warmRoom(renderer,court.scene,court.cam,null)
+  while(stage) stage=stage()
+  expect(uploaded.filter(t=>t===map)).toHaveLength(1)
+  court.dispose()
+  court=undefined
+  expect(disposed).toHaveBeenCalledTimes(1)
 })
 
 test('the maple remains visible through the keys with arcs around all six baskets', () => {
