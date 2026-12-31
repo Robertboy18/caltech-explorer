@@ -89,6 +89,7 @@ import { soloHide } from './gameplay/hide/solo'
 import './gameplay/hide/crouch.css'
 import { gait } from './rules/hide'
 import { build, mountains, nightLight } from './build'
+import { blocks } from './world/districtBlocks'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
@@ -171,6 +172,7 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
+blocks.start()
 const fields = surfaceBake(data)
 // Leave time for input, progress updates and worker messages between
 // construction stages. A microtask alone does not let the browser paint.
@@ -210,7 +212,7 @@ const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loa
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
-mountains(scene, terrain)
+mountains(scene, terrain, ground.edge)
 await fields.finish()
 await shaders
 shaders = undefined

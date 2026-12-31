@@ -42,6 +42,12 @@ def fetch(key: str) -> bytes:
 
 
 def tiles(full=False) -> Iterator[str]:
+    east, west, north = (930, -710, 1070) if full else (515, -530, 680)
+    yield from region_tiles(west, east, -680, north, 195, 307, 11)
+
+
+def region_tiles(west, east, south, north, low, high, levels) -> Iterator[str]:
+    """EPT bounds in projected metres relative to the origin, absolute Z."""
     # EPT is a progressive octree. Include coarse nodes as well as leaves.
     x, y, z, right, _, _ = json.loads(fetch("ept.json"))["bounds"]
     pending = ["0-0-0-0"]
@@ -50,20 +56,22 @@ def tiles(full=False) -> Iterator[str]:
         nodes = json.loads(fetch("ept-hierarchy/" + key + ".json"))
         for name, count in nodes.items():
             depth, i, j, k = map(int, name.split("-"))
+            if depth > levels:
+                continue
             step = (right - x) / (2**depth)
             a, b, h = x + i * step, y + j * step, z + k * step
             if (
-                a > X0 + (930 if full else 515)
-                or a + step < X0 - (710 if full else 530)
-                or b > Y0 + (1070 if full else 680)
-                or b + step < Y0 - 680
-                or h > 307
-                or h + step < 195
+                a > X0 + east
+                or a + step < X0 + west
+                or b > Y0 + north
+                or b + step < Y0 + south
+                or h > high
+                or h + step < low
             ):
                 continue
             if count == -1:
                 pending.append(name)
-            elif count and depth <= 11:
+            elif count:
                 yield name
 
 

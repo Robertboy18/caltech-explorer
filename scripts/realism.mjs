@@ -209,8 +209,8 @@ const hooks = {
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
         .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
         .replace(
-          'mountains(scene, terrain)',
-          "performance.mark('routes-built'); mountains(scene, terrain)",
+          'mountains(scene, terrain, ground.edge)',
+          "performance.mark('routes-built'); mountains(scene, terrain, ground.edge)",
         )
         .replace(
           'frame(last)',

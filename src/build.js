@@ -101,7 +101,8 @@ import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
-import { surveyNormals, terrainGrid, terrainRows } from './terrainGrid'
+import { surveyNormals, terrainEdge, terrainGrid, terrainRows } from './terrainGrid'
+import { valleyFloor, valleyGrid } from './world/valleyJoin'
 import { assemble } from './loadSlices'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
@@ -1717,24 +1718,16 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause()
   await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)
   finishes.value = table.texture()
-  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs, edge:terrainEdge(grid)})
 }
-export function mountains(scene, survey) {
-  const { far } = survey
-  // Keep the 200 m samples even in the foothills. Relief detail between
-  // samples is a visual approximation, independent of pedestrian collision.
-  const g = new T.PlaneGeometry(60000, 60000, far.n * 2, far.n * 2)
-  g.rotateX(-Math.PI / 2)
+export function mountains(scene, survey, edge) {
+  const g = valleyGrid(survey, edge)
   const p = g.attributes.position,
     cols = new Float32Array(p.count * 3),
     stone = new T.Color('#655f59'),
     brush = new T.Color('#61736b')
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      z = p.getZ(i),
-      d = Math.hypot(x, z)
-    const h = far.h[i] - 233
-    p.setY(i, d < 1100 ? -32 : h - 4)
+    const h = p.getY(i) + 4
     col.copy(brush).lerp(stone, T.MathUtils.smoothstep(h, 120, 1200)).toArray(cols, i * 3)
   }
   g.setAttribute('color', new T.BufferAttribute(cols, 3))
@@ -1745,9 +1738,8 @@ export function mountains(scene, survey) {
   // camera and below the view without resampling the mountain profile.
   const horizon = new T.Mesh(g, mat)
   horizon.userData.horizon = true
-  // The transition skirt is lower than the raw survey near the edge.
   // Place the distant profiles before the terrain is split into tiles.
-  const ridge = suburbs(survey.near, terrainGrid(g).elevation, nightLight)
+  const ridge = suburbs(survey.near, valleyFloor(g), nightLight)
   tileMesh(scene, horizon, 12000)
   scene.add(ridge)
 }

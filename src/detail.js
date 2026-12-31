@@ -1,4 +1,5 @@
 import { trackEdge } from './trackSurface'
+import { districtColor } from './world/districtBlocks'
 import { ladderShader } from './hillCrossing'
 import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
@@ -125,7 +126,6 @@ vec3 lindePanels(vec2 p,vec2 px){
 export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
-    haze(s)
     receiveBikeShadow(s, 'terrainPoint')
     mappedLighting(s, 'terrain')
     for (const key of ['wetPass', 'airTime', 'rainField', 'tile', 'rainfall', 'damp', 'skylight', 'sunward'])
@@ -804,6 +804,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         #include <opaque_fragment>
         if(wetPass)gl_FragColor.a=1.-coat;
       `)
+    districtColor(s)
+    haze(s)
   }
   return flightMaterials(mat, 151)
 }
