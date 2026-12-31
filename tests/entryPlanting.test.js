@@ -22,6 +22,14 @@ test('the map reaches the Guggenheim door between its two planting strips', () =
   expect(at(69.45, 108.8)?.w).toBeLessThan(4.5)
 })
 
+test('P3 paving meets the east fence and both stair landings', () => {
+  for (const atlas of [true,false]) {
+    const at=rectangles(atlas,true)
+    for (const x of [-59.52,-55.81,-53.05])
+      expect(at(x,284.3)?.color).toBe(atlas?'#fff9e9':'#e1d1bb')
+  }
+})
+
 test('both trees on the Bechtel approach are in beds away from the gate walk', () => {
   const at = rectangles(true)
   for (const [x,z] of [[65.91, -273.19],[67.06, -269.1]]) {

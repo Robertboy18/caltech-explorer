@@ -80,6 +80,7 @@ function recorder() {
 }
 
 const atHill = ({ corners }) => corners.some(([x, z]) => x > 350 && x < 390 && z > -30 && z < 5)
+const atField = ({ corners }) => corners.every(([x,z])=>x> -50 && x< -39 && z>276 && z<285)
 const length = ([a, b, x, z]) => Math.hypot(x - a, z - b)
 // Distance along the footway from its first curb, then across its center line.
 function local(axis, [x, z]) {
@@ -111,6 +112,22 @@ function paint(includeHolliston) {
   crossingPaint(c, includeHolliston)
   return c.rects
 }
+
+test('the North Field stair and the two tennis bays share a white diagonal crossing',()=>{
+  const axis = [-48.34,282.51,-40.37,278.32]
+  for (const atlas of [true,false]) {
+    const marks=paint(atlas).filter(atField)
+    expect(marks).toHaveLength(9)
+    for (const { fill } of marks) expect(fill).toBe('#fcf7e6')
+    const bars=ladder(axis,marks)
+    expect(bars.filter(b=>b.b-b.a>5)).toHaveLength(2)
+    expect(bars.filter(b=>b.b-b.a<1)).toHaveLength(7)
+    for (const bar of bars) {
+      expect(bar.l).toBeGreaterThan(-1.66)
+      expect(bar.r).toBeLessThan(1.66)
+    }
+  }
+})
 
 test.each(axes.map((axis, i) => [i, axis]))(
   'ladder %i follows its footway and stops short of both curbs',
@@ -170,7 +187,7 @@ test('the two yellow ladders at Cahill replace the old three-sided junction pain
 
 test('the other crossings keep their cream paint and position', () => {
   const others = paint(false).filter((rect) => !atHill(rect))
-  const generic = others.filter((rect) => !atCahill(rect))
+  const generic = others.filter((rect) => !atCahill(rect) && !atField(rect))
   // Four full junctions (36 marks each) plus the Arden tee (25).
   for (const [x, z, n] of [
     [370.9, 199.8, 36],
@@ -186,7 +203,8 @@ test('the other crossings keep their cream paint and position', () => {
     ).toHaveLength(n)
   }
   expect(generic).toHaveLength(169)
-  expect(others).toHaveLength(169 + 26)
+  expect(others.filter(rect=>!atField(rect))).toHaveLength(169 + 26)
+  expect(others).toHaveLength(169 + 26 + 9)
   const holliston = recorder()
   hollistonPaint(holliston)
   expect(holliston.rects).toHaveLength(16)
@@ -220,8 +238,8 @@ test('the terrain mask clips the same ladders to asphalt before adding lots', ()
       ...rect,
       corners: rect.corners.map(([x, z]) => [(x - 1400) / 2, (z - 1900) / 2]),
     }))
-    .filter((r) => atHill(r) || atCahill(r))
-  const atlas = paint().filter((r) => atHill(r) || atCahill(r))
+    .filter((r) => atHill(r) || atCahill(r) || atField(r))
+  const atlas = paint().filter((r) => atHill(r) || atCahill(r) || atField(r))
   expect(marks).toHaveLength(atlas.length)
   marks.forEach(({ fill, mode, corners }, i) => {
     expect(mode).toBe('source-atop')
@@ -235,6 +253,15 @@ test('the terrain mask clips the same ladders to asphalt before adding lots', ()
     alpha: 1,
     depth: 0,
   })
+})
+
+test('street level resolves the seven P3 bars in the northern part of the athletics walk', async () => {
+  const { ladderShader } = await import('../src/hillCrossing')
+  const field = ladderShader.split('p.y>260.')[1].split('}else{')[0]
+  const span = Math.hypot(7.97, 4.19)
+  for (const n of [-44.355, 280.415, 7.97/span, -4.19/span, (span-.9)/2, 1.54, (span-1.5)/6])
+    expect(field).toContain(n.toFixed(6))
+  expect(field.match(/barDistance\(/g)).toHaveLength(1)
 })
 
 test('the close-up street shader uses the same curb ends, paint widths and first and last bars as the map', async () => {

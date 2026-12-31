@@ -1,3 +1,5 @@
+import { fieldStair } from './world/fieldStair'
+
 // The survey samples the driveway under the roof. Separate it from the
 // playing surface and plaza. Stair dimensions and bay spacing are estimates.
 const deck = -3.76
@@ -31,6 +33,7 @@ export function fieldGrade(x, z, h) {
 }
 
 export function garageFront(b, ground) {
+  fieldStair(b)
   // Carry the lane paving across the edge of the imported grass polygon.
   b.box(-83,-6.56,399.275,38,.12,4.55,"#9c9a93")
   for(const z of [397.28,401.27]) b.box(-83,-6.49,z,37.8,.025,.1,"#fff3ce")

@@ -2,7 +2,11 @@ import { home, basePath } from './athletics'
 import { pitches } from './pitches'
 export { pitches }
 const rails = [
-  [-59, 275, -59, 304, 5],
+  // The northeast fence returns around the stair enclosure. Retain
+  // the open corner at the north and the east gate at the south.
+  [-60.73, 275, -60.73, 287.28, 2.45],
+  [-60.73, 287.28, -59, 287.28, 2.45],
+  [-59, 287.28, -59, 304, 5],
   [-59, 309, -59, 359, 5],
   [-59, 364, -59, 391, 5],
   [-60, 273, -128, 273, 5],

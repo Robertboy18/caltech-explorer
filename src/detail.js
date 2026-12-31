@@ -489,7 +489,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
                   (x> -54.&&x< -32.&&z>190.&&z<211.);
      vec3 stripe=yellow?vec3(.87,.56,.069):vec3(.98,.91,.74);
      float cover=max(0.,road.g*2.-1.);
-     if(yellow && roadFootprint<.65){
+     bool fieldWalk=x> -50. && x< -39. && z>276. && z<285.;
+     if((yellow || fieldWalk) && roadFootprint<.65){
        float exact=ladderPaint(campus,max(.009,.52*roadFootprint));
        cover=mix(exact,cover,smoothstep(.21,.65,roadFootprint));
      }

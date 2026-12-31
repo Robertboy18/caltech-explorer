@@ -42,6 +42,9 @@ export const pondPaving = [
 export function entrySurfaces(c, atlas = false, data) {
   labBed(c)
   annexPaving(c, atlas)
+  // Concrete across the northeast P3 stair recess and its east approach.
+  c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+  c.fillRect(-60.73,276.89,10.56,10.39)
   // Two shade trees and the tongue of paving beneath the parasol,
   // across the service lane from the West Bridge plaque.
   c.fillStyle=atlas?'#ab835d':'#90684d'

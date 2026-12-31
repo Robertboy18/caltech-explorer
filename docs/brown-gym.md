@@ -71,3 +71,23 @@ The wire gauges are approximations chosen for legibility from the seats.
 Check `tests/athleticsWalk.test.js`, `tests/courtyardSoil.test.js`,
 `tests/trackSurface.test.js` and the two bleacher links in
 `tests/roomLink.spec.js` after changing the approach.
+
+## Covered stair across from the tennis walk
+
+Start at `#at=-51.31,283.8,-1.571,-0.35,0,0,first` and follow the right
+flight. Turn left twice on the landing. The visit ends at the bottom
+of the return. The garage interior below North Field remains unsurveyed.
+
+The [2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf)
+locates Parking Structure 3. Facilities and the 2024 aerial locate the
+cut in the field fence. LA B23 returns put the tiled ridge about 4.1 m
+above the walk and the adjoining flat roof about a metre higher. Several
+low returns suggest a landing about 1.3 m down. The exact second flight,
+riser count and underground depth are estimates. The September 2024 walk
+shows the crosswalk, stone bases, green guard, rafters and waste basket.
+The finish and lamp dimensions are approximate.
+
+`src/world/fieldStairPlan.js` supplies the stair, opening and collision
+panels. Check `tests/fieldStair.test.js`, `tests/fieldPavilion.test.js`
+and `tests/hillPaint.test.js`. A change in grade or rail position needs
+the outdoor motion bake and matching room tests.
