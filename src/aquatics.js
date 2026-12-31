@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { brownCladding } from './world/brownScreen'
 import { poolOutline, poolTop } from './braunPlan'
 import { northFieldPavilion } from './northFieldPavilion'
 import { pavilionBarrier } from './northFieldPlan'
@@ -403,9 +404,10 @@ export function gymRoof(b, o) {
       b.quad(arc(i, 420.5), arc(i, 450.5), arc(i+1, 450.5), arc(i+1, 420.5), '#989792')
       for (const z of [420.5, 450.5]) {
         const a = arc(i, z), c = arc(i+1, z)
-        b.quad([a[0], y-.12, z], [c[0], y-.12, z], c, a, '#ecebe4')
+        b.quad([a[0], y-.12, z], [c[0], y-.12, z], c, a, z===420.5?'#f8f7f2':'#ecebe4')
       }
     }
+    brownCladding(b,arc)
     // Long shallow lantern along the crown.
     b.box(-59.9, o.base + 10.87, 435.5, 6.65, .98, 23, '#627070')
     for (const s of [-1, 1]) {
