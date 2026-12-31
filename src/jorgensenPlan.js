@@ -94,6 +94,17 @@ export const lampDiscs = [...rampLamps, rampMarker].map(([x, z], i) => {
   const y = rampLevel(rampCoords(x, z)[0])
   return { x, z, r: i === 3 ? 0.043 : 0.113, bottom: y - 0.1, top: y + (i === 3 ? 0.95 : 0.96) }
 })
+// A separate arrow faces the lower forecourt. Position from the curve
+// of bed 603, height estimated from the adjacent bollards.
+export const apronPost = { x: 134.32, z: -20.22, r: .067, bottom: -.62, top: .74 }
+export const labPosts = [...lampDiscs, apronPost]
+function panel([x,z],angle,offset,w,d,top,h) {
+  return { x:x+offset*Math.sin(angle), z:z+offset*Math.cos(angle),
+    angle, w, d, bottom:top-h, top }
+}
+export const apronPanel = panel([apronPost.x,apronPost.z],-.23,.052,.305,.03,apronPost.top,.45)
+export const rampPanel = panel(rampMarker,rampAngle+Math.PI/2,.05,.28,.025,
+  rampLevel(rampCoords(...rampMarker)[0])+.91,.18)
 
 // Inside edge of planting 603. Keep clear of the splayed stair ends.
 export const apronEdge = (z) => 133.02 + 0.76 * Math.min(1, Math.max(0, (-26.1 - z) / 4.5))
@@ -134,13 +145,14 @@ function guard([x, z, h], [u, v, y], foot = -0.57) {
   })
 }
 export const guards = [
+  apronPanel, rampPanel,
   ...rampGuards,
   ...stairRails.flatMap(([a, b]) => guard(a, b)),
   ...guard(levelRail[0], levelRail[1]),
   ...guard(levelRail[1], levelRail[2]),
 ]
 export function labGuardHit(x, z, low, high, r) {
-  if (x < 126 || x > 148 || z < -32 || z > -23 || low > 1.01) return false
+  if (x < 126 || x > 148 || z < -32 || z > -19 || low > 1.01) return false
   for (const g of guards) {
     if (g.top <= low || g.bottom >= high) continue
     const a = x - g.x,
@@ -151,7 +163,7 @@ export function labGuardHit(x, z, low, high, r) {
       v = Math.max(Math.abs(a * s + b * c) - g.d / 2, 0)
     if (u * u + v * v < r * r) return true
   }
-  return lampDiscs.some(
+  return labPosts.some(
     (p) => p.top > low && p.bottom < high && Math.hypot(x - p.x, z - p.z) < r + p.r,
   )
 }
