@@ -4,6 +4,8 @@ import { oliveLabFace, oliveEntries } from '../src/oliveLabs'
 import { flightBlocked } from '../src/navigation'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { grid, survey } from './terrainFixture'
+import { roofSamples } from './roofSamples'
+import { isWindow, reflects } from '../src/glazing'
 import { passableStep } from '../src/motion'
 
 const length = 63.8,
@@ -20,6 +22,109 @@ oliveLabFace(
   (u, v, w, h, d, color) => planes.push({ u, v, w, h, d, color }),
   (u, v, w, h, d, depth, color) => boxes.push({ u, v, w, h, d, depth, color }),
 )
+
+test('the south pair has a split transom, two solid feet and recessed lower panels', () => {
+  const glass = planes.filter(p => p.color === '#333842' && Math.abs(p.u+p.w/2-primary) < 1.08)
+  const transom = glass.filter(p => p.v > 2.7 && p.v + p.h < 3.46)
+  expect(transom).toHaveLength(3)
+  const central = transom.find(p => Math.abs(p.u+p.w/2-primary) < .01)
+  expect(central.w).toBeCloseTo(1.44)
+  expect(central.h).toBeGreaterThan(.48)
+  for (const s of [-1,1]) {
+    const x = primary + s*.914
+    const strips = glass.filter(p => Math.abs(p.u+p.w/2-x) < .01)
+    expect(strips).toHaveLength(2)
+    const lower = strips.find(p => p.v < 2)
+    expect(lower.v - .765).toBeGreaterThan(.22)
+    expect(lower.v + lower.h).toBeCloseTo(2.78)
+    const bars = planes.filter(p => Math.abs(p.u+p.w/2-x) < .01 &&
+      p.v > lower.v && p.v < 2.78 && p.h < .04)
+    expect(bars).toHaveLength(5)
+    const leaf = primary + s*.363
+    const inset = boxes.find(p => Math.abs(p.u-leaf)<.01 && p.v < 1.35 &&
+      p.w > .47 && p.w < .55 && p.h < .42 && p.h > .31)
+    expect(inset).toBeDefined()
+    const lip = boxes.filter(p => Math.abs(p.u-leaf)<.01 && p.v < 1.5 &&
+      p.w >= inset.w && p.w < .6 && p.h < .04 && p.d > inset.d)
+    expect(lip).toHaveLength(2)
+  }
+})
+
+test('the rendered pendant has a continuous round diffuser, end caps and a luminous underside', () => {
+  const turned = []
+  oliveLabFace({code:'044',base:0,h:12}, 0, length, () => {}, () => {},
+    (u,v,w,h,d,color) => turned.push({u,v,w,h,d,color}))
+  const lens = turned.find(p => p.h > 1 && p.w > .24 && p.color === '#fff3d4')
+  expect(lens).toBeDefined()
+  const rims = turned.filter(p => p.w > lens.w && p.h < .04)
+  expect(rims).toHaveLength(7)
+  const cups = turned.filter(p => p.w > lens.w && p.h > .04)
+  expect(cups).toHaveLength(2)
+  expect(turned.every(p => Math.abs(p.u-primary)<.001 && Math.abs(p.d-.315)<.001)).toBe(true)
+  const base = cups.find(p => p.v < lens.v)
+  const underside = turned.find(p => p.h < .04 && p.w > .2 && p.w < lens.w)
+  expect(underside.v-underside.h/2).toBeLessThan(base.v-base.h/2)
+  expect(underside.v+underside.h/2).toBeGreaterThan(base.v-base.h/2)
+})
+
+test('the shortened astragal ends flush underneath the main transom rail', () => {
+  const center = boxes.filter(p => Math.abs(p.u-primary) < .001)
+  const rail = center.find(p => p.v > 2.78 && p.v < 2.84 && p.w > 2)
+  const upright = center.find(p => p.v < 2 && p.h > 1.98 && p.w < .04)
+  expect(upright.v + upright.h/2).toBeCloseTo(rail.v - rail.h/2,4)
+  expect(upright.v - upright.h/2).toBeCloseTo(.789,4)
+})
+
+test('only the cut lights reflect the sky, never the painted door or its kick plates', () => {
+  const backing = planes.find(p => p.w >= 2 && p.v >= .76 && p.v < 1 &&
+    p.h > 2 && Math.abs(p.u+p.w/2-primary) < .01)
+  expect(backing).toBeDefined()
+  expect(isWindow(reflects(backing.color))).toBe(false)
+  const leaves = planes.filter(p => p.v > 1.5 && p.v < 1.6 && p.w > .5 &&
+    Math.abs(p.u+p.w/2-primary) < .4)
+  expect(leaves).toHaveLength(2)
+  for (const leaf of leaves) expect(isWindow(reflects(leaf.color))).toBe(true)
+})
+
+test('the built Gates lamp and suspension survive the distant index without the thin bands', () => {
+  const {o,wall} = roofSamples('044')
+  const count = { rod: 0, glass: 0, ring: 0 }
+  const far = { ...count }
+  let suspensionBottom = Infinity
+  const cut = new Uint8Array(wall.count)
+  for (let i=0; i<wall.trim.length; i+=2) cut.fill(1,wall.trim[i],wall.trim[i+1])
+  for (let i=0; i<wall.count; i++){
+    const x=wall.p[3*i]-57.11, y=wall.p[3*i+1]-o.base, z=wall.p[3*i+2]-76.165
+    if (Math.hypot(x,z) > .19 || y < 4.39 || y > 7.54) continue
+    if (!cut[i] && y > 5.6 && Math.abs(Math.hypot(x,z)-.012)<.004)
+      suspensionBottom = Math.min(y,suspensionBottom)
+    // Check both ends of the rod even where it enters the diffuser.
+    const h = Math.abs(y - 5.044)
+    const rod = y > 7.52 || Math.abs(y - 5.644) < .001
+    if (!rod && h > .606) continue
+    const part = rod ? 'rod' : Math.abs(h-.6055)<.001 ? 'glass' : 'ring'
+    count[part]++
+    if (!cut[i]) far[part]++
+  }
+  expect(count.rod).toBeGreaterThan(0)
+  expect(count.ring).toBeGreaterThan(0)
+  expect(far.ring).toBe(0)
+  expect(far.glass).toBeGreaterThan(6)
+  expect(far.rod).toBeGreaterThan(0)
+  expect(suspensionBottom).toBeLessThanOrEqual(5.044+1.211/2+.0001)
+})
+
+test('both doors, side lights and transom draw light from the same lobby at night', () => {
+  const {o,wall} = roofSamples('044')
+  const lights = wall.lamps.filter(([i]) => {
+    const x=wall.p[3*i]-57.11, y=wall.p[3*i+1]-o.base, z=wall.p[3*i+2]-75.85
+    return Math.abs(x)<1.1 && Math.abs(z+.427)<.01 && y>.77 && y<3.4
+  })
+  expect(lights).toHaveLength(7)
+  const power = lights[0][2]
+  expect(power).toBeGreaterThan(0)
+  expect(lights.every(([,n,k])=>n===6 && k===power)).toBe(true)
+})
 
 const near = (a, b) => Math.abs(a - b) < 0.001
 const windowAt = (u, v) =>

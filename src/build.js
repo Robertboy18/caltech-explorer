@@ -222,6 +222,7 @@ architecture.onBeforeCompile = (shader) => {
 flightMaterials(architecture, 106)
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
+  pendant = new T.CylinderGeometry(1, 1, 1, 12),
   postLOD = cylinderLOD(round),
   ball = new T.IcosahedronGeometry(1)
 const obj = new T.Object3D(),
@@ -679,7 +680,13 @@ export function structure(b, o, ground, glass, scene, approaches) {
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
       if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
-      if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
+      if (ring===outline && oliveLabFace(o,i,len,plane,box,hang)) return
+      function hang(u,v,w,H,s,color) {
+        // Preserve a continuous silhouette of the Gates lamp at a distance.
+        // Its short metal bands and caps use the normal detail cutoff.
+        if (H > 1) b.shape(pendant,...pos(u,v,s),w/2,H,w/2,color)
+        else b.cyl(...pos(u,v,s),w/2,H,color)
+      }
       if (ring===outline && streetFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
       if (o.code === '029' && ring === p && [0,1,2,8,9,10,11].includes(i))
