@@ -1,6 +1,7 @@
 import { IcosahedronGeometry } from 'three'
 import { grasses } from './commons'
 import { phoneColumn } from './oliveWalk'
+import { eastMarker, gardenMarker } from './world/throopMarker'
 
 // Crown groups from USGS B23, checked against the Facilities 2026 aerial.
 // A return at canopy height does not locate the trunk. The bases and species
@@ -24,7 +25,6 @@ export const gardenCanopy = [
   [-3.7, 95.82, 3, 12.1, 0.055, 0.091, true, 1.04],
 ]
 
-const eastMarker = [28.59, 90.45]
 const lights = [
   [28.1, 93.37],
   [20.35, 99.88],
@@ -89,37 +89,8 @@ export function gardenDetails(b, ground) {
   })
   grasses(b, ground, 27.22, 90.6, 1.07, 3.7, 14)
   grasses(b, ground, 28.46, 92.1, 1.2, 0.67, 8)
-  const rock = new IcosahedronGeometry(1, 1)
-  // Roughly a metre across at eye height in Walking Through Caltech.
-  // The two bronze faces are visible on the approach. No invented text.
   const [x, z] = eastMarker
-  const y = ground(x, z)
-  b.shape(rock, x, y + 0.4, z, 0.7, 0.92, 0.71, '#bcaf97', 0.43, 0.26, -0.16)
-  b.contacts.circle(x, z, 0.68, y - 0.21, y + 1.3)
-  for (const a of [2.66, 1.24]) {
-    const d = 0.594,
-      c = Math.cos(a),
-      s = Math.sin(a)
-    b.box(x + d * s, y + 0.764, z + d * c, 0.384, 0.391, 0.066, '#b68a52', a, 0, -0.4)
-    const plate = (width, height, offset, v, color) => {
-      const at = (u, t) => {
-        const r = d + offset * Math.cos(0.4) - t * Math.sin(0.4)
-        return [
-          x + r * s + u * c,
-          y + 0.764 + t * Math.cos(0.4) + offset * Math.sin(0.4),
-          z + r * c - u * s,
-        ]
-      }
-      const w = width / 2,
-        low = v - height / 2,
-        high = v + height / 2
-      b.quad(at(-w, low), at(w, low), at(w, high), at(-w, high), color)
-    }
-    plate(0.355, 0.36, 0.035, 0, '#463930')
-    plate(0.214, 0.017, 0.038, 0.142, '#c6a474')
-    for (let i = 0; i < 11; i++)
-      plate(i % 4 === 2 ? 0.208 : 0.299, 0.006, 0.039, 0.097 - 0.022 * i, '#ab875a')
-  }
+  gardenMarker(b, ground(x,z))
   for (let j = 0; j < 22; j++) {
     const u = x - 0.82 + j * 0.081,
       v = z - 1.14 - 0.246 * Math.sin(j * 1.8)
