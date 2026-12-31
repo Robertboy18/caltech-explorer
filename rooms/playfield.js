@@ -209,6 +209,47 @@ for (const panel of field.panels ?? []) {
   }
 }
 
+// The metre roof mask can be sampled along a short flight. A 13 cm
+// net or a projecting sign can fit entirely between those samples.
+// Intersect the segment with each surveyed box, allowing the same
+// half-centimetre position rounding as flightBlock. Point checks still
+// handle adjoining panels that together cover a whole rounding cell.
+function intersectsPanel(a, b, panel) {
+  const margin = .005000001
+  let enter = 0, exit = 1
+  for (let axis = 0; axis < 3; axis++) {
+    const origin = axis === 0 ? a.x : axis === 1 ? a.z : a.y
+    const delta = (axis === 0 ? b.x : axis === 1 ? b.z : b.y) - origin
+    const lo = panel[axis * 2] + margin - (axis === 2 ? .25 : 0)
+    const hi = panel[axis * 2 + 1] - margin + (axis === 2 ? 1 : 0)
+    if (lo >= hi) return false
+    if (delta === 0) {
+      if (origin <= lo || origin >= hi) return false
+      continue
+    }
+    const start = (lo - origin) / delta
+    const end = (hi - origin) / delta
+    enter = Math.max(enter, Math.min(start, end))
+    exit = Math.min(exit, Math.max(start, end))
+    if (exit <= enter) return false
+  }
+  return true
+}
+
+// The caller checks the 12 m travel budget first. At most nine bins,
+// including any interior bin missed by both endpoints.
+export function crossesFlightPanel(a, b) {
+  const east = Math.floor(Math.max(a.x,b.x) / 8)
+  const south = Math.floor(Math.max(a.z,b.z) / 8)
+  for (let i = Math.floor(Math.min(a.x,b.x) / 8); i <= east; i++) {
+    for (let j = Math.floor(Math.min(a.z,b.z) / 8); j <= south; j++) {
+      const walls = panels.get(i * 1024 + j)
+      if (walls) for (const panel of walls) if (intersectsPanel(a, b, panel)) return true
+    }
+  }
+  return false
+}
+
 export function flightBlock({ x, y, z }) {
   const floor = ground(x,z)
   const altitude = y - floor

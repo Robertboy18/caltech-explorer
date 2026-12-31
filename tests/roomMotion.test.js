@@ -189,6 +189,27 @@ test('flight respects campus roofs, altitude limits and vertical travel budget',
   expect(move(a, { ...high, y: high.y - 1, z: -58 }, 100).pose).toBeTruthy()
 })
 
+test.each([[385.87,386.89],[386.89,385.87],[382.47,392.54]])(
+  'a flight from z=%s to z=%s cannot skip the North Field net between samples', (z,Z) => {
+    const { a, b, move, pose } = setup()
+    const fly = (x,z,h) => ({ ...pose(x,z,1), y: ground(x,z) + h })
+    expect(move(a,fly(-190,z,6),0).pose).toBeTruthy()
+    expect(move(a,fly(-190,Z,6),250).pose).toBeNull()
+    expect(move(a,fly(-189,z,6),320).pose).toBeTruthy()
+    expect(move(b,fly(-190,z,10.5),0).pose).toBeTruthy()
+    expect(move(b,fly(-190,Z,10.5),250).pose).toBeTruthy()
+  },
+)
+
+test('flight can climb clear before reaching the net or turn along its side', () => {
+  const { a, move, pose } = setup()
+  const fly = (x,z,h) => ({ ...pose(x,z,1), y: ground(x,z) + h })
+  expect(move(a,fly(-190,385.87,6),0).pose).toBeTruthy()
+  expect(move(a,fly(-193,385.87,9.35),250).pose).toBeTruthy()
+  // The 3D bounding box touches the fence, but the actual climb passes over it.
+  expect(move(a,fly(-191,386.89,11.5),450).pose).toBeTruthy()
+})
+
 test('a parked cart between two valid bike positions cannot be skipped', () => {
   const { a, s, move, pose } = setup()
   s.carts.push({ x: -25, z: -28, yaw: 0 })

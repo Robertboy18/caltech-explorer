@@ -8,7 +8,7 @@ import {
   cannonBase,
   indoorBlock, indoorArrival, roomExit,
   knownRoom,
-  flightBlock,
+  flightBlock, crossesFlightPanel,
 } from './playfield.js'
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/flemingPlan.js'
@@ -572,6 +572,7 @@ function crossesObstacle(a, b) {
   const flight = b.mode === 1
   const blocked = flight ? flightBlock : (at) => indoorBlock(b.room, at.x, at.z)
   if (blocked(a)) return blocked(b)
+  if (flight && crossesFlightPanel(a, b)) return true
   const steps = Math.ceil(
     Math.max(distance(a, b), flight ? Math.abs(b.y - a.y) : 0) / (flight ? 0.35 : 0.12),
   )
