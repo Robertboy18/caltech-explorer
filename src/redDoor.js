@@ -8,6 +8,7 @@ import { roomKit, painted, polishedFloor, counterProbe, prepareRoom, warmRoom } 
 import { diningCrowd } from './diningCrowd'
 import { cafe, marketExit } from './cafe'
 import { counterService } from './counterService'
+import { shadeCounters } from './world/worktopShade'
 import { market, menu } from './market'
 import { lightMarket, marketSlab } from './marketLight'
 import { serviceLine, storeLobby } from './storeLobby'
@@ -458,6 +459,7 @@ export function* redDoor(base) {
 
 function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow) {
   const { scene, assembly: model, blocked, seats, dispose } = kit
+  shadeCounters(model)
   lightMarket(finishes, floor)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   // The low resolution floor reflection always uses the local scenery.

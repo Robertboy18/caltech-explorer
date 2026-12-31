@@ -1,10 +1,15 @@
 import { pickupBay } from './world/pickupBay'
 import { espresso, espressoMachine } from './espressoMachine'
 import { painted } from './roomKit'
+import { orderDesk } from './storeLobby'
 
 // Local +x points west towards the store, +z north towards the entrance.
 // 262 sq ft (FER, June 2019) constrains the area, not the individual lengths.
 export const island = { front: 1.6, back: 5.8, south: -1.7, north: 4.1 }
+export const worktops = [2, 3.7, 5.4].map((x, i) => ({
+  x, y: i ? .91 : 1.025, z: (island.north + island.south) / 2,
+  width: .84, depth: island.north - island.south + .024, thickness: .052,
+}))
 const steel = '#a6a7a7',
   dark = '#242429',
   white = '#fafafa',
@@ -92,12 +97,12 @@ export function market(kit) {
     length = north - south
   solid(x, z, back - front, length)
   // Three working lines, interleaved with two staff aisles.
-  for (const [i, cx] of [2, 3.7, 5.4].entries()) {
-    const h = i === 0 ? 1.025 : 0.91
+  for (const [i, top] of worktops.entries()) {
+    const { x: cx, y: h } = top
     box(cx, 0.069, z, 0.69, 0.135, length - 0.09, dark)
     if (i) box(cx, h / 2 + 0.052, z, 0.8, h - 0.105, length, steel, 'metal')
     else pickupBay(kit, island)
-    box(cx, h, z, 0.84, 0.052, length + 0.024, i ? '#c5c6c6' : white, 'metal')
+    box(cx, h, z, top.width, top.thickness, top.depth, i ? '#c5c6c6' : white, 'metal')
     if (!i) continue
     for (let j = 0; j < 7; j++) {
       const cz = south + 0.43 + j * 0.824
@@ -113,17 +118,28 @@ export function market(kit) {
   function guard(cx, cz, w, d, y = 1.032) {
     box(cx, y + 0.305, cz, w, 0.61, d, '#c7edf0', 'glass')
     box(cx, y + 0.61, cz, w, 0.012, d, '#71918e')
-    for (const s of [-1, 1])
-      box(
-        cx + s * w * 0.44,
-        y + 0.046,
-        cz + s * d * 0.44,
-        Math.min(w, 0.065) + 0.012,
-        0.092,
-        Math.min(d, 0.065) + 0.012,
-        steel,
-        'metal',
-      )
+    const alongX = w > d, length = Math.max(w, d)
+    // Leave room between the end clips and the glass jars at pickup.
+    const clip = Math.min(length * .44, length / 2 - .074)
+    for (const s of [-1, 1]) {
+      const u = alongX ? cx + s * clip : cx
+      const v = alongX ? cz : cz + s * clip
+      // The north screen spans two countertop heights. Seat each clip
+      // on its own work surface, with a slim channel around the glass.
+      const counter = worktops.find(t => Math.abs(t.x-u) <= t.width/2 && Math.abs(t.z-v) <= t.depth/2)
+      const base = counter ? counter.y + counter.thickness/2 : orderDesk.top
+      const angle = alongX ? half : 0
+      box(u, base + .009, v, .074, .018, .084, '#747a7b', 'metal', angle)
+      for (const side of [-1, 1]) {
+        const offset = side * .019
+        box(u + (alongX ? 0 : offset), base + .045, v + (alongX ? offset : 0),
+          .024, .058, .062, steel, 'metal', angle)
+      }
+      // Ground edge of the 12 mm panel, visible end-on at pickup.
+      const edge = length / 2 - .004
+      box(cx + (alongX ? s * edge : 0), y+.305, cz + (alongX ? 0 : s * edge),
+        .013, .61, .008, '#8faeaa', 'metal', angle)
+    }
   }
   guard(1.68, -0.417, 0.012, 2.426)
   guard(5.77, 1.2, 0.012, 5.67, 0.93)
@@ -171,13 +187,13 @@ export function market(kit) {
   for (const cz of [1.65, 2.15]) {
     const { box, drum } = side
     const cx = 1.94, dir = -1
-    box(cx, 1.086, cz, 0.265, 0.07, 0.35, dark)
+    box(cx, orderDesk.top + .035, cz, 0.265, 0.07, 0.35, dark)
     drum(cx, 1.215, cz, 0.067, 0.25, 0.067, dark)
     box(cx, 1.36, cz, 0.063, 0.304, 0.384, dark, 'matte', 0, 0, dir * 0.18)
     box(cx + dir * 0.052, 1.392, cz, 0.019, 0.177, 0.332, '#3a4142', 'matte', 0, 0, dir * 0.18)
     side.panel(cx - 0.068, 1.374, cz, 0.32, 0.17, display, -half, -0.18)
-    box(cx + 0.23 * dir, 1.14, cz, 0.14, 0.08, 0.16, dark)
-    box(cx + 0.23 * dir, 1.186, cz, 0.085, 0.014, 0.134, '#59818b')
+    box(cx + 0.23 * dir, orderDesk.top + .04, cz, 0.14, 0.08, 0.16, dark)
+    box(cx + 0.23 * dir, orderDesk.top + .087, cz, 0.085, 0.014, 0.134, '#59818b')
   }
   guard(2.65, -3.69, 1.56, 0.012)
   side.box(1.97, 1.647, 3.23, 0.74, 0.012, 1.59, '#c3e3e9', 'glass')
@@ -236,7 +252,8 @@ export function market(kit) {
     cone(3.68, 1.26, cz, 0.21, 0.33, 0.21, '#a9bbba', 'matte', 0, Math.PI)
     drum(3.68, 1.44, cz, 0.235, 0.044, 0.235, dark)
   }
-  box(5.4, 1, -0.02, 0.74, 0.18, 0.76, steel, 'metal')
+  const oven = worktops[2]
+  box(oven.x, oven.y + oven.thickness / 2 + .09, -0.02, 0.74, 0.18, 0.76, steel, 'metal')
   box(5.87, 0.551, -0.02, 0.079, 0.61, 0.64, dark)
   box(5.925, 0.58, -0.02, 0.043, 0.44, 0.44, '#36454b', 'metal')
   box(5.98, 0.84, -0.02, 0.047, 0.055, 0.46, steel, 'metal')
