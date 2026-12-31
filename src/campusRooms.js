@@ -12,6 +12,7 @@ import { hallWidth, hallDepth } from './world/flemingPlan'
 import { dabneySpaces } from './world/dabneyLibrary'
 import { averySpaces } from './world/averyLibrary'
 import { techSpaces } from './world/techHub'
+import { castSpaces } from './world/castLobby'
 import { libraryScreens } from './windowScreens'
 import { libraryFinishes } from './world/dabneyFittings'
 import { seating } from './seating'
@@ -100,7 +101,8 @@ function threshold({ box, panel, d }, base) {
 }
 
 const extraRooms = {
-  '014': bechtelSpaces, '032': techSpaces, '040': dabneySpaces, '051': hameetmanSpaces, '099': averySpaces,
+  '014': bechtelSpaces, '032': techSpaces, '040': dabneySpaces, '046': castSpaces,
+  '051': hameetmanSpaces, '099': averySpaces,
 }
 
 export function campusRoom(code,level,staged,footprints) {
@@ -121,18 +123,19 @@ export function campusRoom(code,level,staged,footprints) {
   // Hameetman's upper landing supplies a return around a glazed opening.
   // Fleming supplies the pierced wall shared with its lounge.
   const tower = code === '032' // a through lobby, glazed on both faces
+  const cast = code === '046' && level === 1
   if (!(code === '051' && level === 9) && code !== '057' && !tower)
     box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open && !pavilion && !tower && (code !== '099' || detail)) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.
-    if (pavilion || tower || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
+    if (pavilion || tower || cast || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
     // Guggenheim supplies its own recessed observation bay on the right.
     if (!(s === 1 && code === '045')) box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
   // Annenberg builds a stairwell opening in its ceiling.
-  if (code !== '016' && !tower) box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
+  if (code !== '016' && !tower && !cast) box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
   const features = build(props) ?? {}
   if (!features.customDoor) threshold(props, features.rise?.(d) ?? 0)
   const windows = dayPanes.map(({ position: p, geometry: g, rotation: r }) =>
@@ -146,12 +149,12 @@ export function campusRoom(code,level,staged,footprints) {
   if (features.eastBay) windows.push([w, h / 2, features.eastBay / 2 - d, features.eastBay, h, -Math.PI / 2])
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
-  const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) || [
+  const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) ||
+    (code === '046' && !cast) || [
     'einstein',
     '009',
     '016',
     '021',
-    '046',
     '054',
     '055',
     '060',
