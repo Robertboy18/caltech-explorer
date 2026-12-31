@@ -12,31 +12,64 @@ const cream = '#e6ddca',
   lampFoot = '#d9bd82',
   brass = '#ab8d61'
 const center = 3
+const panelBases = [.295, 1, 1.705, 2.41]
+const windows = [4.62, 8.93]
 
-// Estimated from the tour view. The surround stands proud of the door so the
-// paneled leaves read as recessed. The paving meets the sill without stairs.
+// Kryy4JoY2iQ 667–676 s, corroborated by the campus 033E photograph.
+// The 1920 tablet occupies the head of the door. The sash starts above
+// the projecting coping. Dimensions below the surveyed roof are estimates.
 function portal(plane, box) {
   box(center, 0.065, 3.16, 0.13, 0.25, 0.5, stone)
-  plane(center - 1.22, 0.13, 2.44, 3.84, 0.03, frame)
+  plane(center - 1.22, 0.13, 2.44, 3.06, 0.03, frame)
   for (const side of [-1, 1]) {
     const u = center + side * 0.555
     plane(u - 0.545, 0.13, 1.09, 3, 0.05, wood)
-    for (const [v, height] of [
-      [0.35, 0.6],
-      [1.1, 0.8],
-      [2.05, 0.86],
-    ])
-      plane(u - 0.37, v, 0.74, height, 0.07, panelWood)
-    box(center + side * 0.11, 1.25, 0.045, 0.42, 0.11, 0.06, brass)
-    box(center + side * 1.16, 2.05, 0.12, 3.84, 0.09, 0.12, frame)
-    box(center + side * 1.4, 2.05, 0.36, 3.84, 0.17, 0.34, cream)
-    box(center + side * 0.35, 3.56, 0.045, 0.62, 0.07, 0.03, frame)
+    for (const v of panelBases) plane(u - 0.37, v, 0.74, 0.56, 0.07, panelWood)
+    box(center + side * 1.16, 1.63, 0.12, 3, 0.09, 0.12, stone)
+    box(center + side * 1.4, 1.86, 0.36, 3.46, 0.17, 0.34, cream)
+    box(center + side * 1.43, 3.97, 0.3, 0.76, 0.1, 0.2, cream)
   }
-  box(center, 3.19, 2.2, 0.12, 0.09, 0.12, frame)
-  plane(center - 1.04, 3.25, 2.08, 0.62, 0.055, glass)
-  box(center, 3.92, 2.2, 0.1, 0.09, 0.12, frame)
-  box(center, 4.16, 3.16, 0.38, 0.2, 0.4, cream)
+  box(center + 0.115, 1.574, 0.082, 0.082, 0.145, 0.072, brass)
+  box(center, 3.342, 2.44, 0.424, 0.06, 0.12, '#dfd4bf')
+  box(center, 3.555, 2.445, 0.09, 0.126, 0.06, trim)
+  box(center, 3.965, 2.56, 0.73, 0.06, 0.12, '#e2d7bf')
+  box(center, 4.34, 2.56, 0.08, 0.095, 0.19, stone)
   box(center, 4.42, 3.5, 0.14, 0.25, 0.5, trim)
+  for (const v of windows) {
+    plane(center - 0.73, v - 0.09, 1.46, 1.94, 0.009, stone)
+    plane(center - 0.645, v, 1.29, 1.74, 0.018, glass)
+    plane(center - 0.035, v, 0.07, 1.74, 0.029, trim)
+    plane(center - 0.645, v + 0.84, 1.29, 0.06, 0.034, trim)
+  }
+}
+
+function mouldings(plane, box) {
+  for (const side of [-1, 1]) {
+    const u = center + side * 0.555
+    for (const v of panelBases) {
+      // Narrow bevels around a recessed panel, with a shadow under its rail.
+      plane(u - 0.425, v - 0.05, 0.85, 0.66, 0.059, frame)
+      plane(u - 0.397, v - 0.029, 0.794, 0.594, 0.063, '#a67d56')
+      plane(u - 0.37, v + 0.507, 0.74, 0.053, 0.077, '#594131')
+    }
+    box(center + side * 1.25, 1.825, 0.075, 3.39, 0.34, 0.061, trim)
+    for (const v of [0.61, 1.09, 1.57, 2.05, 2.53, 3.01])
+      plane(center + side * 1.4 - 0.18, v, 0.36, 0.012, 0.349, stone)
+    // Keep the higher limestone relief within the existing wall clearance.
+    for (const v of windows) {
+      plane(center + side * 0.655 - 0.045, v, 0.09, 1.74, 0.023, trim)
+      plane(center + side * 0.325 - 0.013, v, 0.026, 1.74, 0.028, cream)
+    }
+    for (const [v, d, w] of [[8.45, 0.64, 0.3], [8.57, 0.79, 0.34], [8.69, 0.86, 0.42]])
+      plane(center + side * d - w / 2, v, w, 0.12, 0.028, stone)
+    for (const v of [9.3, 10.24]) box(center + side * 0.99, v, 0.23, 0.23, 0.014, 0.026, stone, Math.PI/4)
+  }
+  box(center + 0.115, 1.574, 0.126, 0.155, 0.079, 0.062, '#443833')
+  box(center, 3.14, 2.44, 0.053, 0.143, 0.062, trim)
+  plane(center - 1.13, 8.81, 2.26, 0.11, 0.033, '#c7b99f')
+  plane(center - 0.55, 8.39, 1.1, 0.42, 0.016, '#d4c7ae')
+  for (const v of windows)
+    for (const h of [0.42, 1.3]) plane(center - 0.645, v + h, 1.29, 0.027, 0.035, cream)
 }
 
 // A downward-tapering lantern standing on an iron bracket (eEnDLCdxopk C6,
@@ -94,7 +127,7 @@ export function bridgeEntrance(o, plane, box) {
 
 // Edge 11 faces east. Keep the ordinary roof over the labs, rising just
 // over the doorway (April 2026 aerial, B23 and eEnDLCdxopk 10–30 s).
-export function bridgeTower(o, plane, box) {
+export function bridgeTower(o, plane, box, fine = (draw) => draw()) {
   const top = towerTop - o.base,
     sill = 0.05 - o.base
   plane(0, -4, 6, top + 4, 0, '#e8decb')
@@ -106,9 +139,8 @@ export function bridgeTower(o, plane, box) {
   box(3, top - 0.35, 6.12, 0.16, -depth / 2, depth + 0.12, stone)
   box(3, top - 2.57, 6.05, 0.18, -depth / 2, depth + 0.1, stone)
   for (const side of [-1, 1]) box(3 + side * 2.8, 4.59, 0.38, 11.5, 0.025, 0.085, cream)
-  bridgeEntrance(
-    { base: 0.05 },
-    (u, v, ...rest) => plane(u, v + sill, ...rest),
-    (u, v, ...rest) => box(u, v + sill, ...rest),
-  )
+  const face = (u, v, ...rest) => plane(u, v + sill, ...rest)
+  const solid = (u, v, ...rest) => box(u, v + sill, ...rest)
+  bridgeEntrance({ base: 0.05 }, face, solid)
+  fine(() => mouldings(face, solid))
 }

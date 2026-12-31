@@ -192,7 +192,7 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
     'MEDICAL ENGINEERING', 'GATES · THOMAS', 'LABORATORY OF ENGINEERING',
     'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE', 'DABNEY HALL', 'OF THE HUMANITIES',
     'WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES',
-    'THROOP MEMORIAL GARDEN']
+    'THROOP MEMORIAL GARDEN','NORMAN BRIDGE','LABORATORY OF PHYSICS','1920']
   // The north Linde plaque repeats all three lines of the west inscription.
   const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]) && !karman.includes(p.args[0]))
@@ -273,9 +273,13 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
   expect(rows.filter(p => p.args[0] === 'OF THE HUMANITIES')).toHaveLength(1)
   expect(painted.filter(p => p.args[0] === 'DABNEY HALL OF THE HUMANITIES')).toHaveLength(0)
-  const previous=rows.filter(p=>p.args[0]!=='THROOP MEMORIAL GARDEN')
+  const bridge=['NORMAN BRIDGE','LABORATORY OF PHYSICS','1920']
+  expect(rows.map(p => p.args[0]).filter(line => bridge.includes(line))).toEqual(bridge)
+  const original=rows.filter(p=>!bridge.includes(p.args[0]))
+  const previous=original.filter(p=>p.args[0]!=='THROOP MEMORIAL GARDEN')
   expect(previous).toHaveLength(55)
-  expect(rows).toHaveLength(56)
+  expect(original).toHaveLength(56)
+  expect(rows).toHaveLength(59)
   const biology = ['WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
   expect(rows.map(p => p.args[0]).filter(line => biology.includes(line))).toEqual(biology)
   const houses = rows.filter(p => ['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'].includes(p.args[0]))
@@ -299,8 +303,13 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   const tablet=rects.filter(({l,r,b,t})=>l*texture.width===972 && r*texture.width===1390 &&
     (1-b)*texture.height===196 && (1-t)*texture.height===162)
   expect(tablet).toHaveLength(1)
-  expect(rects.filter(r=>r!==tablet[0])).toHaveLength(30)
-  expect(rects).toHaveLength(31)
+  const bridgeCrop=rects.filter(({l,r,b,t})=>l*texture.width===1764 && r*texture.width===2040 &&
+    (1-b)*texture.height===200 && (1-t)*texture.height===112)
+  expect(bridgeCrop).toHaveLength(1)
+  const older=rects.filter(r=>r!==bridgeCrop[0])
+  expect(older.filter(r=>r!==tablet[0])).toHaveLength(30)
+  expect(older).toHaveLength(31)
+  expect(rects).toHaveLength(32)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {

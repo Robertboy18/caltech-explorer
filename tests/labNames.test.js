@@ -1,7 +1,45 @@
 import { expect, test, vi } from 'vitest'
 import { Scene } from 'three'
 import { entranceLetters } from '../src/entranceLetters'
+import { bridgeTower } from '../src/bridgeEntrance'
 import { houses } from '../src/housePortals'
+
+test('the 1920 Bridge inscription faces the rose walk on the existing sheet', () => {
+  const rows=[], scene=new Scene()
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>({
+    fillText(t,x,y){rows.push([t,x,y,this.font])},
+  })})})
+  try {
+    entranceLetters(scene, [{code:'033E',base:-.076}], ()=>0)
+  } finally { vi.unstubAllGlobals() }
+  expect(scene.children).toHaveLength(1)
+  const {position:p,uv}=scene.children[0].geometry.attributes
+  const found=[]
+  for (let i=0; i<p.count; i+=4) {
+    if (Math.abs(p.getX(i)+45.61)>.02 || Math.abs(p.getZ(i)-146.22)>1.32) continue
+    const l=uv.getX(i)*2048, r=uv.getX(i+2)*2048
+    const t=(1-uv.getY(i+2))*512, b=(1-uv.getY(i))*512
+    expect(p.getZ(i+1)).toBeLessThan(p.getZ(i))
+    expect(p.getY(i)).toBeGreaterThan(3.62)
+    expect(p.getY(i+2)).toBeLessThan(4.39)
+    expect(p.getX(i)).toBeGreaterThan(-45.617)
+    // Even the bottom of the date must clear the stone below it in the
+    // upward view from a metre away. Check the entire lettering crop.
+    const rise = (p.getY(i)-1.77) / (-44.6-p.getX(i))
+    const lintels=[]
+    bridgeTower({base:0,h:13.2},()=>{},(u,v,w,h,out,depth)=>{
+      if (w > 2 && v > 3 && v < 3.68) lintels.push({front:-45.745+out+depth/2, top:v+h/2})
+    })
+    expect(lintels.length).toBeGreaterThanOrEqual(2)
+    for(const {front,top} of lintels) expect(p.getY(i)-rise*(front-p.getX(i))).toBeGreaterThan(top)
+    for(const [text,x,y,font] of rows.filter(([,x,y])=>x>=l&&x<r&&y>=t&&y<b)){
+      expect(x).toBeCloseTo((l+r)/2)
+      expect(font).toMatch(/px serif$/)
+      found.push(text)
+    }
+  }
+  expect(found).toEqual(['NORMAN BRIDGE','LABORATORY OF PHYSICS','1920'])
+})
 
 test('the Kerckhoff inscription faces Wilson on the same non-overlapping letter sheet',()=>{
   const scene=new Scene(), rows=[]

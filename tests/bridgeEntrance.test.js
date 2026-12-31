@@ -23,6 +23,43 @@ function draw() {
 }
 
 describe('East Bridge tower portal', () => {
+  it('has four recessed panels on each leaf and a single latch', () => {
+    const parts = draw()
+    const panels = parts.filter(p => p.color === '#7a5541')
+    expect(panels).toHaveLength(8)
+    for (const side of [-1,1]) {
+      const stack = panels.filter(p => (p.left - 3) * side > 0).sort((a,b)=>a.low-b.low)
+      expect(stack).toHaveLength(4)
+      for (const [i,p] of stack.entries()) {
+        expect(p.low).toBeGreaterThan(i ? stack[i-1].high+.065 : .18)
+        expect(p.high).toBeLessThan(3.1)
+        expect((p.right+p.left)/2).toBeCloseTo(3+side*.555)
+        expect(p.right-p.left).toBeGreaterThan(.63)
+      }
+    }
+    const latches = parts.filter(p => p.color === '#ab8d61')
+    expect(latches).toHaveLength(1)
+    expect(latches[0].left).toBeGreaterThan(3)
+    expect(latches[0].high).toBeLessThan(1.82)
+  })
+
+  it('carries a stone inscription below the glazed bay and a second window above it', () => {
+    const parts = draw()
+    const tablet = parts.filter(p => p.low>3.45 && p.high<4.45 && p.high-p.low>.62 && p.right-p.left>2.2)
+    expect(tablet).toHaveLength(1)
+    expect(tablet[0].color).not.toBe('#527483')
+    expect(tablet[0].out).toBeCloseTo(.12)
+    const panes = parts.filter(p => p.color==='#527483' && p.low < 13).sort((a,b)=>a.low-b.low)
+    expect(panes).toHaveLength(2)
+    expect(panes[0].low).toBeGreaterThan(4.5)
+    expect(panes[1].low).toBeGreaterThan(panes[0].high+1.1)
+    for (const pane of panes) {
+      expect(pane.right-pane.left).toBeGreaterThan(1)
+      expect(pane.high-pane.low).toBeGreaterThan(1.2)
+      expect((pane.left+pane.right)/2).toBeCloseTo(3)
+    }
+  })
+
   it('stays within the 6 m bay, below the tower top and outside the wall', () => {
     const parts = draw()
     expect(parts.length).toBeGreaterThan(0)

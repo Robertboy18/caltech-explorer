@@ -107,6 +107,22 @@ test('flight stops at the pilasters, face and coping even outside the ground pol
   expect(index(-18.74, 146.16, 6)?.code).toBe('037')
 })
 
+test('the East Bridge sashes stop a camera but leave the flush wall beside them clear', () => {
+  for (const y of [5.06, 9.6]) {
+    expect(index(-45.73, 146.22, y)?.code).toBe('033E')
+    expect(index(-45.73, 147.64, y)).toBeFalsy()
+    expect(index(-45.69, 146.22, y)).toBeFalsy()
+    expect(index.roofContact(-45.73, 147.64, y-.1, y+.1)).toBeUndefined()
+    expect(index.roofContact(-45.69, 146.22, y-.1, y+.1)).toBeUndefined()
+  }
+})
+
+test('a saved flight between the projecting sashes keeps its safe height', () => {
+  const x=-45.73, z=146.22, alt=7.8
+  expect(index.roofContact(x,z,alt-1,alt+.37)).toBeUndefined()
+  expect(settledAltitude(index, () => 0, {x,z,alt})).toBe(alt)
+})
+
 test('the five Bridge rises and the upper landing cover the whole slope', () => {
   const stairs = treads.filter(([x, , z]) => Math.abs(x + 44.1) < 0.01 && z >= 146.4 && z <= 150.22)
   expect(stairs).toHaveLength(6)
@@ -128,6 +144,9 @@ test('the five Bridge rises and the upper landing cover the whole slope', () => 
 
 test.each([
   [-45.632, 13.46, 146.22],
+  [-45.73, 9.6, 146.22],
+  [-45.73, 5.1, 146.22],
+  [-45.73, 8.9, 147.24],
   [-45.68, 9.13, 143.42],
   [-18.76, 3.6, 143.35],
   [-18.83, 5.39, 149.03],

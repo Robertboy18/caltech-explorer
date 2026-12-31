@@ -8,6 +8,15 @@ export function bridgeHeight(o, x, z) {
   return towerLip(x, z) ? towerTop : o.base + o.h + 2
 }
 
+// The two divided lights project only 35 mm from the surveyed facade.
+// A point beside a sash must still be able to clear the flush plaster.
+export function bridgeSash(x, z, bottom, top) {
+  if (x < -45.76 || x > -45.704) return
+  const d = Math.abs(z - 146.22)
+  if (d < 1.17 && top > 8.43 && bottom < 10.86) return 10.86
+  if (d < .75 && top > 4.57 && bottom < 6.54) return 6.54
+}
+
 export const gallery = { left:-47.8, right:-17.1, bays:9, face:127.6 }
 export const porchTop = 6.1
 export const lindeFront = -17.08
@@ -48,6 +57,10 @@ export function portalCap(code, x, z, bottom, top) {
     // Three high lights with projecting sills and a pair of vertical strips.
     if (top > 13.12 && ((x < -45.52 && d < 3.2) || (x < -45.44 && d < 1.44))) return towerTop
     if (x < -45.55 && Math.abs(d - 2.8) < 0.31 && bottom < 10.27) return 10.27
+    // A saved flight checks a second metre below the eye. Match the live
+    // flight envelope here so the clear interval between lights stays open.
+    const sash = bridgeSash(x, z, Math.max(bottom, top - 1.37), top)
+    if (sash !== undefined) return sash
     if (bottom >= 4.56) return
     if (d < 1.87 && top > 4.01) return 4.56
     if (x < -45.25 && (Math.abs(d - 1.4) < 0.3 || (x < -45.46 && d < 1.34))) return 4.56
