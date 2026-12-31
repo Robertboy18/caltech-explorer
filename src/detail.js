@@ -1,3 +1,4 @@
+import { trackEdge } from './trackSurface'
 import { ladderShader } from './hillCrossing'
 import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
@@ -455,6 +456,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
    float weather=texture2D(grain,metres*.066+patches.a*.002).a-.5;
+   ${trackEdge}
    // Fox Stanton has poured orange polyurethane, without the square
    // concrete joints of the adjoining apron. Retain a fine rubber grain.
    if(z>461. && z<547. && x> -205. && x< -24. && base.r>base.g*2.){
