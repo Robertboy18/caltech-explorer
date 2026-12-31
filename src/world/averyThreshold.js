@@ -1,8 +1,22 @@
-// Approximate centre of wall 44, across the paving from the east steps.
+// From the foot of the steps to the door behind Facilities roof edge 44.
 // Caltech Dining puts the library on this side of the court. No surveyed
 // door point is available. Distances below follow the glazed leaf in 2024.
 export const atAveryLibrary = ({x,z}) =>
-  x > 165.82 && x < 168.56 && Math.abs(z+289.46) < 1.52
+  x > 165.82 && x < 172.19 && Math.abs(z+289.46) < 1.52
+
+export const sideGlass = { offset:3.55, middle:1.66, width:2.116, height:2.208 }
+// Local +X points south. +Z points from the exhibit wall toward the court.
+// The projection seen through the door uses the same low-detail layout.
+export const library = {
+  w:5.66, d:3.7, h:3.63,
+  tables:[-1.62,1.62], rows:[-1.58,1.58], bowls:[-3.37,0,3.37],
+  cases:[-3.6,0,3.6],
+}
+export const libraryColumns = [-295.2,-291.66,-287.26,-283.48]
+export const libraryPots = libraryColumns.slice(1)
+// One occupied room. Keep the night tint consistent across the whole
+// wall even in the distance, where the room projection has faded out.
+const light = .14
 
 export function libraryFrame(bar) {
   const casing = '#94897e'
@@ -18,14 +32,28 @@ export function libraryFrame(bar) {
   bar(0,2.588,2.12,.168,.074,.226,'#dccfb7')
 }
 
-export function averyLibraryDoor(center, floor, plane, box) {
-  plane(center-1,floor-.1,2,2.68,.032,'#322f2e')
-  for (const s of [-1,1]) {
-    plane(center+.46*s-.424,floor+.1,.848,2.302,.066,'#3c5053')
-    // Muted reflections of the courtyard glass. Keep the light bands
-    // behind the horizontal frame on the two leaves.
-    plane(center+.46*s-.41,floor+.86,.816,.81,.072,'#505d59')
-    plane(center+.46*s-.41,floor+1.737,.816,.65,.072,'#687979')
+const trim=.155
+export function libraryPanes(center, floor, pane) {
+  const {offset,middle,width,height}=sideGlass
+  for(const s of [-1,1]){
+    pane(center+.46*s-.424,floor+.1,.848,2.302,trim+.066)
+    pane(center+offset*s-width/2,floor+middle-height/2,width,height,.082)
   }
-  libraryFrame((x,y,w,h,r,d,c)=>box(center+x,floor+y,w,h,r,d,c))
+}
+
+export function averyLibraryDoor(center, floor, plane, box) {
+  box(center,floor+1.24,2.14,2.66,trim/2,trim+.018,'#dacdb6')
+  plane(center-1,floor-.1,2,2.68,trim+.032,'#322f2e')
+  for (const s of [-1,1]) {
+    // The public room has two low sills under the gallery. Use the same
+    // mullion spacing on both sides of the wall and keep its upper sash.
+    const {offset,middle} = sideGlass
+    const x=center+offset*s, y=floor+middle, dark='#453931'
+    plane(x-1.125,y-1.192,2.25,2.384,.053,dark)
+    box(x,y,.061,2.27,.102,.063,dark)
+    box(x,floor+1.31,2.14,.041,.102,.063,dark)
+    box(x,floor+.49,2.38,.095,.096,.193,'#d6c4a9')
+  }
+  libraryPanes(center,floor,(u,v,w,h,r)=>plane(u,v,w,h,r,'#627b70',.83,light))
+  libraryFrame((x,y,w,h,r,d,c)=>box(center+x,floor+y,w,h,r+trim,d,c))
 }

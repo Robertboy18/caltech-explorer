@@ -41,6 +41,8 @@ import { residenceFloor } from './northResidence'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
+import { setLeafView } from './world/crownView'
+import { beamAtLens } from './galleryPlan'
 import { browneFlightShade } from './browne'
 import { gardenScreen } from './gardenWalls'
 import { lobbyDoors } from './watson'
@@ -89,7 +91,7 @@ import { soloHide } from './gameplay/hide/solo'
 import './gameplay/hide/crouch.css'
 import { gait } from './rules/hide'
 import { build, mountains, nightLight } from './build'
-import { blocks } from './world/districtBlocks'
+import { blocks, wantsDistrict } from './world/districtBlocks'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
@@ -172,7 +174,9 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
-blocks.start()
+// Only an unsaved overview is known to need the skyline this early.
+// Resolve room links, saved viewpoints and travel mode before deciding.
+if (!kept && !location.hash) blocks.start()
 const fields = surfaceBake(data)
 // Leave time for input, progress updates and worker messages between
 // construction stages. A microtask alone does not let the browser paint.
@@ -434,7 +438,7 @@ const inFlightShade = browneFlightShade(ground.terrain)
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : (mode === 1 && inFlightShade(x, z, y)) ||
+    : (mode === 1 && (inFlightShade(x, z, y) || beamAtLens(x, z, y))) ||
       (mode !== 1 && gardenScreen(x, z, y, ground)) ||
       (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
@@ -1016,7 +1020,12 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
+}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), position => {
+  // Each window renderer decides whether a view really reaches the campus.
+  // This includes the ninth-floor lookout, the terrace and the café.
+  blocks.start()
+  detailCarts(position)
+})
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
@@ -1457,6 +1466,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
 const changedView = watchOutdoorView()
+let districtPainted = false
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
     requestAnimationFrame(frame)
@@ -1728,6 +1738,7 @@ function frame(now) {
   avatar(mode, now, bank, cam.aspect, p, surface, travel, onMatchCamera ? undefined : sight,
     photo || starGuide, fleet.active, walk)
   if (onMatchCamera) match.camera(cam, dt)
+  setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
@@ -1791,6 +1802,16 @@ function frame(now) {
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
+  if (!districtPainted) {
+    if (blocks.active.value) {
+      // A delayed decode may finish while the camera is stationary.
+      districtPainted = true
+      drawn = null
+      rooms.invalidate()
+    } else if (!blocks.requested && wantsDistrict(p, mode === 1, rooms.inside)) {
+      blocks.start()
+    }
+  }
   // Hoops can render the court directly before the ordinary interior pass.
   if (rooms.inGym) rooms.courtTime(hour, minute)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {

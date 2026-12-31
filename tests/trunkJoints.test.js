@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { Batch } from '../src/build'
-import { tree } from '../src/grove'
+import { tree, stemGeometry } from '../src/grove'
 import { wilsonTrees } from '../src/world/wilsonGrove'
 import { stubRoomCanvas } from './roomCanvas'
 
@@ -73,6 +73,24 @@ function grow(kind, forked = false) {
   geometry.dispose()
   return trunk
 }
+
+test('only decorative twigs can fade between the pilot and the camera', () => {
+  const g=stemGeometry(grow(3,true))
+  const mark=g.getAttribute('twig')
+  expect(mark.count).toBe(g.getAttribute('position').count)
+  // Ray through the beaver over the footbridge hit both sides of one
+  // decorative twig at triangle 542/547, 14 cm from the lens.
+  for(const f of [542,547]) expect(mark.getX(f*3)).toBe(1)
+  for(let i=0;i<mark.count;i+=3) {
+    expect(mark.getX(i+1)).toBe(mark.getX(i))
+    expect(mark.getX(i+2)).toBe(mark.getX(i))
+    if (g.attributes.position.getY(i)<.23) expect(mark.getX(i)).toBe(0)
+  }
+  // Root skirt and five main forks of three sections, ten quads per section.
+  const first=mark.array.indexOf(1)
+  expect(first).toBe(300 + 5*3*10*6)
+  expect(Math.max(...stemGeometry(grow(1)).attributes.twig.array)).toBe(0)
+})
 
 test.each([true, 'olive'])(
   'the flared base of a forked tree (%s) meets the ground as a closed skirt',

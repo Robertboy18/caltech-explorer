@@ -1,3 +1,4 @@
+import { furnitureFeet } from './world/furnitureShade'
 import { armchair } from './bechtelChair'
 import { bench, chair, table } from './roomFurniture'
 import { roundSet, sides, steel } from './roomDetails'
@@ -43,6 +44,7 @@ function entrance(k, index, yaw) {
         c.fillStyle = '#797975a6'
         c.fillRect(-k.w, -k.d, 2 * k.w, 2 * k.d)
       }
+      furnitureFeet(c, k.assembly)
     },
   }
 }

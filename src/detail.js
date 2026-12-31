@@ -765,7 +765,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         #ifndef DISTANT_SURFACE
           bool averySteps=z< -278. && z> -292.58 &&
              ((x>153.72 && x<155.17) || (x>156.58 && x<158.03)) ||
-             z<= -292.58 && z> -294.05 && x>153.72 && x<168.5;
+             z<= -292.58 && z> -294.05 && x>153.72 && x<169.1 ||
+             z> -294.05 && z< -280.76 && x>167.90 && x<171.88;
           vec3 treadFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
           if(averySteps) normal=normalize(treadFace);
         #endif

@@ -7,6 +7,20 @@ import { valleyMaterial } from '../src/valley'
 
 const path = new URL('../src/world/pasadena.png', import.meta.url)
 
+test('only outdoor flights and perimeter approaches preload the regional layer', async () => {
+  const { wantsDistrict } = await import('../src/world/districtBlocks')
+  const core = {x:129, z:52}
+  expect(wantsDistrict(core, false)).toBe(false)
+  expect(wantsDistrict(core, true)).toBe(true)
+  // On entry a real window draw requests the map, even from a cold link.
+  // Neither a saved flight nor the outside position should force it.
+  expect(wantsDistrict(core, true, true)).toBe(false)
+  for (const edge of [{x:-430,z:51}, {x:437,z:15}, {x:72,z:-505}, {x:62,z:490}]) {
+    expect(wantsDistrict(edge, false)).toBe(true)
+    expect(wantsDistrict(edge, false, true)).toBe(false)
+  }
+})
+
 test('both shaders share the same map and leave every playable edge outside the blend', () => {
   const shader = () => ({ ...ShaderLib.lambert, uniforms: {} })
   const campus = shader(), background = shader(), night = { value: .9 }

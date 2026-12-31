@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { stepIndex } from '../src/stairs'
 import { Batch } from '../src/build'
+import { roofSamples } from './roofSamples'
 import { lindeInscription } from '../src/world/lindeSigns'
 import { details, signSize } from '../src/campus'
 
@@ -21,7 +22,8 @@ beforeAll(() => {
             target.sx = (target.sx ?? 1) * args[0]
             target.sy = (target.sy ?? 1) * args[1]
           }
-          if (key === 'fillText') painted.push({ canvas, font: target.font, args, sx: target.sx, sy: target.sy })
+          if (key === 'fillText') painted.push({ canvas, font: target.font, args, sx: target.sx, sy: target.sy,
+            fill: target.fillStyle, shadow: target.shadowOffsetY })
           return { addColorStop() {}, width: 0, data: new Uint8ClampedArray(4) }
         },
       })
@@ -247,6 +249,44 @@ test('every campus sign is painted at its own size', () => {
     expect(y).toBeCloseTo(canvas.height * 0.54)
     expect(maxWidth).toBeCloseTo(canvas.width * 0.9375)
     expect(font).toBe('bold ' + Math.round(0.61 * canvas.height) + 'px sans-serif')
+  }
+})
+
+test('Hale lettering faces Beckman Mall on the north face of the plinth', () => {
+  const rows = signs().filter(m => Math.abs(m.position.x+32.5)<.001 &&
+    m.position.z > 54.62 && m.position.z < 54.74)
+  expect(rows).toHaveLength(2)
+  const labels = rows.map(m => painted.find(p => p.canvas === m.material.map.image).args[0])
+  expect(labels).toEqual(['George Ellery Hale','1868 – 1938'])
+  expect(rows[0].position.y).toBeGreaterThan(rows[1].position.y)
+  for (const m of rows) {
+    expect(m.rotation.y).toBeCloseTo(Math.PI)
+    expect(m.geometry.parameters.width).toBeLessThan(.61)
+    expect(m.material.depthWrite).toBe(false)
+  }
+})
+
+test('the two raised rows sit above the main Gates doors and retain their own soft shadow', () => {
+  const all = signs()
+  const {wall,o} = roofSamples('044')
+  const plaster = []
+  for(let i=0; i<wall.count; i++){
+    const x=wall.p[i*3], y=wall.p[i*3+1]-o.base
+    if (Math.abs(x-57.11)<1.04 && Math.abs(y-3.48)<.001) plaster.push(wall.p[i*3+2])
+  }
+  expect(plaster.length).toBeGreaterThan(1)
+  const panels = all.filter(m => Math.abs(m.position.x - 57.11) < .03 &&
+    m.position.z > 75.3 && m.position.z < 75.5)
+  for (const panel of panels) {
+    const relief = panel.position.z - Math.max(...plaster)
+    expect(relief).toBeGreaterThan(.015)
+    expect(relief).toBeLessThan(.019)
+  }
+  const rows = panels.map(m => painted.find(p => p.canvas === m.material.map.image))
+  expect(rows.map(p => p.args[0])).toEqual(['GATES · THOMAS','LABORATORY OF ENGINEERING'])
+  for (const p of rows) {
+    expect(p.shadow).toBeGreaterThan(0)
+    expect(p.fill.addColorStop).toBeTypeOf('function')
   }
 })
 

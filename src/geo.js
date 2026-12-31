@@ -1,4 +1,4 @@
-import { galleryContact, guard, guardBays } from './galleryPlan'
+import { galleryContact, underGallery } from './galleryPlan'
 import { synchrotronHeight, serviceProjection } from './synchrotronWing'
 import { pavilionContact } from './northFieldPlan'
 import { underPortal, portalRoof, portalHit } from './jorgensenPlan'
@@ -166,10 +166,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
   let roof = projection(eye)
   if (roof !== undefined) {
-    // Beside the west stair the two-metre reset can run into the
-    // arch's shoulders. Keep the lower metre just above the ironwork.
-    if (roof === guard.top && Math.abs(z-guard.z) <= guard.depth/2+.22 &&
-        guardBays.some(u=>Math.abs(x-u)<=guard.span/2+.22) &&
+    // A two-metre reset above the bronze or ironwork can cross the
+    // arch. Prefer the verified opening directly above the fixture.
+    if (underGallery(x,z,roof) &&
         projection(roof+1.06,roof+.06) === undefined) return roof+1.06-base
     // A low canopy can overlap a taller wing. A reset must clear both
     // in one step, without pulling a safe low flight out of an arcade.
@@ -361,7 +360,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       // Allow a low flight, but keep the same 12 cm overhead clearance
       // here as on a point camera probe in obstruction().
       !(b.code === '061' && underDrive(x,z,y-b.base,.12)) &&
-      (inside(b.p, x, z) ||
+      (inside(b.averyWalls ?? b.p, x, z) ||
         (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
       !b.holes.some((h) => inside(h, x, z))
     )
@@ -572,7 +571,7 @@ export function obscured(lookup, camera, target) {
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
-    cuts(o.p, camera, dx, dz, start, end, times)
+    cuts(o.averyWalls ?? o.p, camera, dx, dz, start, end, times)
     if (o.northRoof)
       for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {
@@ -598,7 +597,7 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!o.northRoof && !inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      if (!o.northRoof && !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }

@@ -48,17 +48,40 @@ function terraceRails(b,ground) {
     }
   }
 
-  // Eight groups of four tiles. Each group spans less than two texels on
+  // The second pair in the 2024 courtyard view crosses the short north
+  // stair. Keep both top returns on the landing, south of the columns.
+  for(const x of [162.31,163.19]){
+    const start=-294.19, span=1.71, drop=.53
+    const height=z=>5.01-drop*(z-start)/span
+    b.box(x,height(start+span/2),start+span/2,.046,.046,Math.hypot(span,drop),steel,0,0,Math.atan2(drop,span))
+    for(const s of [-1,1]){
+      const z=s<0 ? start : start+span
+      const post=z+s*.22, bottom=ground(x,post)-.04
+      b.box(x,height(z),z+s*.11,.046,.046,.26,steel)
+      b.box(x,(bottom+height(z))/2,post,.046,height(z)-bottom,.046,steel)
+      b.contacts.box(x,z+s*.11,.055,.28,0,bottom,height(z)+.03)
+    }
+    for(let i=0;i<6;i++){
+      const z=start+(i+.5)*span/6
+      b.contacts.box(x,z,.055,span/6+.005,0,ground(x,z)-.16,height(z)+.068)
+    }
+  }
+
+  // Each group of four tiles spans less than two texels on
   // the campus map, so give the near view sharp edges in the decor batch.
   const colors = ['#ad604b','#b56349','#a9533f','#b9795e']
-  for (const x of [153.12,158.36]) for (let i=0; i<4; i++) {
-    const z = -278.906 - i*3.8, y = ground(x,z) + .012
+  function insert(x,z,i) {
+    // The last panel meets the sloped joint between the two landings.
+    const corner=(x,z)=>[x,ground(x,z)+.012,z]
     for (const dx of [-1,1]) for (const dz of [-1,1]) {
       const u = x + dx*.207, v = z + dz*.207
-      b.quad([u-.199,y,v+.199],[u+.199,y,v+.199],[u+.199,y,v-.199],[u-.199,y,v-.199],
+      b.quad(corner(u-.199,v+.199),corner(u+.199,v+.199),corner(u+.199,v-.199),corner(u-.199,v-.199),
         colors[(i + (dx+1) + (dz+1)/2)%4])
     }
   }
+  for (const x of [153.12,158.36]) for (let i=0; i<4; i++)
+    insert(x,-278.906-i*3.8,i)
+  for (const x of [151.7,157.2,162.8,168.3]) insert(x,-294.94,0)
 }
 
 export function courtArcades(b, ground) {

@@ -92,7 +92,7 @@ function alarmBell(u,v,box){
 // Gates–Thomas, south entrance. The olive walk film shows a continuous
 // reveal, a glazed pair with side lights, and a banded pendant hanging
 // clear of the lettering. Depth, band spacing and proportions are fitted.
-function gatesThreshold(u,plane,box) {
+function gatesThreshold(u,plane,box,cylinder) {
   // Long jambs under the upper window. Continue the stone into the reveal.
   box(u,3.92,2.2,7.48,-.543,.046,'#c8b89e')
   for(const s of sides) {
@@ -101,25 +101,39 @@ function gatesThreshold(u,plane,box) {
   }
   box(u,7.61,2.21,.159,-.05,.91,'#c8bba7')
   box(u,2.1,2.22,2.64,-.478,.077,'#302322')
+  plane(u-1.092,.79,2.184,2.621,-.434,'#332e32')
   // Dark framing surrounds two glazed doors and narrow fixed side lights.
-  function glass(center,bottom,width,height,n,m) {
-    plane(center-width/2,bottom,width,height,-.427,'#333842')
+  function glass(center,bottom,width,height,n,m,room) {
+    plane(center-width/2,bottom,width,height,-.427,'#333842',.83,room)
     for(let k=1;k<n;k++)
       plane(center-width/2+k*width/n-.012,bottom,.024,height,-.42,steel)
     for(let k=1;k<m;k++)
       plane(center-width/2,bottom+k*height/m-.013,width,.026,-.417,steel)
   }
-  glass(u,2.9,2.1,.446,8,2)
+  // A pair of full mullions continues past the leaf heads. The six
+  // central panes are independent of the two fixed lights either side.
+  // Treat the whole vestibule as one space after dark.
+  const lobby=.146
+  glass(u,2.852,1.44,.504,6,2,lobby)
   for(const s of sides){
     const leaf=u+s*.363
-    glass(leaf,1.56,.561,1.142,2,4)
-    glass(u+s*.914,.842,.257,1.976,1,7)
+    glass(leaf,1.56,.518,1.012,2,4,lobby)
+    glass(u+s*.914,1.02,.229,1.76,1,6,lobby)
+    glass(u+s*.914,2.852,.229,.504,1,2,lobby)
+    box(u+s*.757,2.094,.052,2.61,-.402,.077,steel)
     box(u+s*.555,2.7,.37,.052,-.411,.038,steel)
-    box(leaf,1.148,.546,.484,-.423,.046,'#422f29')
+    // Dark painted rails and sunken panels, with a sliver of light
+    // caught on the lower bevel. Keep them behind the pulls.
+    box(leaf,1.232,.503,.396,-.42,.031,'#262327')
+    for (const e of sides) {
+      box(leaf,1.232+e*.205,.535,.022,-.402,.051,e>0?'#211e21':'#4b4341')
+      box(leaf+e*.26,1.232,.014,.388,-.407,.042,'#373239')
+    }
     box(u+s*.073,1.803,.033,.359,-.369,.063,rail)
   }
-  box(u,1.81,.024,2.042,-.41,.057,hollow)
-  box(u,2.849,2.17,.074,-.407,.051,steel)
+  const head=2.816, edge=head-.057/2, toe=.789
+  box(u,(toe+edge)/2,.024,edge-toe,-.41,.057,hollow)
+  box(u,head,2.17,.057,-.407,.051,steel)
   box(u,3.457,2.178,.047,-.429,.128,'#ac9b84')
   // A small square wall plate, with no invented text.
   box(u-1.51,2.2,.203,.215,.046,.11,bronze)
@@ -129,16 +143,22 @@ function gatesThreshold(u,plane,box) {
   box(u,5.985,2.037,2.01,-.444,.029,steel)
   glass(u,5.045,1.926,1.88,7,6)
   box(u,4.952,2.2,.079,-.42,.183,trim)
+  // The inscription and the strip below the sill share one inset panel.
+  plane(u-1.02,3.48,2.04,1.443,-.436,'#d7c6ab')
 
-  // Horizontal metal rings over a light core.
+  // Keep a box envelope for planar surveys. In the live batch even the
+  // underside of the hanging light is visible from the stair head.
+  const turn = cylinder ?? ((u,v,w,h,d,color)=>box(u,v,w,h,d,w,color))
   const y=5.044
-  box(u,6.611,.024,1.842,.315,.026,bronze)
-  box(u,y,.288,1.211,.315,.259,'#fff3d4')
+  const top=7.532, bottom=y+.6
+  turn(u,(top+bottom)/2,.024,top-bottom,.315,bronze)
+  turn(u,y,.288,1.211,.315,'#fff3d4')
   for(const s of sides){
-    box(u,y+s*.619,.341,.062,.314,.315,bronze)
-    box(u+s*.148,y,.022,1.18,.315,.291,bronze)
+    turn(u,y+s*.619,.32,s>0 ? .062 : .056,.315,bronze)
+    box(u+s*.148,y,.022,1.205,.315,.037,bronze)
   }
-  for(let i=-3;i<=3;i++)box(u,y+i*.148,.34,.027,.316,.302,rail)
+  turn(u,y-.642,.259,.016,.315,'#fff3d4')
+  for(let i=-3;i<=3;i++)turn(u,y+i*.148,.32,.022,.315,rail)
 }
 
 // Secondary south door, centred on its stair instead of the window bay above.
@@ -236,7 +256,7 @@ function gatesWestFace(L,floor,light,plane,box){
 
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
-export function oliveLabFace(o,i,L,plane,box){
+export function oliveLabFace(o,i,L,plane,box,cylinder){
   const {code}=o
   if(!['044','045','050','041','046'].includes(code))return false
   if(code==='041' && (i===0||i===5))return false
@@ -355,7 +375,7 @@ export function oliveLabFace(o,i,L,plane,box){
     for(let j=0;j<count;j++){
       const u=pitch*(j+.5),door=!i&&(j===5||j===bay)
       const primary=door&&j===5
-      if(primary)gatesThreshold(u,plane,box)
+      if(primary)gatesThreshold(u,plane,box,cylinder)
       else if(door)portal(doorU,floor,width)
       else{
         // Keep the plain margin centred on the offset door, clear of its lamps.

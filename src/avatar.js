@@ -1,3 +1,4 @@
+import { chaseLength as reach } from './world/crownView'
 import { beaverParts, fur, paw } from './beaver'
 import { bicycle } from './bike'
 import { recoverReach, sweptCamera } from './lens'
@@ -8,7 +9,6 @@ export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
   scene.add(beaver)
   const arm = new T.Vector3()
-  const reach = Math.hypot(5, 1.15)
   const soft = new T.SphereGeometry(1, 18, 12),
     box = new T.BoxGeometry(),
     stick = new T.CylinderGeometry(1, 1, 1, 10)
@@ -87,6 +87,7 @@ export function avatars(cam, scene, bike = new T.Scene()) {
         break
       }
     }
+    if (ground.crownReach) distance = ground.crownReach(beaver.position,arm,distance)
     distance = p.flightArm = recoverReach(p.flightArm,distance,p.frameTime)
     cam.position.addScaledVector(arm, distance)
     beaver.visible = distance > 0.65

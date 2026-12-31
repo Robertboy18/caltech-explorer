@@ -542,7 +542,25 @@ export function details(scene, b, ground, data, deck) {
   for (const [text,h,w,height] of [
     ['GATES · THOMAS',3.952,1.64,.261],
     ['LABORATORY OF ENGINEERING',3.737,1.594,.158],
-  ]) sign(57.11,75.318,h+ground(57.11,75.85)-ground(57.11,75.318),w,text,0,null,'#54402c',height)
+  ]) sign(57.11,75.35,h+ground(57.11,75.85)-ground(57.11,75.35),w,(ctx,W,H)=>{
+    // The cast letters project from the plaster. Bake the narrow edge
+    // and relief into the existing sheet instead of extruding each glyph.
+    const brass = ctx.createLinearGradient(0,H*.25,0,H*.81)
+    brass.addColorStop(0,'#efd18a')
+    brass.addColorStop(.41,'#876a30')
+    brass.addColorStop(.6,'#4a2d15')
+    brass.addColorStop(1,'#927137')
+    ctx.fillStyle = brass
+    ctx.font = 'bold '+Math.round(.61*H)+'px sans-serif'
+    ctx.strokeStyle = '#311f14'
+    ctx.lineWidth = H*.037
+    ctx.shadowOffsetY = H*.045
+    ctx.shadowOffsetX = H*.027
+    ctx.shadowBlur = H*.019
+    ctx.shadowColor = 'rgba(53,34,17,.7)'
+    ctx.strokeText(text,W/2,H*.54,W*.9375)
+    ctx.fillText(text,W/2,H*.54,W*.9375)
+  },0,null,'#54402c',height)
   flightScreen(scene,flightBridge)
   firestoneFront(b,ground,sign)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.

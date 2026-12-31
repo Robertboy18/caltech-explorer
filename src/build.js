@@ -1,3 +1,4 @@
+import { crownView } from './world/crownView'
 import { pasadenaBays } from './world/pasadenaBays'
 import { lakeAvenue, lakeCrowns } from './world/lakeAvenue'
 import { lakePaving } from './world/lakePaving'
@@ -164,9 +165,11 @@ import { tennis } from './courtModels'
 import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { averyTower } from './averyBay'
+import { averyWallEdge } from './avery'
+import { libraryGlass } from './world/averyOptics'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
+import { tree, bark, stemGeometry, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
@@ -220,6 +223,7 @@ architecture.onBeforeCompile = (shader) => {
 flightMaterials(architecture, 106)
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
+  pendant = new T.CylinderGeometry(1, 1, 1, 12),
   postLOD = cylinderLOD(round),
   ball = new T.IcosahedronGeometry(1)
 const obj = new T.Object3D(),
@@ -572,7 +576,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   // Close the east wall behind the three entrances. Leave the stair and
   // bridge footprint out of the office roof and curtain walls.
   const outline = o.code === '096' ? [...p.slice(0,18),...p.slice(26)]
-    : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
+    : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : o.averyWalls ?? p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
     : o.code==='040' ? dabneyRoof(b,p,y+h,wall)
@@ -655,7 +659,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
         ang = Math.atan2(-c, a)
       // Outer rings run clockwise in the projected x,z plane.
       const pos = (u, v, s) => [x + u * a - c * s, y + v, z + u * c + a * s]
-      function plane(u, v, w, H, s, color, m = 0.83) {
+      function plane(u, v, w, H, s, color, m = 0.83, room) {
         b.quad(
           pos(u, v, s),
           pos(u + w, v, s),
@@ -663,6 +667,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
           pos(u, v + H, s),
           color,
           m,
+          room,
         )
       }
       function box(u, v, w, H, s, D, color) {
@@ -676,7 +681,13 @@ export function structure(b, o, ground, glass, scene, approaches) {
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
       if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
-      if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
+      if (ring===outline && oliveLabFace(o,i,len,plane,box,hang)) return
+      function hang(u,v,w,H,s,color) {
+        // Preserve a continuous silhouette of the Gates lamp at a distance.
+        // Its short metal bands and caps use the normal detail cutoff.
+        if (H > 1) b.shape(pendant,...pos(u,v,s),w/2,H,w/2,color)
+        else b.cyl(...pos(u,v,s),w/2,H,color)
+      }
       if (ring===outline && streetFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
       if (o.code === '029' && ring === p && [0,1,2,8,9,10,11].includes(i))
@@ -749,7 +760,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
       }
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
-      if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
+      const edge = ring === o.averyWalls ? averyWallEdge(i,rnd) : i
+      if (facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt) || len < 3) return
       // Keep all named campus and satellite buildings on their existing plans.
       if (!core && !o.code && !name && fh >= 2.6)
         return pasadenaBays(plane, len, floors, fh, l, t)
@@ -1399,6 +1411,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   groundTiles(scene, m, grid)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   await pause()
+  const crowns = crownView()
   const stemContacts = steps.contacts
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
@@ -1410,7 +1423,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     let b = new Batch()
     const foliage = tree(b, fan ? 1 : k, rnd, fan)
     if (k === 0) scene.add(lakeCrowns(foliage, ground))
-    const standard = b.mesh().geometry
+    const standard = stemGeometry(b)
     const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
     for (const { list, forked } of treeBatches(trees, matches)) {
@@ -1418,7 +1431,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
         const canopy = tree(batch, k, rnd, false, forked)
-        variants.set(forked, { geometry: batch.mesh().geometry, canopy })
+        variants.set(forked, { geometry: stemGeometry(batch), canopy })
         seed = keep
       }
       const { geometry, canopy } = variants.get(forked)
@@ -1509,12 +1522,15 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
           inst.setColorAt(i,species.setRGB(2.7,3.5,4.8))
         })
+        if (k!==1 && !fan && forked!=='cypress' && forked!=='redwood')
+          crowns.include(leaves.instanceMatrix.array)
         leaves.receiveShadow = true
         leaves.castShadow = true
         scene.add(clipped(leaves, 515, 314))
       }
     }
   }
+  return crowns.limit
 }
 export async function build(scene, data, terrain, points, wet, compact, fields, pause, prepare) {
   const survey = terrainSampler(terrain, data)
@@ -1561,6 +1577,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
     const approaches = o.code === '043' || o.code === '032'
       ? (chunks[districtKey] ??= new Batch(steps, fixtures)) : undefined
     structure(b, o, ground, loungeGlass[o.code] ?? glass, scene, approaches)
+    if (o.averyWalls) scene.add(libraryGlass(o,ground,nightLight))
     roofDetails(b,o)
     if (o.code === '018') equipment(b, o)
   }
@@ -1619,7 +1636,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   courtArcades(decor,ground)
   mappedStairs(decor, data, survey, ground)
   await pause()
-  await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
+  const crownReach = await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
   // Parking and the ground tiles were the last to read the whole index.
   // Heights keep coming from the positions.
   grid.index = null
@@ -1721,7 +1738,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause()
   await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)
   finishes.value = table.texture()
-  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs, edge:terrainEdge(grid)})
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, crownReach, chairs:steps.chairs, edge:terrainEdge(grid)})
 }
 export function mountains(scene, survey, edge) {
   const g = valleyGrid(survey, edge)

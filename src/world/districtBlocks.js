@@ -1,8 +1,15 @@
 import { Texture } from 'three'
 import url from './pasadena.png?url'
 
-// Optional background data loads alongside scene construction. A slow or
-// missing image must never delay entry or remove the coarser valley below it.
+// Start before the playable edge reaches the far-city blend. A ground
+// visit near the centre can use the coarser valley until takeoff.
+// Live windows request the same skyline at draw time.
+export function wantsDistrict({ x, z }, flying, inside) {
+  if (inside) return false
+  return flying || Math.abs(x) > 375 || Math.abs(z) > 455
+}
+
+// A slow or missing image must never delay entry or remove the valley.
 async function readMap() {
   const image = new Image()
   image.fetchPriority = 'low'
@@ -29,7 +36,7 @@ export function loadBlocks(read = readMap) {
       // The regional NLCD survey remains available offline.
     }
   }
-  return { texture, active, start: () => (ready ??= load()) }
+  return { texture, active, get requested() { return !!ready }, start: () => (ready ??= load()) }
 }
 
 export const blocks = loadBlocks()

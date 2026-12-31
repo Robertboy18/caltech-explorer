@@ -643,7 +643,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         Y += lift
       }
       // Keep the tint of the sash behind a mapped Avery door in the sequence.
-      if (averyDoor && !j && Math.abs(u-averyDoor.u) < (averyDoor.width+width)/2+.25) {
+      if (averyDoor && !j && (eastCourt || Math.abs(u-averyDoor.u) < (averyDoor.width+width)/2+.25)) {
         rnd()
         continue
       }
