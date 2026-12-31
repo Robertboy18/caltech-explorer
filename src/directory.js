@@ -134,6 +134,7 @@ export function matchNumber(search, code) {
 
 // Common spellings and abbreviations used on both the atlas and room list.
 export function searchAliases(code) {
+  if (code === '033E') return 'Feynman Lecture Hall East Bridge 201'
   if (code === '047') return 'Richard Feynman office chalkboard Downs Lauritsen'
   if (['273','274','275','276'].includes(code)) return 'substation ' + (Number(code)-272)
   if (code === '081') return 'Steele Lab Steel Lab'

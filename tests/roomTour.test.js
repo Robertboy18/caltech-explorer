@@ -89,6 +89,21 @@ test('the leader can hand the tour to a member, and the host can always end it',
   expect(s.tour).toBeNull()
 })
 
+test('both Wilson 315 viewpoints work while old and current tabs share a tour', () => {
+  const { s, people: [host, guest, third], send } = setup()
+  send(host, { action: 'create', stops: ['building-122', 'hall'] })
+  send(guest, { action: 'join' })
+  send(third, { action: 'join' })
+  host.pose = pose(-268.94, -294.11)
+  guest.pose = pose(-299.09, -296.25, { mode: 2 })
+  third.pose = pose(-284, -295)
+  expect(tourTick(s)).toBe(true)
+  expect(s.tour.here).toEqual([host.id, guest.id])
+  guest.pose = pose(-299.09, -296.25, { mode: 1 })
+  expect(tourTick(s)).toBe(true)
+  expect(s.tour.here).toEqual([host.id])
+})
+
 test('arrivals are who is at the stop on foot or wheels now, or inside it', () => {
   const { s, host, guest, send } = started()
   send(host, { action: 'create', stops: ['red-door'] })

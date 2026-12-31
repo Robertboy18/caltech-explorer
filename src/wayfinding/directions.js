@@ -1,5 +1,5 @@
 import { $, icon, dialog } from '../ui'
-import { approaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
+import { routeApproaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, lookAhead, heading, distance, angle, frameBudget } from './journey.js'
@@ -177,7 +177,7 @@ export function directions({
     return 'No clear route from this spot. Step onto a nearby path and try again.'
   }
   async function planDrive(place, signal) {
-    const goals = approaches(place)
+    const goals = routeApproaches(place)
     if (!goals.length) return null
     roads ??= roadGraph(paths)
     // The cart's own collision rule where given. Failing that the rider's,
@@ -198,7 +198,7 @@ export function directions({
     if (room && room.code === place.code && indoorTarget(room.code)) {
       return bike ? null : insidePath(room, place, p, performance.now())
     }
-    const goals = approaches(place)
+    const goals = routeApproaches(place)
     if (!goals.length) return null
     const marker = origin(bike)
     if (!marker) return null

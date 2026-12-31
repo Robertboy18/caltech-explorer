@@ -1,6 +1,11 @@
 // The height return over the East Bridge doorway is 15.79 m in LA-B23.
 // Linde's projecting bay is the low surround, not another full-height wing.
 export const towerTop = 15.79
+
+// Only the portal under the east stair tower leads to the public lecture
+// hall. The north and west entrances are distinct exterior stops.
+export const feynmanSteps = (x, z) => x > -45.75 && x < -42 && Math.abs(z - 146.22) < 1.54
+
 export function towerLip(x, z) {
   return x >= -51.63 && x <= -45.64 && z >= 143.12 && z <= 149.33
 }

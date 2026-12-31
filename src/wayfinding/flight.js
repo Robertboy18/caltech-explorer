@@ -1,12 +1,12 @@
 import { Vector3 } from 'three'
-import { approaches } from './approaches.js'
+import { routeApproaches } from './approaches.js'
 import { angle, distance, heading } from './journey.js'
 
 // Preserve the chosen entrance at takeoff. A new trip uses the nearest
 // public approach, locked until landing even if another entrance gets closer.
 export function flightPath(place, marker, goal) {
   const from = [marker.x, marker.z]
-  goal ??= approaches(place).sort(
+  goal ??= routeApproaches(place).sort(
     (a, b) => distance(from, a.position) - distance(from, b.position),
   )[0]
   if (!goal) return

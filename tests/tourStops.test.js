@@ -25,6 +25,14 @@ const buildings = campus.buildings.map((b) => ({
 }))
 const places = directory(points, buildings, waterEdges(campus))
 const metre = (v) => Math.round(v * 100) / 100
+// The previous local release (848cafd) walked to the rear outbuilding
+// of 315 S Wilson. Count that visit while an older tab stays open, but
+// never offer it for a new ride. Keep the two arrival circles separate.
+function arrivals(place) {
+  const active = approaches(place).map((goal) => goal.position.map(metre))
+  if (active.length && place.code === '122') active.push([-299.09, -296.25])
+  return active
+}
 const made = Object.fromEntries(
   places
     .map((place) => [
@@ -32,7 +40,7 @@ const made = Object.fromEntries(
       {
         name: place.name.split(' | ')[0].trim(),
         ...(place.code ? { code: place.code } : {}),
-        at: approaches(place).map((goal) => goal.position.map(metre)),
+        at: arrivals(place),
       },
     ])
     .filter(([, stop]) => stop.at.length),

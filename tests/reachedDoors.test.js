@@ -4,6 +4,7 @@ import { places } from '../src/places'
 import { catalog, entryVisit } from '../src/interiors'
 import { hasInterior } from '../src/photoCatalog'
 import { approaches, walkArrivalRadius } from '../src/wayfinding/approaches'
+import { flightPath } from '../src/wayfinding/flight'
 
 const rooms = catalog(data.roomFootprints, visits)
 const choices = visits.flatMap((visit) => {
@@ -33,6 +34,19 @@ test('the oblique Avery court opening is a separate arrival facing the actual pa
   expect(distance).toBeLessThan(1.9)
 })
 
+test('new flights from either East Bridge arcade target the lecture hall entrance', () => {
+  const visit = visits.find((v) => v.code === '033E')
+  const goals = approaches(visit)
+  expect(goals.map(g => g.name)).toEqual(['East entrance', 'North entrance', 'West entrance'])
+  const [east, ...outside] = goals
+  for (const goal of outside) {
+    const [x, z] = goal.position
+    expect(flightPath(visit, {x, z}).goal).toEqual(east)
+    // An explicit target already being followed survives takeoff.
+    expect(flightPath(visit, {x, z}, goal).goal).toEqual(goal)
+  }
+})
+
 describe('a walking arrival keeps its entrance throughout the last step', () => {
   test.each(choices)('$room.code $goal.name', ({ goal, visit }) => {
     const {
@@ -53,7 +67,11 @@ describe('a walking arrival keeps its entrance throughout the last step', () => 
     // Braun uses the tour's arrival card and its own court action.
     if (visit.code === '003') expect(center).toEqual({ card: undefined, action: 'Enter Braun Gym' })
     else expect(center.card).toBe(visit.code)
-    expect(center.action).toMatch(/^Enter /)
+    // The hall is new. Continue probing the entire perimeter on all
+    // three landings, including the two exterior-only arcade stops.
+    if (visit.code === '033E') {
+      expect(center.action).toBe(goal.name === 'East entrance' ? 'Enter Feynman Lecture Hall' : '')
+    } else expect(center.action).toMatch(/^Enter /)
     const radius = goal.walkRadius ?? walkArrivalRadius
     expect(radius).toBeGreaterThanOrEqual(0.6)
     for (let i = 0; i < 32; i++) {

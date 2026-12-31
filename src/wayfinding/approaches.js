@@ -8,6 +8,7 @@ import { pageDoor, pageLandings, lloydDoor } from '../northPorch'
 import { houses } from '../housePortals'
 import { stops, walkStart } from '../routes'
 import { landing } from './landings.js'
+import { feynmanSteps } from '../bridgePlan.js'
 import { lobbyDoors } from '../watson'
 import { hall, northLandingZ } from '../hallPlan'
 
@@ -82,6 +83,13 @@ const entries = {
 // The study terrace has its own tour view. Its exterior alternative is a
 // separate destination, never a final segment through the residence.
 export const privateTerrace = (place) => stops[place.i] === 'bechtel-study'
+
+// The map and group tours recognize the entire facade. A new route
+// should always finish at a door that can open the visit.
+export function routeApproaches(place) {
+  const all = approaches(place)
+  return place.code === '033E' ? all.filter(g => feynmanSteps(...g.position)) : all
+}
 
 export function approaches(place) {
   if (privateTerrace(place)) return []
