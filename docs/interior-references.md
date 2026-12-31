@@ -1,6 +1,6 @@
 # Caltech interiors and photograph guide
 
-Press **I** or choose **Settings → Building interiors**. The default list includes every modeled interior, including the illustrated Page House hall. Clear the filter to include exterior stops. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
+Press **I** or choose **Settings → Building interiors**. The default list shows each main visit you can enter, including the illustrated Page House hall. A visit can lead to more rooms or floors. Clear the filter to include exterior stops. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
 
 The simulator draws the geometry, materials, signs and lighting locally. Source links in this development guide require a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
 
@@ -22,7 +22,7 @@ In [shared sessions](alpha.md#optional-interiors-in-shared-rooms) the picker off
 
 ## Feynman Lecture Hall
 
-Open `#inside-033E` to visit [East Bridge room 201](feynman-hall.md). Nine project views and two Caltech event photographs document the lecture hall after its 2011 renovation. The side aisles serve 26 usable chair positions. The exterior stop remains `#building-033e`. For the historical office, use `#inside-047`.
+Open `#inside-033E` to visit [East Bridge room 201](feynman-hall.md). Nine project views and two Caltech event photographs document the lecture hall after its 2011 renovation. The side aisles serve 26 usable chair positions. The exterior stop remains `#building-033e`. On a [room server](alpha.md#optional-interiors-in-shared-rooms) without `eastBridge`, the lecture hall appears as **Available in solo mode** in the reconstruction guide and is absent from the filtered list. For the historical office, use `#inside-047`.
 
 ## Moore Laboratory
 
