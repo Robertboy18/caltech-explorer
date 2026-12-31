@@ -7,6 +7,71 @@ import { ranges } from '../src/distance'
 const x = Array.from({ length: 46 }, (_, i) => i - 20)
 const z = Array.from({ length: 32 }, (_, i) => i - 14)
 const plain = (x, z) => x * 0.03 - z * 0.02
+
+test('flat extensions of stair cuts share samples without folding the adjoining grade', () => {
+  const axis = [0, 1, 2, 3, 4]
+  const lines = [1.15, 1.32, 1.85, 2.01, 2.22, 2.23, 2.25, 2.51, 2.68, 2.79]
+  // Flat runs in both directions end in a saddle and a narrow riser.
+  const height = (x, z) =>
+    x < 2 ? (z < 2.25 ? 0.5 : 1) : z > 1.85 ? (x < 2.23 ? 1 : 0) : x * z
+  const original = terrainGrid(terrainBuffers(axis, axis, height))
+  const cut = {
+    left: 0, right: 4, north: 0, south: 4, xs: lines, zs: lines, height,
+  }
+  const mesh = terrainBuffers(axis, axis, height, cut)
+  const grid = terrainGrid(mesh)
+  const { p, index, insets: [patch] } = grid
+  const { xs, zs, slots } = patch
+  expect(p.count).toBeLessThan(xs.length * zs.length - 40)
+  expect(new Set(index).size).toBe(p.count)
+  for (const [j,z] of zs.entries()) for (const [i,x] of xs.entries())
+    expect(p.getY(slots[j*xs.length+i])).toBe(x*z === 0 || x === 4 || z === 4
+      ? Math.fround(original.elevation(x,z))
+      : Math.fround(height(x,z)))
+
+  const edges = new Map()
+  let area = 0
+  for (let k = 0; k < index.length; k += 3) {
+    const a = index[k], b = index[k+1], c = index[k+2]
+    const size = (p.getX(c)-p.getX(a))*(p.getZ(b)-p.getZ(a)) -
+      (p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a))
+    expect(size).toBeGreaterThan(0)
+    area += size / 2
+    for (const [u, v] of [[a,b],[b,c],[c,a]]) {
+      const key = u < v ? u+','+v : v+','+u
+      edges.set(key, (edges.get(key) ?? 0) + (u < v ? 1 : -1))
+    }
+  }
+  expect(area).toBeCloseTo(16, 8)
+  for (const [key, balance] of edges) {
+    const [u,v] = key.split(',').map(Number)
+    const outside = [0,4].some(t => (p.getX(u) === t && p.getX(v) === t) ||
+      (p.getZ(u) === t && p.getZ(v) === t))
+    expect(Math.abs(balance)).toBe(outside ? 1 : 0)
+  }
+  // Past the saddle add a flat, uncut block to exercise both draw ranges.
+  const long = [...axis, 5, 6, 7, 8, 9, 10, 11, 12]
+  const tile = terrainBuffers(long, axis, (x,z) => x > 4 ? 1 : height(x,z), cut)
+  const scene = new Scene()
+  groundTiles(scene, new Mesh(tile), terrainGrid(tile))
+  const change = ranges(scene)
+  const ray = new Raycaster()
+  for (const distance of [0, 2000]) {
+    change(new Vector3(distance, 0, distance), false, null, false, false)
+    expect(scene.children[0].geometry.drawRange.start === 0).toBe(distance === 2000)
+    let delta = 0
+    for (let j=1; j<zs.length; j++) for (let i=1; i<xs.length; i++) {
+      const u = xs[i-1]*0.63 + xs[i]*0.37
+      const v = zs[j-1]*0.79 + zs[j]*0.21
+      ray.set(new Vector3(u, 12, v), new Vector3(0,-1,0))
+      const hits = ray.intersectObjects(scene.children, false)
+      expect(hits).toHaveLength(1)
+      delta = Math.max(delta, Math.abs(hits[0].point.y - grid.elevation(u,v)))
+    }
+    expect(delta).toBeLessThan(1e-6)
+  }
+})
+
 const left = {
   left: -7,
   right: -2,

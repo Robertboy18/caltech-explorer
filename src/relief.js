@@ -1,5 +1,6 @@
 import { biologyGrade } from './biologyEast'
 import { barnGrade, barnPatch } from './world/barnPlan'
+import { fieldStairPatch } from './world/fieldStairPlan'
 import { mooreGrade } from './mooreApproach'
 import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
@@ -447,7 +448,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport, barnPatch(ground)])
+  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport, barnPatch(ground), fieldStairPatch])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

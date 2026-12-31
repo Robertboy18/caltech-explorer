@@ -45,6 +45,7 @@ import { labProjections, copingReach, guggenheimRear } from '../src/flightLabPla
 import { keckPanels } from '../src/labOverhangs.js'
 import { barnSolids } from '../src/world/barnPlan.js'
 import { courtSolids } from '../src/world/athleticsWalk.js'
+import { stairPanels } from '../src/world/fieldStairPlan.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -192,6 +193,7 @@ export function flightPanels(buildings, ground, refine) {
     brownSolids(gym.base,panel)
     fieldVerge(probe,ground)
     courtSolids(ground,box)
+    stairPanels(box)
     // The Barn follows the track, just under one degree off axis. Tile
     // the thin sides instead of bounding the whole face across a door.
     barnSolids((x,z,w,d,a,lo,hi)=>{

@@ -20,9 +20,7 @@ const rule = 0.24,
   spacing = 1.34,
   recess = 0.45
 
-export const ladderLines = [...crossings, ...drive].map((axis) => {
-  const [a, b, x, z] = axis
-  const width = drive.includes(axis) ? 3.74 : 4.25
+function ladder([a, b, x, z], width) {
   const span = Math.hypot(x - a, z - b)
   const length = span - 2 * recess
   // Fit an integral number of gaps so the last bar closes the ladder.
@@ -37,12 +35,19 @@ export const ladderLines = [...crossings, ...drive].map((axis) => {
     gaps,
     pitch: (length - bar) / gaps,
   }
-})
+}
+
+export const ladderLines = [...crossings, ...drive].map(axis =>
+  ladder(axis, drive.includes(axis) ? 3.74 : 4.25))
+// Footway from the P3 entrance to the middle of the tennis walk.
+const field = ladder([-48.34,282.51,-40.37,278.32],3.08)
+const painted = [...ladderLines, field]
 
 export function hillPaint(c) {
   c.save()
-  c.fillStyle = yellow
-  for (const { x, z, u, v, width, length, gaps, pitch } of ladderLines) {
+  for (const line of painted) {
+    const { x, z, u, v, width, length, gaps, pitch } = line
+    c.fillStyle = line===field ? '#fcf7e6' : yellow
     c.save()
     c.translate(x, z)
     c.rotate(Math.atan2(v, u))
@@ -78,6 +83,8 @@ float ladderPaint(vec2 p,float aa){
   float d=4.;
   if(p.x>0.){
     ${lines(ladderLines.slice(0, crossings.length))}
+  }else if(p.y>260.){
+    ${lines([field])}
   }else{
     ${lines(ladderLines.slice(crossings.length))}
   }

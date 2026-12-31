@@ -26,6 +26,7 @@ import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
+import { descend, stairPanels } from './world/fieldStairPlan'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
 import { stairAxis, stairFoot } from './world/associatesPlan'
@@ -135,6 +136,8 @@ export function mappedStairs(b, data, survey, terrain) {
   downsSteps(b,terrain)
   stairTreads(b,terrain)
   garageSteps(b)
+  descend(b)
+  stairPanels(b.steps.solids.box)
   lilyEntry(b)
   labEntry(b,terrain)
   labSteps(b)
