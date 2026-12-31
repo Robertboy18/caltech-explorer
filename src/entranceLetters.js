@@ -36,6 +36,9 @@ export function entranceLetters(scene, buildings, ground) {
     indices.push(first, first+1, first+2, first, first+2, first+3)
   }
   const base = (code,x,z) => buildings.find(o => o.code === code)?.base ?? ground(x,z)
+  // East Bridge is set out from a fixed sill, independent of the sloping lawn.
+  label([1764,112,276,88], [-45.604,4.015,146.22], 2.32,.59,Math.PI/2+.001667,
+    ['NORMAN BRIDGE','LABORATORY OF PHYSICS','1920'], '#16130e', 'center', 'serif', 'bold ')
   // The lintels keep the Latin V. The simulation's conventional place
   // names stay unchanged. The three short lines fit beside the long one.
   const fleming = houses['057'], ricketts = houses['059']

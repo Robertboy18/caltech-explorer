@@ -88,6 +88,46 @@ test('both portals keep the central name at distance, all three rows up close an
   }
 })
 
+test('both Laboratory entries follow the February 2024 Facilities sheet in the merged geometry', () => {
+  const profiles=[]
+  for(const [{ b, lettering, pos },bottom] of [[north,1.53+3.235-o.base],[east,4.871]]) {
+    const [wallX,,wallZ]=pos(0,0,0)
+    const [frontX,,frontZ]=pos(0,0,1)
+    const out = []
+    for(const [inches,cap,span,letters] of [[0,3,2.1,29],[6,5,1.72,15],[14,5,1.87,15]]) {
+      const base=bottom+.0254*inches
+      const row=lettering.filter(({y})=>y>base-.01 && y<base+cap*.0254+.01)
+      expect(row.length).toBeGreaterThan(50)
+      const points=row.flatMap(({start})=>Array.from({length:6},(_,i)=>{
+        const [x,y,z]=b.p.subarray(3*(start+i),3*(start+i)+3)
+        const d=(x-wallX)*(frontX-wallX)+(z-wallZ)*(frontZ-wallZ)
+        const u=(x-wallX)*(frontZ-wallZ)-(z-wallZ)*(frontX-wallX)
+        return [u,y-o.base,d]
+      }))
+      const u=points.map(p=>p[0]),v=points.map(p=>p[1]),d=points.map(p=>p[2])
+      const rise=Math.max(...v)-Math.min(...v)
+      expect(Math.min(...v)-base).toBeGreaterThan(-.011)
+      expect(Math.abs(rise-cap*.0254)).toBeLessThan(.017)
+      expect(Math.abs(Math.max(...u)-Math.min(...u)-span)).toBeLessThan(.05)
+      expect(Math.min(...d)).toBeGreaterThan(b===north.b ? .015 : .28)
+      expect(Math.max(...d)).toBeLessThan(b===north.b ? .055 : .315)
+      // Each engraved stroke is a quad. Merge overlapping projections
+      // along the wall and guard the open slivers between adjoining caps.
+      const widths=row.map((_,i)=>u.slice(6*i,6*i+6)).map(g=>[Math.min(...g),Math.max(...g)])
+      let last=-Infinity, count=0
+      for (const [l,r] of widths.sort((a,b)=>a[0]-b[0])) {
+        if (l>last+.008) count++
+        last=Math.max(r,last)
+      }
+      expect(count).toBe(letters)
+      out.push(row.length)
+    }
+    expect(out.reduce((n,k)=>n+k,0)).toBe(lettering.length)
+    profiles.push(out)
+  }
+  expect(profiles[0]).toEqual(profiles[1])
+})
+
 test('Linde patio shields the pool and arch without obstructing either stair flight', () => {
   const { contacts } = east.b
   const hits = (x, z) => contacts.hits(x, z, .52, walk(x, z), walk(x, z) + 2.2)

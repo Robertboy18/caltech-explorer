@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 const vite = await createServer({
-  configFile: false,
+  // Keep the same ?catalog transform as the browser, without loading local credentials.
+  envFile: false,
   logLevel: 'error',
   appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null },

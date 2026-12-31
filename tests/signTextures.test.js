@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { stepIndex } from '../src/stairs'
 import { Batch } from '../src/build'
+import { lindeInscription } from '../src/world/lindeSigns'
 import { details, signSize } from '../src/campus'
 
 const data = JSON.parse(readFileSync('public/data/campus.json'))
@@ -33,12 +34,12 @@ afterAll(() => vi.unstubAllGlobals())
 // Measure standalone planes independently from the entrance atlas. Baxter, Ramo
 // and Caltech Hall nameplates have painters of their own.
 const elsewhere = /BAXTER|C A L T E C H|Ramo/
-function signs(atlas = false) {
+function signs(atlas = false, index = stepIndex()) {
   painted.length = 0
   const scene = new T.Scene()
   // Furniture and contacts are recorded elsewhere. Only the signs matter here.
   const steps = {
-    ...stepIndex(),
+    ...index,
     bench() {},
     contacts: { box() {}, circle() {}, wall() {} },
     chairs: [],
@@ -55,6 +56,44 @@ function signs(atlas = false) {
   const drawn = new Set(painted.map((p) => p.canvas).filter((c) => !theirs.has(c)))
   return scene.children.filter((m) => m.geometry?.type === 'PlaneGeometry' && drawn.has(m.material.map?.image))
 }
+
+test('Linde Center faces California Boulevard on a compact solid marker outside the footway',()=>{
+  const index=stepIndex(), all=signs(false,index)
+  const lines=painted.filter(p=>p.args[0].endsWith('MAXINE LINDE') && p.args[0].startsWith('THE ') ||
+    p.args[0]==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE')
+  expect(lines).toHaveLength(2)
+  expect(lines[0].canvas).toBe(lines[1].canvas)
+  const panels = all.filter(m=>m.material.map.image===lines[0].canvas)
+  expect(panels).toHaveLength(1)
+  const m=panels[0],{x,y,z}=m.position
+  expect(m.rotation.y).toBe(0)
+  expect(m.geometry.parameters.width).toBeLessThan(2.6)
+  expect(m.geometry.parameters.width).toBeGreaterThan(1.9)
+  expect(y).toBeGreaterThan(.8)
+  expect(y).toBeLessThan(1.16)
+  expect(z).toBeLessThan(186)
+  expect(z).toBeGreaterThan(184.5)
+  const {hits}=index.solids
+  expect(hits(x,z-.086,.02,.02,.18)).toBe(true)
+  expect(hits(x,z-.086,.02,.78,1.05)).toBe(true)
+  expect(hits(x,z-.086,.02,1.59,1.77)).toBe(false)
+  for (const u of [x-1.7,x,x+1.7]) expect(hits(u,187.3,.66,-.5,2)).toBe(false)
+})
+
+test('Linde Laboratory shares its three-line entry type on the north and east walls',()=>{
+  // Verify actual engraved geometry and both depth offsets in lindeArrival.
+  expect(lindeInscription).toEqual([
+    ['RONALD AND MAXINE',14,5,1.87],
+    ['LINDE LABORATORY',6,5,1.72],
+    ['FOR GLOBAL ENVIRONMENTAL SCIENCE',0,3,2.1],
+  ])
+  for (const [i,row] of lindeInscription.entries()) {
+    if (i) expect(lindeInscription[i-1][1] - row[1] - row[2]).toBe(3)
+  }
+  signs()
+  const words = new Set(painted.map(p=>p.args[0]))
+  expect(lindeInscription.some(([word])=>words.has(word))).toBe(false)
+})
 
 test('Browne lettering is centred on the two north piers and stands close to the plaster',()=>{
   const all=signs()
@@ -96,6 +135,29 @@ test('Wilson has freestanding Chen letters and a smaller Spalding plaque inside 
     expect(m.rotation.y).toBe(-Math.PI/2)
     expect(m.material.depthWrite).toBe(false)
     expect(m.material.map.image.width).toBeGreaterThan(1200)
+  }
+})
+
+test('flat facade labels use one quad and curved inscriptions retain their full profiles', () => {
+  const all=signs()
+  const curves=all.filter(({geometry})=>geometry.parameters.widthSegments>1)
+  const titles=curves.map(m=>painted.find(p=>p.canvas===m.material.map.image).args[0])
+  expect(titles.sort()).toEqual(['LIBRARY','RESNICK SUSTAINABILITY CENTER','SHERMAN FAIRCHILD'])
+  for(const mesh of curves) {
+    const p=mesh.geometry.attributes.position
+    expect(p.count).toBe(98)
+    if(mesh.position.x===0) {
+      // The central letters must follow the curved facade, not the chord.
+      const mid=(p.getZ(0)+p.getZ(48))*.5
+      expect(Math.abs(p.getZ(24)-mid)).toBeGreaterThan(.2)
+    } else {
+      expect(mesh.position.x).toBeCloseTo(36.64,1)
+      expect(p.getY(24)-p.getY(0)).toBeGreaterThan(.06)
+    }
+  }
+  for(const mesh of all.filter(m=>!curves.includes(m))) {
+    expect(mesh.geometry.index.count).toBe(6)
+    expect(mesh.geometry.attributes.position.count).toBe(4)
   }
 })
 
@@ -147,6 +209,15 @@ test('every campus sign is painted at its own size', () => {
   const chen = all.find(m=>m.name==='Chen entrance inscription').material.map.image
   const spalding = all.find(m=>m.name==='Spalding corner plaque').material.map.image
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+    if (word==='THE RONALD AND MAXINE LINDE' || word==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE') {
+      const main=word.startsWith('THE ')
+      expect(x).toBe(canvas.width/2)
+      expect(y).toBeCloseTo(canvas.height*(main ? .46 : .79))
+      expect(maxWidth).toBeCloseTo(canvas.width*(main ? .962 : .95))
+      expect(font).toBe((main?'700 ':'600 ')+Math.round((main ? .31 : .225)*canvas.height*100/72)+
+        'px "Helvetica Neue", Arial, sans-serif')
+      continue
+    }
     if (canvas === chen) {
       expect(word).toBe('CALIFORNIA INSTITUTE OF TECHNOLOGY')
       expect([x,y,maxWidth]).toEqual([canvas.width/2,canvas.height/2,canvas.width*.96])
@@ -192,7 +263,7 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
     'MEDICAL ENGINEERING', 'GATES · THOMAS', 'LABORATORY OF ENGINEERING',
     'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE', 'DABNEY HALL', 'OF THE HUMANITIES',
     'WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES',
-    'THROOP MEMORIAL GARDEN']
+    'THROOP MEMORIAL GARDEN','NORMAN BRIDGE','LABORATORY OF PHYSICS','1920']
   // The north Linde plaque repeats all three lines of the west inscription.
   const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]) && !karman.includes(p.args[0]))
@@ -273,9 +344,13 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
   expect(rows.filter(p => p.args[0] === 'OF THE HUMANITIES')).toHaveLength(1)
   expect(painted.filter(p => p.args[0] === 'DABNEY HALL OF THE HUMANITIES')).toHaveLength(0)
-  const previous=rows.filter(p=>p.args[0]!=='THROOP MEMORIAL GARDEN')
+  const bridge=['NORMAN BRIDGE','LABORATORY OF PHYSICS','1920']
+  expect(rows.map(p => p.args[0]).filter(line => bridge.includes(line))).toEqual(bridge)
+  const original=rows.filter(p=>!bridge.includes(p.args[0]))
+  const previous=original.filter(p=>p.args[0]!=='THROOP MEMORIAL GARDEN')
   expect(previous).toHaveLength(55)
-  expect(rows).toHaveLength(56)
+  expect(original).toHaveLength(56)
+  expect(rows).toHaveLength(59)
   const biology = ['WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
   expect(rows.map(p => p.args[0]).filter(line => biology.includes(line))).toEqual(biology)
   const houses = rows.filter(p => ['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'].includes(p.args[0]))
@@ -299,8 +374,13 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   const tablet=rects.filter(({l,r,b,t})=>l*texture.width===972 && r*texture.width===1390 &&
     (1-b)*texture.height===196 && (1-t)*texture.height===162)
   expect(tablet).toHaveLength(1)
-  expect(rects.filter(r=>r!==tablet[0])).toHaveLength(30)
-  expect(rects).toHaveLength(31)
+  const bridgeCrop=rects.filter(({l,r,b,t})=>l*texture.width===1764 && r*texture.width===2040 &&
+    (1-b)*texture.height===200 && (1-t)*texture.height===112)
+  expect(bridgeCrop).toHaveLength(1)
+  const older=rects.filter(r=>r!==bridgeCrop[0])
+  expect(older.filter(r=>r!==tablet[0])).toHaveLength(30)
+  expect(older).toHaveLength(31)
+  expect(rects).toHaveLength(32)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {

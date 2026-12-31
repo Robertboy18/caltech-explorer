@@ -51,7 +51,7 @@ test('every placed gallery resolves once and each new room cites its references'
   // Page's hall is the one room built without photos, for its two doors.
   const photographed = list.filter((item) => item.code !== '053')
   const rooms = photographed.filter((item) => namedRoom(photoKey(item)))
-  expect(rooms).toHaveLength(38)
+  expect(rooms).toHaveLength(39)
   expect(namedRoom(photoKey({ code: '077', name: 'Ramo Auditorium' }))).toBeUndefined()
   expect(namedRoom(photoKey({ code: '127', name: 'Tolman-Bacher House' }))).toBeUndefined()
   expect(photographed.filter(hasInterior)).toEqual(list.filter(photoCount))

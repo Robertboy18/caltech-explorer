@@ -20,6 +20,7 @@ import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
 import { lecture, auditorium } from './lectureRooms'
+import { feynmanHall } from './world/feynmanHall'
 import { lectureTiers } from './lectureTiers'
 import { weddingCake } from './beckmanStage'
 import { halfWidth, halfDepth } from './beckmanPlan'
@@ -45,6 +46,7 @@ const plans = {
   '024': ['Linde heliostat lounge', 4.7, 6, 4.6, linde, '#ad7c51'],
   '027': ['Morgan Library', 5.4, 7.6, 6, morgan, '#a56e3d'],
   '029': ['Church vaulted corridor', 1.9, 14.6, 4.25, church, '#925843'],
+  '033E': ['Feynman Lecture Hall · East Bridge 201', 6.68, lectureTiers['033E'].d, 6.9, feynmanHall, '#d1bca0'],
   '045': ['Guggenheim balloon gallery', 5.8, 7.6, 6.85, guggenheim, '#cac4b4'],
   '046': ['Von Kármán lecture hall', 5.7, lectureTiers['046'].d, 4.9, auditorium, '#9c9893'],
   '053': ['Page House entry hall · Illustration', 1.9, 5, 2.9, pageHall, '#4a4440'],
@@ -110,7 +112,8 @@ export function campusRoom(code,level,staged,footprints) {
   if (code === '043') return fairchildRoom(level,staged)
   const detail = extraRooms[code]?.[level]
   const [title, w, d, h, build, color] = detail ?? plans[code]
-  const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)),
+  const seed = { '096C': 960, einstein: 1931, '033E': 33201 }[code] ?? Number(code)
+  const kit = roomKit(31415 + seed,
     code === '045' ? { finishes: galleryFinishes } :
     code === '040' && detail ? { finishes: libraryFinishes } : undefined)
   const { box, scene, blocked, seats, random } = kit
@@ -218,6 +221,7 @@ export function campusRoom(code,level,staged,footprints) {
     cam: new T.PerspectiveCamera(68, 1, 0.035, 75),
     fieldOfView: (aspect) => 68 + 14 * (1 - T.MathUtils.smoothstep(aspect, 0.42, 1.05)),
     exhibit: features.exhibit,
+    display: features.display,
     windows: features.panes ? { panes: features.panes, screens: libraryScreens(kit.assembly) }
       : open ? { w, d, h, eastBay: features.eastBay } : undefined,
     seating: seating(seats),
@@ -239,7 +243,7 @@ export function campusRoom(code,level,staged,footprints) {
       if (features.windowless) day = .31
       kit.field.roomDay.value = day
       if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)
-      sky.intensity = code === '093' ? 2.08 : 1.14 + day * (open ? 0.83 : 0.52)
+      sky.intensity = code === '093' ? 2.08 : 1.14 + day * (open ? 0.83 : 0.52) + (features.fill ?? 0)
       sun.intensity = 0.64 + day * (open ? 1.56 : 0.91)
       floor.update(day, low || carpet, dir)
       for (const pane of dayPanes) pane.material.color.setScalar(0.095 + 0.905 * day)

@@ -29,6 +29,9 @@ import { move } from './geo'
 import { roomObjects } from './roomObjects'
 import { approaches, walkArrivalRadius } from './wayfinding/approaches'
 
+// East Bridge's arcade and north map stops are exterior views. The
+// inscription over the east stair tower marks the public way up to 201.
+const eastSteps = ({ x, z }) => x > -45.75 && x < -42 && Math.abs(z - 146.22) < 1.54
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
 
@@ -58,7 +61,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   // directory object navigation used, including names sharing a number.
   const exteriorLandings = []
   for (const [place, room] of byVisit) {
-    if (hasInterior(room)) continue
+    if (hasInterior(room) && place.code !== '033E') continue
     // Saved views along the Bridge arcade still identify the same hall.
     // Directions only use the newer stops in line with the mapped doors.
     if (place.code==='033W') exteriorLandings.push({ x:-99.95, z:125.85, place })
@@ -392,6 +395,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function offerEntry(item) {
     if (!hasInterior(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
+    if (item.code === '033E') return eastSteps(p) ? offer('Feynman Lecture Hall') : show()
     if (item === library) return offer('Fairchild Library',libraryEntry(p))
     if (item.code === '099' && canVisitSpaces(item.code) && atAveryLibrary(p))
       return show('Enter Avery House Library', () => open(item,undefined,1),item)
@@ -568,7 +572,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     // At an exterior-only stop the next building can offer an unrelated
     // interior before the visitor reaches the centre of the landing.
     const destination = reachedEntrance && byVisit.get(reachedEntrance)
-    if (destination && !hasInterior(destination)) {
+    if (destination && (!hasInterior(destination) || (destination.code === '033E' && !eastSteps(p)))) {
       show()
       return reachedEntrance
     }

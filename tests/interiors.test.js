@@ -179,6 +179,45 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
         room.dispose()
         continue
       }
+      // East Bridge has a continuous bank at x=0. Traverse the two
+      // actual stairs and both thresholds instead of a centre aisle.
+      if (item.code === '033E') {
+        const p = { ...room.spawn }
+        const walk = (x,z) => {
+          move(p, x-p.x, z-p.z, room.blocked)
+          expect(p.x).toBeCloseTo(x, 3)
+          expect(p.z).toBeCloseTo(z, 3)
+        }
+        expect(room.blocked(0, 0)).toBe(true)
+        for (const s of [-1, 1]) {
+          walk(s*5.73, room.spawn.z)
+          for (let i=0; i<=43; i++) walk(s*5.73, -4.32+i*.25)
+          // A step from the middle of the side aisle reaches the chair.
+          expect(room.seating.action(p)).toBeUndefined()
+          walk(s*5.326, p.z)
+          const sit = room.seating.action(p)
+          expect(sit?.[0]).toBe('Sit down')
+          sit[1]()
+          expect(room.seating.seat.y).toBeLessThan(room.eyeHeight(p.x,p.z))
+          room.seating.stand()
+          walk(s*5.73,p.z)
+          walk(s*5.73, 1.27)
+          walk(-s*5.73, 1.27)
+          walk(-s*5.73, room.spawn.z)
+        }
+        walk(5.73,room.spawn.z)
+        for (const z of [5.025,room.spawn.z]) {
+          walk(5.73,z)
+          walk(6.25,z)
+          expect(room.leaveAt(p)).toBe(true)
+          expect(room.blocked(6.8,z)).toBe(true)
+          walk(5.73,z)
+        }
+        expect(room.scene.children.length).toBeLessThan(16)
+        room.dispose()
+        expect(room.scene.children).toHaveLength(0)
+        continue
+      }
       // Beckman Auditorium has a central bank of seats and four curved aisles.
       if (item.code === '091') {
         for (let aisle = 0; aisle < 4; aisle++) {

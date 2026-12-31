@@ -67,7 +67,18 @@ test('every exterior-only landing returns its exact directory visit', () => {
     if (!room || hasInterior(room)) return []
     return approaches(visit).filter(goal => goal.entry).map(({ position: [x, z] }) => ({ visit, x, z }))
   })
-  expect(stops).toHaveLength(52)
+  expect(stops).toHaveLength(49)
+  // All three former East Bridge stops remain covered. Only the
+  // entrance under the inscription opens the public lecture hall.
+  const east = visits.find(v => v.code === '033E')
+  const bridge = approaches(east).filter(goal => goal.entry)
+  expect(bridge).toHaveLength(3)
+  for (const { name, position: [x, z] } of bridge) {
+    const {card, button} = visitPoint({x, z})
+    expect(card).toBe(east)
+    expect(button.hidden).toBe(name !== 'East entrance')
+    if (name === 'East entrance') expect(button.textContent).toContain('Feynman')
+  }
   expect(stops.filter(({visit})=>visit.code==='038').map(({x,z})=>[x,z]))
     .toEqual([[28.75,138.75],[6,125.75]])
 

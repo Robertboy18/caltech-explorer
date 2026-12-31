@@ -1,6 +1,7 @@
 import { studyBedHeight, studyGroundCover, studySoil } from './moorePlanting'
 import { gardenFloor } from './world/associatesPlan'
 import { inChenBed } from './world/wilsonMarkers'
+import { lindeBed, lindeCover } from './world/lindeSigns'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
@@ -216,7 +217,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
-    if (powellBank(x,z) || oakWalk(x,z) ||
+    if (powellBank(x,z) || oakWalk(x,z) || lindeBed(x,z) ||
         (x>274.05 && x<276.87 && z>68.62 && z<71.45) || // Slatted benches either side of the Lloyd bend
         (x>275.72 && x<278.3 && z>74.25 && z<76.29) ||
         (x>268.33 && x<270.25 && z>83.16 && z<85.89) ||
@@ -402,6 +403,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   studyGroundCover(planted,ground)
   diamondHerbs(planted,ground)
   porchHerbs(planted,ground)
+  lindeCover(planted,ground,gardenTile)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []

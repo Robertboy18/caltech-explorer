@@ -21,7 +21,7 @@ import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
 import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
-import { portalCap, bridgeHeight, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
+import { portalCap, bridgeHeight, bridgeSash, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
 import { underReturn } from './arcadeRamp'
 import { gardenCeiling, underDrive } from './athenaeumPlan'
 import { hedgeHeight, plazaBarrier } from './courtGuard'
@@ -224,7 +224,10 @@ export function occupied(bs, x, z, y = -Infinity) {
     // 7 mm sliver where a descending camera could pass through both roofs.
     if (b.code === '033W' && x >= -106.83 && x <= -104.53 && z >= 127.33 && z < 127.34)
       return y < b.top + .45
-    if (b.code === '033E' && y>=towerTop-.48 && towerLip(x,z)) return y<towerTop+.45
+    if (b.code === '033E') {
+      if (y>=towerTop-.48 && towerLip(x,z)) return y<towerTop+.45
+      if (bridgeSash(x,z,y,y)!==undefined) return true
+    }
     if (b.code === '037') {
       if(westWall(x,z))return y<b.top+.45
       if(onLindePorch(x,z))return (x>=lindeFace || y>=porchTop-.19) && y<porchTop+.45

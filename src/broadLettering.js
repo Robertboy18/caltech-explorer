@@ -46,9 +46,9 @@ const glyphs = {
 // glyphs to fill it. `fill` receives four [u, v] corners, anticlockwise.
 // Small lettering, without serifs, is condensed and drawn with lighter strokes
 // so that neighbouring letters stay apart.
-export function engrave(fill, text, left, width, base, cap, serifs = false) {
+export function engrave(fill, text, left, width, base, cap, serifs = false, widthRatio = .82) {
   const letters = [...text].map((c) => glyphs[c])
-  const wide = serifs ? cap : cap * .82
+  const wide = serifs ? cap : cap * widthRatio
   const gap = (width - letters.reduce((sum, g) => sum + g.w * wide, 0)) / (letters.length - 1)
   function stroke(u, v, U, V, heavy) {
     const length = Math.hypot(U - u, V - v)

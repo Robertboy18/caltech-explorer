@@ -270,7 +270,7 @@ export function libraryLettering(sign, ground) {
     [3.951, 1.33, 'LIBRARY', 0.069],
   ]) {
     const X = 36.721
-    const mesh = sign(X, z, west + v - ground(X, z), w, text, -pi / 2, null, '#61412d', 0.341)
+    const mesh = sign(X, z, west + v - ground(X, z), w, text, -pi / 2, null, '#61412d', 0.341, false, 48)
     const points = mesh.geometry.attributes.position
     for (let i = 0; i < points.count; i++)
       points.setY(i, points.getY(i) - drop * ((2 * points.getX(i)) / w) ** 2)
