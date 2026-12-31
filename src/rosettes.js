@@ -3,6 +3,7 @@ import { gardenTile } from './planting'
 import { terraceAgaves } from './pavilionBeds'
 import { broadAgaves } from './broadWalk'
 import { inStrip } from './northCourt'
+import { inChenBed } from './world/wilsonMarkers'
 import { clipped } from './distance'
 import { haze } from './detail'
 
@@ -83,6 +84,7 @@ export function rosettes(scene, tiles, ground, accents = []) {
     clusters[key] = samples.filter((p) => {
         if (!p) return false
         const [x, , z, h] = p
+        if (inChenBed(x,z)) return false
         // Reuse only medium-size plants already clear of circulation and
         // doorways, clustering accents instead of changing the planting seed.
         if (inStrip(x,z)) return h > .38 && Math.sin(x * 37 + z * 23) > .62

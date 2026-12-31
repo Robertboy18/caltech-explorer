@@ -137,7 +137,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?bikeRadius:.23))) ||
     (height < .92 && x > -172 && x < -162 && z > -85 && z < -72 &&
       resnickTables.some(([a,c]) => (x-a)**2+(z-c)**2 < (bike ? 1.39 : 1.25)**2)) ||
-    frontageBarrier(x,z,height,bike?bikeRadius:.22) ||
+    frontageBarrier(x,z,height,bike?bikeRadius:.22,ground) ||
     libraryRail(x,z,height,bike?bikeRadius:.22) ||
     (height < 1 && churchBarrier(x,z,bike ? bikeRadius : .22)) ||
     eastBarrier(x,z,height,bike ? bikeRadius : .22) ||
