@@ -15,8 +15,8 @@ const walls=[
   [-237,-296,-215,-296,2.85],[-235,-346,-235,-338,1.65],
   [-148,-349,-121,-349,.68],
   [-184.36,-349,-148,-349,2],[-184.36,-349,-184.44,-343.76,2],
-  // Field retaining wall.
-  [-58.6,278,-58.6,304,1.15],[-58.6,309,-58.6,353,1.15],
+  // The gate wall starts at the fence return south of the stairwell.
+  [-58.6,287.28,-58.6,304,1.15],[-58.6,309,-58.6,353,1.15],
 ]
 // Same paved limits on the terrain, map and planting mask.
 export const roadWalks=[
