@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
-import { PerspectiveCamera } from 'three'
+import { PerspectiveCamera, Scene } from 'three'
+import { avatars } from '../src/avatar'
 import { Batch } from '../src/build'
 import { createContacts } from '../src/contacts'
-import { center, level, z0 } from '../src/galleryPlan'
+import { beamAtLens, center, level, z0 } from '../src/galleryPlan'
 import { mallArcade } from '../src/mall'
 import { settledAltitude } from '../src/geo'
 import { obstruction, flightBlocked } from '../src/navigation'
@@ -112,6 +113,24 @@ test('a saved flight over the plinth recovers under the arch instead of on top o
   // A visitor who already cleared the monument stays exactly in place.
   for (const alt of [3.3,3.48,3.7,8.1])
     expect(settledAltitude(empty,ground,{x:center,z:z0,alt})).toBe(alt)
+})
+
+test('a low chase view stays below the visible timber at both lips of the gallery', () => {
+  const sight = (x,z,y) => beamAtLens(x,z,y) || solid(x,z,y)
+  for (const side of [-1,1]) for (const aspect of [.5,1.75]) {
+    const cam = new PerspectiveCamera(54,aspect)
+    const draw = avatars(cam,new Scene())
+    const p = {x:center,z:z0-side*.11,yaw:side>0?3.13:0,pitch:-.354,alt:3.48}
+    cam.position.set(p.x,ground(p.x,p.z)+p.alt,p.z)
+    cam.rotation.set(p.pitch,-p.yaw,0,'YXZ')
+    draw(1,0,0,aspect,p,ground,0,sight)
+    expect(cam.position.y).toBeLessThan(5.53)
+    expect(draw.models[0].visible).toBe(true)
+  }
+  expect(sight(center,z0,5.36)).toBeFalsy()
+  expect(sight(center,z0,5.59)).toBeTruthy()
+  expect(sight(center,z0+2,5.59)).toBeFalsy()
+  expect(sight(center,z0,7)).toBeFalsy()
 })
 
 test('the shared flight survey exports the same ground-to-bronze envelope', () => {

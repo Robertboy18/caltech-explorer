@@ -41,6 +41,8 @@ import { residenceFloor } from './northResidence'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
+import { setLeafView } from './world/crownView'
+import { beamAtLens } from './galleryPlan'
 import { browneFlightShade } from './browne'
 import { gardenScreen } from './gardenWalls'
 import { lobbyDoors } from './watson'
@@ -436,7 +438,7 @@ const inFlightShade = browneFlightShade(ground.terrain)
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : (mode === 1 && inFlightShade(x, z, y)) ||
+    : (mode === 1 && (inFlightShade(x, z, y) || beamAtLens(x, z, y))) ||
       (mode !== 1 && gardenScreen(x, z, y, ground)) ||
       (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
@@ -1736,6 +1738,7 @@ function frame(now) {
   avatar(mode, now, bank, cam.aspect, p, surface, travel, onMatchCamera ? undefined : sight,
     photo || starGuide, fleet.active, walk)
   if (onMatchCamera) match.camera(cam, dt)
+  setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed

@@ -1,3 +1,4 @@
+import { crownView } from './world/crownView'
 import { pasadenaBays } from './world/pasadenaBays'
 import { lakeAvenue, lakeCrowns } from './world/lakeAvenue'
 import { lakePaving } from './world/lakePaving'
@@ -168,7 +169,7 @@ import { averyWallEdge } from './avery'
 import { libraryGlass } from './world/averyOptics'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
+import { tree, bark, stemGeometry, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
@@ -1410,6 +1411,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   groundTiles(scene, m, grid)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   await pause()
+  const crowns = crownView()
   const stemContacts = steps.contacts
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
@@ -1421,7 +1423,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     let b = new Batch()
     const foliage = tree(b, fan ? 1 : k, rnd, fan)
     if (k === 0) scene.add(lakeCrowns(foliage, ground))
-    const standard = b.mesh().geometry
+    const standard = stemGeometry(b)
     const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
     for (const { list, forked } of treeBatches(trees, matches)) {
@@ -1429,7 +1431,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
         const canopy = tree(batch, k, rnd, false, forked)
-        variants.set(forked, { geometry: batch.mesh().geometry, canopy })
+        variants.set(forked, { geometry: stemGeometry(batch), canopy })
         seed = keep
       }
       const { geometry, canopy } = variants.get(forked)
@@ -1520,12 +1522,15 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
           inst.setColorAt(i,species.setRGB(2.7,3.5,4.8))
         })
+        if (k!==1 && !fan && forked!=='cypress' && forked!=='redwood')
+          crowns.include(leaves.instanceMatrix.array)
         leaves.receiveShadow = true
         leaves.castShadow = true
         scene.add(clipped(leaves, 515, 314))
       }
     }
   }
+  return crowns.limit
 }
 export async function build(scene, data, terrain, points, wet, compact, fields, pause, prepare) {
   const survey = terrainSampler(terrain, data)
@@ -1631,7 +1636,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   courtArcades(decor,ground)
   mappedStairs(decor, data, survey, ground)
   await pause()
-  await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
+  const crownReach = await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
   // Parking and the ground tiles were the last to read the whole index.
   // Heights keep coming from the positions.
   grid.index = null
@@ -1733,7 +1738,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause()
   await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)
   finishes.value = table.texture()
-  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs, edge:terrainEdge(grid)})
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, crownReach, chairs:steps.chairs, edge:terrainEdge(grid)})
 }
 export function mountains(scene, survey, edge) {
   const g = valleyGrid(survey, edge)

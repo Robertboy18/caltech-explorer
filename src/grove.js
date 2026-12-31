@@ -2,6 +2,7 @@ import * as T from 'three'
 import { uvFinish, mappedLighting } from './finishMaps'
 import { needles, redwoodLimb } from './redwood'
 import { haze } from './detail'
+import { chaseLeaves } from './world/crownView'
 import { air } from './weather'
 
 const { sin, cos, PI } = Math
@@ -154,6 +155,7 @@ function crown(kind, rand, fan, forked) {
   })
   material.onBeforeCompile = (s) => {
     haze(s)
+    chaseLeaves(s)
     s.uniforms.airTime = air.airTime
     s.uniforms.wind = air.wind
     s.vertexShader = 'uniform float airTime; uniform vec2 wind;\n' + s.vertexShader.replace(
@@ -484,6 +486,7 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0,.034,0],[0,.31,0],.0207,.0165,color,13)
     stem([0,.31,0],[0,.718,0],.0165,.0091,color,9)
     stem([0,.718,0],[0,.99,0],.0091,.0024,color,7)
+    b.twigStart = b.count
     for(let i=0;i<72;i++){
       const {x,y,z,lift,f}=redwoodLimb(i)
       stem([0,y,0],[x*.638,y+lift*.638,z*.638],.0031-.00165*f,.00071,color,4)
@@ -513,6 +516,7 @@ export function tree(b, kind, random, fan = false, forked = false) {
           mature ? (j%3===0?'#615446':'#7d6956') : j % 3 === 0 ? '#817768' : '#8e8374',
         )
     }
+    b.twigStart = b.count
     for (let i = 0; i < 5; i++) {
       const [a, end] = axes[i * 3 + 3]
       for (let j = 0; j < 5; j++) {
@@ -536,6 +540,7 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0, 0.973, 0], [0, 1.012, 0], 0.027, 0.01, '#554528', 10)
   } else {
     continuousTrunk(b, trunkSegments, 7, wood)
+    b.twigStart = b.count
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
         y = 0.29 + i * 0.033
@@ -573,8 +578,19 @@ export function tree(b, kind, random, fan = false, forked = false) {
   return crown(kind, random, fan, forked)
 }
 
+// A byte per vertex on each shared tree mesh. Leave the solid trunk
+// and load-bearing forks intact, including the flared root skirt.
+export function stemGeometry(batch) {
+  const g = batch.mesh().geometry
+  const twigs = new Uint8Array(g.attributes.position.count)
+  if (batch.twigStart !== undefined) twigs.fill(1,batch.twigStart)
+  g.setAttribute('twig',new T.BufferAttribute(twigs,1))
+  return g
+}
+
 export function bark(s) {
   haze(s)
+  chaseLeaves(s,true)
   mappedLighting(s, 'bark')
   s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
     'outgoingLight+=reflectedLight.directSpecular;\n#include <opaque_fragment>')

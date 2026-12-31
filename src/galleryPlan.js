@@ -7,6 +7,15 @@ export const center = -32.5,
 export const radius = 1.61,
   spring = 2.79
 const top = 5.28
+export const timber = Object.freeze({ y:4.29, w:.17, h:.24, d:2.2 })
+
+// The central timber in each bay sits below the rounded soffit. Its
+// underside needs a near-plane margin for a steeply pitched chase lens.
+export function beamAtLens(x,z,y) {
+  if (Math.abs(z-z0)>timber.d/2+.22 || Math.abs(y-level-timber.y)>timber.h/2+.12) return false
+  const bay = Math.round((x-center)/pitch)
+  return Math.abs(bay)<=3 && Math.abs(x-center-bay*pitch)<=timber.w/2+.14
+}
 
 export function galleryBarrier(x, z, height, pad) {
   if (Math.abs(z - z0) > 1.32 + pad || Math.abs(x - center) > 14.35 + pad || height > top)

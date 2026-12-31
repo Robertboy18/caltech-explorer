@@ -2,7 +2,7 @@ import { hallArcades, hallBarrier } from './hallArcades'
 import { galleryGuards } from './galleryGuards'
 import { haleBust } from './world/haleBust'
 import { galleryWest, westTile } from './galleryWest'
-import { center, z0, level, pitch, radius, spring, galleryBarrier } from './galleryPlan'
+import { center, z0, level, pitch, radius, spring, galleryBarrier, timber } from './galleryPlan'
 
 export function mallGrade(x, z, h) {
   const dx = Math.abs(x - center)
@@ -93,7 +93,7 @@ export function mallArcade(b) {
     box(side * (3.5 * pitch + 0.1625), (spring + head) / 2, 0, 0.325, head - spring, 2.3, cap)
   // Timber ends stop inside the stucco.
   for (let i = -13; i <= 13; i++)
-    box(i * pitch / 4, 4.29, 0, .17, .24, 2.2, '#50311f')
+    box(i * pitch / 4, timber.y, 0, timber.w, timber.h, timber.d, '#50311f')
   box(0, (head + coping) / 2, 0, 28.6, coping - head, 2.3, cap)
   box(0, (coping + 5.28) / 2, 0, 28.7, 5.28 - coping, 2.64, cap)
 }
