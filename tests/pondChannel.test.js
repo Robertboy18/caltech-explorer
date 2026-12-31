@@ -3,9 +3,24 @@ import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, ShapeUtils, Vector2 } f
 import { pondGeometry,pondRing,pondLevel } from '../src/garden'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
+import { inside } from '../src/geo'
 
 const ring = pondRing(data)
 const water = pondGeometry(ring)
+
+test('the survey triangles stay submerged along both pond banks', () => {
+  let worst = -Infinity, seen = 0
+  for (let i=0;i<380;i++) for (let j=0;j<365;j++) {
+    const x = i/10-6.95, z = j/10+68.05
+    if (!inside(ring,x,z)) continue
+    worst = Math.max(worst,grid.elevation(x,z)-pondLevel(x))
+    seen++
+  }
+  expect(seen).toBeGreaterThan(23000)
+  expect(worst).toBeLessThan(-.008)
+  // This corner formed a large visible blue triangle at the east turn.
+  expect(grid.elevation(26.85,72.98)).toBeLessThan(pondLevel(26.85)-.015)
+})
 
 test('each change in grade follows the stream profile and holds its surveyed banks',()=>{
   const p=water.attributes.position

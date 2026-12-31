@@ -56,11 +56,12 @@ export function bank(ring, x, z, h) {
     )
     d2 = Math.min(d2, (x - a - t * u) ** 2 + (z - b - t * v) ** 2)
   }
-  return T.MathUtils.lerp(
-    water + 0.074,
-    h,
-    T.MathUtils.smoothstep(Math.sqrt(d2), 0.4, 2.45),
-  )
+  // The survey uses metre cells here, with a two-metre span across
+  // the eastern turn. Ease the bed up under the aggregate rim. A full
+  // height step at the outline pokes dry triangles through the water.
+  const distance = Math.sqrt(d2)
+  const shore = T.MathUtils.lerp(water + .074, h, T.MathUtils.smoothstep(distance, .4, 2.45))
+  return shore - .18 * Math.max(0, 1 - distance / .95)
 }
 export function pondGeometry(ring) {
   // A triangle spanning either drop used to cut as much as half a
