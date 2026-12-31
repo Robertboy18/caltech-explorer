@@ -114,7 +114,9 @@ At the [Fleming cannon](https://robertboy18.github.io/caltech-explorer/#fleming-
 
 Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.
 
-**Explore inside.** In Walk mode, approach a building and press E when prompted, or choose Enter building on its map card. Press I or open Settings → Building interiors to search the 44 photographed spaces by name, number or room type. Clear **Only rooms with photos** to include exterior stops. Walk with WASD or the joystick and drag to look around. Walk back to the entrance, press Esc or tap Exit to leave. For unnamed structures, the list uses a simulator #ID. Saved links to exterior-only buildings show the mapped stop or a view above the original footprint.
+**Explore inside.** In Walk mode, approach a building and press E when prompted, or choose Enter building on its map card. Press I or open Settings → Building interiors to search 45 photographed rooms and the illustrated Page hall by name, number or room type. Clear **Only places you can enter** to include exterior stops. Walk with WASD or the joystick and drag to look around. Walk back to the entrance, press Esc or tap Exit to leave. For unnamed structures, the list uses a simulator #ID. Saved links to exterior-only buildings show the mapped stop or a view above the original footprint.
+
+Enter [Feynman Lecture Hall](docs/feynman-hall.md) through the East Bridge stair tower or open `#inside-033E` to take an aisle seat in room 201.
 
 Use the [room guide](docs/interior-references.md#buildings-with-multiple-spaces) for direct links to the Dabney and Avery libraries, CAST lobby, TechHub and Lloyd dining hall. In Dabney, use the stair door to move between the two library levels.
 

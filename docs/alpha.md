@@ -483,7 +483,7 @@ The Worker advertises its available spaces when you join. A v2 server with `buil
 | `lloydDining` | Lloyd dining hall |
 | `extendedVisits` | Fleming beyond the dining arches, using the existing room key |
 
-The client includes mutually supported flags when asking to catch up to another player. The server refuses an unsupported Catch up request. Keep the capability list in `src/together/protocol.js` aligned with the baked arrivals and check `tests/visitSurvey.test.js`, `tests/teleport.test.js` and `rooms/teleport.spec.js`. The current Worker has 71 indoor keys, counting the [68 indexed visits](campus-coverage.md) and three additional Fairchild levels.
+The client includes mutually supported flags when asking to catch up to another player. The server refuses an unsupported Catch up request. Keep the capability list in `src/together/protocol.js` aligned with the baked arrivals and check `tests/visitSurvey.test.js`, `tests/teleport.test.js` and `rooms/teleport.spec.js`. The current Worker has 72 indoor keys, counting the [69 indexed visits](campus-coverage.md) and three additional Fairchild levels.
 
 ### Hosted rooms on Pages
 
@@ -686,7 +686,7 @@ The public GitHub draft and the system share sheet remain separate, deliberate h
 
 Open **Settings → Campus reconstruction**. The searchable map reads the [exterior ledger](exterior-ledger.md) when opened and links each record to the unmerged survey polygon, before the Broad Café and scenery edits. The first number is the campus directory code. Detached structures can share a number, so the second identifies a single polygon. For example, `#reconstruction-127-55` opens Keck and `#reconstruction-127-159` opens Tolman-Bacher. Ramo and Baxter share a footprint and have separate rooms.
 
-The index covers 194 footprints across 150 codes. Of these, 192 have a dominant laser return. There are 44 individually modeled interiors across 42 footprints. A roof sample may include mechanical equipment, canopy or multiple roof levels. It measures height above the modeled base, excludes some modeled roof details in the comparison and may predate the current building. The filters expose gaps in the source material. These counts track documentation and do not grade fidelity or authorize access.
+The index covers 194 footprints across 150 codes. Of these, 192 have a dominant laser return. There are 46 main visits across 44 footprints, including the illustrated Page hall. A roof sample may include mechanical equipment, canopy or multiple roof levels. It measures height above the modeled base, excludes some modeled roof details in the comparison and may predate the current building. The filters expose gaps in the source material. These counts track documentation and do not grade fidelity or authorize access.
 
 The canvas, notes, cameras and room links use the local build. The build extracts search terms and local cameras from the development records and omits comparison links.
 

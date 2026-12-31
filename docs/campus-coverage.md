@@ -2,9 +2,9 @@
 
 Open **Settings → Campus reconstruction** or `#reconstruction`. Search by
 name, campus number, room title or scene key. The map lists 194 footprints
-under 150 campus numbers. The interior filter selects 43 footprints with 45
+under 150 campus numbers. The interior filter selects 44 footprints with 46
 main visits. [Seven buildings](interior-references.md#buildings-with-multiple-spaces)
-add 23 more spaces, for 68 indexed visits. One visit can depict only part of a floor.
+add 23 more spaces, for 69 indexed visits. One visit can depict only part of a floor.
 
 Open a footprint and choose **Enter** for the main visit. Under **Other
 spaces**, open a named link or copy it. For example, `#inside-014-8`
@@ -62,7 +62,7 @@ the exterior ledger for possible references. A link alone proves no match.
 | Footprints | Use the parent ID to record a separate check of the outline and height. The status does not propagate to individual sides or rooms. |
 | Faces | 2,573 nonzero perimeter and courtyard edges. Ring 0 is the exterior. Orientations use the nearest compass octant, with north at negative z. Some edges can be hidden or span several surfaces. Confirm visibility against a render first. |
 | Entrances | 111 distinct simulator entrance targets on 69 footprints. Associate a target with its nearest same-code footprint. Confirm the side, position, approach and actual door in context. |
-| Rooms | 68 indexed visits. The Page hall and meditation shell have no verified visual layout. Other scenes remain estimates, including sample plans and shared photographic examples. |
+| Rooms | 69 indexed visits. The Page hall and meditation shell have no verified visual layout. Other scenes remain estimates, including sample plans and shared photographic examples. |
 | Floors | The three additional Fairchild views use IDs such as `043/152/floor/043-b`. The reading room stays under `rooms`. Check a level separately from the link that leads there. |
 | Links | 111 entrance approaches, 82 general viewpoints, three additional library floor links, five modeled connections and 18 picker-only destinations. The connections are the shop doors, TechHub lift, Dabney north door, Dabney library stair and Avery court door. These describe simulator access. No walkable corridor is inferred from a picker. |
 | Gaps | No sample, entrance target, indexed room or approach means more evidence is needed. Absence from the inventory does not show that a real feature is absent. |
