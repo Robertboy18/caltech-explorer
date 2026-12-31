@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-// A shared moulded shell for the Avery meeting chairs and Bechtel sleds.
+// A shared moulded shell for the Avery, Bechtel and Lloyd.
 // Back towards local -Z. Instantiate once per room so the room owns it.
-export function chairShell() {
-  const seat = new T.BoxGeometry(0.47, 0.023, 0.45, 4, 1, 2)
-  const back = new T.BoxGeometry(0.47, 0.278, 0.024, 4, 2, 1)
+export function chairShell(padding = 0) {
+  const seat = new T.BoxGeometry(0.47, 0.023 + padding, 0.45, 4, 1, 2)
+  const back = new T.BoxGeometry(0.47, 0.278, 0.024 + padding, 4, 2, 1)
   for (const part of [seat, back]) {
     const p = part.attributes.position
     for (let i = 0; i < p.count; i++) {

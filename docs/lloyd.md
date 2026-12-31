@@ -21,3 +21,27 @@ scenery. The terrace doors stay closed.
 `tests/lloydGames.test.js` checks the aisle past the piano, corners, six
 pockets and mounting points. `tests/houseGlass.test.js` checks the shared
 texture and its disposal.
+
+## Dining
+
+Choose **Lloyd dining hall** in the room picker or open `#inside-054-1`.
+The two rooms have separate visits because the exact passage between
+them is uncertain.
+
+Two photographs dated February 22, 2026 show the
+[banquet chairs and pale speckled floor](https://lloyd.caltech.edu/lloyd/static/img/album/IMG_20260222_193043.jpg)
+and the [serving end and mural](https://lloyd.caltech.edu/lloyd/static/img/album/IMG_20260222_193048.jpg).
+The crest, tall strips of glass, screen housing, ceiling squares and shelf
+locations agree with an earlier tour. The four bays use an original simplified
+painting. Temporary panels seen during an event are omitted.
+
+The hall is estimated at 11.22 by 13.04 m with a 3.34 m ceiling. The tables
+and 48 usable places show one possible arrangement. Seat count varies by
+event. The gong, refrigerators, curtains, entry doors and serving shelf are
+estimates based on earlier views. Exact locations, orientation on the site
+and current placement of movable items are unverified. The gong stays silent.
+
+`tests/lloydDining.test.js` checks the aisles, seat positions, plate contact,
+counter clearances, daylight, bronze profile and texture disposal.
+`tests/buildingSpaces.spec.js` exercises choosing a room, sitting, standing
+and returning to billiards.
