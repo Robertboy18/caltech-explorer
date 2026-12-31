@@ -382,3 +382,29 @@ test('a jump to a visitor in the cloister garden avoids the rear trunk', () => {
   expect(Math.hypot(spot.x-211.5,spot.z-127.2)).toBeGreaterThan(.46)
   expect(staticBlock(211.5,127.2)).toBe(true)
 })
+
+test('the room keeps the same students indoors at night as each visitor does', () => {
+  // 2 am in Pasadena.
+  const world = createWorld(Date.UTC(2026, 11, 20, 10))
+  const m = world.motion
+  const counted = routes.filter((r) => studentPosition(m, r.id, 100)).map((r) => r.id)
+  expect(counted.length).toBeGreaterThan(2)
+  expect(counted.length).toBeLessThan(routes.length / 4)
+  // A visitor is handed the hour with the rest of the motion and agrees.
+  const shown = routes.filter((r) => {
+    const path = r.paths[m.period]
+    return studentAt(r, path, path.moved, m.period, 100, undefined, m.hour)
+  })
+  expect(shown.map((r) => r.id)).toEqual(counted)
+})
+
+test('each new hour reaches the room, so the crowd changes with it', () => {
+  // A second short of 8 am: the same daily period, but more people about.
+  const world = createWorld(Date.UTC(2026, 11, 20, 15, 59, 59))
+  const s = { world, players: [], carts: [] }
+  advanceMotion(s, 0)
+  const before = routes.filter((r) => studentPosition(world.motion, r.id, 0)).length
+  expect(advanceMotion(s, 2000)).toBe(true)
+  expect(world.motion.hour).toBe(8)
+  expect(routes.filter((r) => studentPosition(world.motion, r.id, 2000)).length).toBeGreaterThan(before)
+})

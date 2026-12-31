@@ -4,9 +4,21 @@ const rampSeconds = 0.5
 const stopSeconds = (id) => (id % 4 === 1 ? 1.6 + 0.36 * (id % 5) : 0.12)
 const span = (person, length) => length - 2 + (rampSeconds + stopSeconds(person.id)) * person.speed
 
-// Fewer unscheduled pedestrians stay outside after 8 pm. Keep the Mall
-// crossing and every route assigned specifically to the housing shift.
-export const turnout = (id, period, moved) => period !== 3 || moved || id % 3 !== 1
+// The share of walkers outdoors at each hour, Pacific time: the whole crowd
+// through the working day, thinning through the evening to a few overnight.
+const crowd = [
+  0.14, 0.1, 0.08, 0.07, 0.07, 0.09, 0.18, 0.35, 0.65, 0.9, 1, 1,
+  1, 1, 1, 1, 1, 0.9, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2,
+]
+
+// Who is outdoors. Each walker has a fixed place in line (the golden ratio
+// spreads neighbouring ids apart), so a busier hour only ever adds people.
+// The Mall meeting stays, and those walking home are twice as likely to be out.
+export function turnout(id, period, moved, hour) {
+  // A room server that sends no hour still counts by the four daily periods.
+  if (hour === undefined) return period !== 3 || moved || id % 3 !== 1
+  return id === 0 || (id * 0.6180339887) % 1 < crowd[hour] * (moved ? 2 : 1)
+}
 
 export function paceRoute(person, step, length, out = {}) {
   const leg = span(person, length)
