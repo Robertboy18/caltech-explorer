@@ -19,6 +19,52 @@ function front(x,h) {
   return ray.intersectObject(mesh)[0]?.point.z
 }
 
+test('two metal lines replace the dark bays facing the Alumni Pool walk',()=>{
+  const seen=[[],[]]
+  const panes=[]
+  let returns=0
+  for (let i=0;i<b.count;i++) {
+    const x=b.p[i*3], y=b.p[i*3+1]-gym.base, z=b.p[i*3+2]
+    if(x< -113.82||x> -109.6||z>415.13||z<414.94||y<1.1||y>2.67)continue
+    if (b.panes[i]) panes.push(i)
+    if(i%3===0&&x< -110.4&&x> -113.44&&y>1.6&&y<2.24) {
+      const depth=[z,b.p[i*3+5],b.p[i*3+8]]
+      if (Math.min(...depth)<415.08&&Math.max(...depth)>415.1) returns++
+    }
+    if(z<415.08) {
+      if(y>1.91 && y<2.23) seen[0].push(x)
+      if(y>1.48 && y<1.87) seen[1].push(x)
+    }
+  }
+  expect(panes).toHaveLength(0)
+  expect(returns).toBeGreaterThan(160)
+  for (const row of seen) {
+    expect(row.length).toBeGreaterThan(95)
+    expect(Math.max(...row)-Math.min(...row)).toBeGreaterThan(1.81)
+  }
+  for(const x of [-111.58,-112.2,-111.31])
+    expect(front(x,1.24)).toBeCloseTo(415.1,1)
+})
+
+test('a red ribbed panel sits at the back of the last bay without covering its light',()=>{
+  const shutter=[]
+  for (let i=0;i<b.count;i++) {
+    const j=i*3
+    if (b.p[j]>-109.04&&b.p[j]<-107.12&&b.p[j+2]>416.12&&b.p[j+2]<416.26&&
+        b.p[j+1]<gym.base+1.601&&b.c[j]>2*b.c[j+1]) shutter.push(b.p[j+2])
+  }
+  expect(Math.max(...shutter)).toBeGreaterThan(416.24)
+  expect(Math.max(...shutter)).toBeLessThan(416.245)
+  for(const h of [.3,.91,1.41]){
+    const ray=new Raycaster(new Vector3(-108.11,gym.base+h,414),new Vector3(0,0,1))
+    const hit=ray.intersectObject(mesh)[0]
+    expect(hit.point.z).toBeGreaterThan(416.05)
+    const j=hit.face.a*3
+    expect(b.c[j]).toBeGreaterThan(2*b.c[j+1])
+  }
+  expect(front(-108.11,2.06)).toBeCloseTo(416.147,2)
+})
+
 test('the aggregate wall bends around the north corner above all three bike racks', () => {
   for (const x of [-76.54,-75.93,-75.17,-74.41,-73.25]) {
     for (const h of [.72,1.82,2.165,2.61])

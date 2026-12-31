@@ -42,6 +42,7 @@ import { onFieldStair } from './world/fieldStairPlan'
 import { plantCourtVerge, athleticsWalk, courtCanopy } from './world/athleticsWalk'
 import { trackBarn } from './world/trackBarn'
 import { brownBays } from './brownBays'
+import { alumniWall, orangePanel } from './world/alumniWall'
 import { brownName } from './world/brownName'
 import { powellTree, displacedTree } from './powellLawn'
 import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
@@ -534,6 +535,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '001') {
     brownBays(b,o,ground)
     brownName(b,o.base)
+    orangePanel(b,o.base)
   }
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
@@ -720,6 +722,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
       if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
+      if (o.code === '001' && ring === p && i === 9)
+        return alumniWall(b,len,plane,box,pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
