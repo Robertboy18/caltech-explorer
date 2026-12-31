@@ -101,6 +101,19 @@ test('flight, restored eyes and third-person cameras clear the monument', () => 
   }
 })
 
+test('a saved flight over the plinth recovers under the arch instead of on top of its roof', () => {
+  for (const [x,z] of [[center-.54,z0],[center+.54,z0],[center,54.51],[center,z0],[center,55.38]]) {
+    const alt = settledAltitude(empty,ground,{x,z,alt:1.77})
+    expect(alt).toBeGreaterThan(3.15)
+    expect(alt).toBeLessThan(3.5)
+    expect(flight(x,z,ground(x,z)+alt)).toBeFalsy()
+    expect(settledAltitude(empty,ground,{x,z,alt})).toBe(alt)
+  }
+  // A visitor who already cleared the monument stays exactly in place.
+  for (const alt of [3.3,3.48,3.7,8.1])
+    expect(settledAltitude(empty,ground,{x:center,z:z0,alt})).toBe(alt)
+})
+
 test('the shared flight survey exports the same ground-to-bronze envelope', () => {
   const buildings = structuredClone(data.buildings.filter(b => ['001','014','057'].includes(b.code)))
   for (const b of buildings) placeBuilding(b, grid.elevation)

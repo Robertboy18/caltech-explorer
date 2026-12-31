@@ -35,6 +35,15 @@ export function haleSolid(box) {
   const { x,z,width,depth,stone,bronze } = hale
   box(x,z,width,depth,0,level-.006,level+stone+bronze)
 }
+
+// Limit the reduced flight clearance to the fixtures beneath these arches.
+// A roof elsewhere at the same height still needs the usual full clearance.
+export function underGallery(x,z,top) {
+  if (top === level+hale.stone+hale.bronze) return Math.abs(z-hale.z)<=hale.depth/2+.22 &&
+    Math.abs(x-hale.x)<=hale.width/2+.22
+  return top === guard.top && Math.abs(z-guard.z)<=guard.depth/2+.22 &&
+    guardBays.some(u=>Math.abs(x-u)<=guard.span/2+.22)
+}
 // Heights are world Y. The top matches the level return of the stair rails.
 export const guard = Object.freeze({
   z: 53.98,
