@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest'
-import { Ray, Vector3 } from 'three'
+import { Ray, Raycaster, Vector3 } from 'three'
 import data from '../public/data/campus.json'
 import { avery, averyBarrier } from '../src/avery'
 import { Batch, structure } from '../src/build'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex, obscured } from '../src/geo'
 import { reflects } from '../src/glazing'
+import { lightMap } from '../src/lighting'
+import { lightTexel } from './lightTexel'
 import { passableStep, ride } from '../src/motion'
 import { obstruction } from '../src/navigation'
 import { stepIndex, walkingSurface } from '../src/stairs'
@@ -130,6 +132,73 @@ test('the two recessed leaves use covered glass without synthetic strips across 
   }
   structure(b,house,grid.elevation,new Batch())
   expect(seen).toEqual([17,17])
+})
+
+test('one light serves both leaves and both windows of the occupied library',()=>{
+  const b=new Batch()
+  structure(b,house,grid.elevation,new Batch())
+  const levels=[]
+  for(let i=0;i<b.count;i++) {
+    if((b.panes[i]&31)!==17) continue
+    const [x,y,z]=b.p.slice(i*3,i*3+3)
+    if(x<171.9 || x>172.14 || y>7 || Math.abs(z+289.46)>5) continue
+    levels.push(b.lamps.find(([start,n])=>i>=start && i<start+n)?.[2] ?? 0)
+  }
+  expect(levels).toHaveLength(24)
+  expect(new Set(levels).size).toBe(1)
+  expect(levels[0]).toBeGreaterThan(0)
+})
+
+test('the room projection covers exactly the four panes and costs no draw across campus',async()=>{
+  const { libraryGlass }=await import('../src/world/averyOptics')
+  const night={value:0}
+  const glass=libraryGlass(house,grid.elevation,night)
+  const vertices=glass.geometry.attributes.position
+  expect(vertices.count).toBe(24)
+  expect(glass.material.depthWrite).toBe(false)
+  expect(glass.material.uniforms.lamps).toBe(night)
+  expect(glass.material.uniforms.libraryScene.value).toBeNull()
+  const b=new Batch()
+  structure(b,house,grid.elevation,new Batch())
+  const panes=[]
+  for(let i=0;i<b.count;i++) if((b.panes[i]&31)===17)
+    panes.push(new Vector3().fromArray(b.p,3*i))
+  for(let i=0;i<vertices.count;i++){
+    const p=new Vector3().fromBufferAttribute(vertices,i)
+    expect(panes.some(q=>q.x>p.x && p.distanceTo(q)<.01)).toBe(true)
+  }
+  for(const z of [-293.01,-289.92,-289,-285.91]){
+    const ray=new Raycaster(new Vector3(170,5.54,z),new Vector3(1,0,0))
+    expect(ray.intersectObject(glass),String(z)).toHaveLength(1)
+  }
+  for(const [low,max] of [[false,false],[true,false],[false,true]]){
+    glass.userData.range(new Vector3(133,2,55),low,max)
+    expect(glass.visible).toBe(false)
+    glass.userData.range(new Vector3(167,5.4,-289),low,max)
+    expect(glass.visible).toBe(true)
+    glass.userData.range(new Vector3(134.8,5.4,-289),low,max)
+    expect(glass.visible).toBe(false)
+  }
+  glass.geometry.dispose()
+  glass.material.dispose()
+})
+
+test('the door throws a soft pool across the landing which ends before the stairs',()=>{
+  const fixtures=[]
+  courtCovers({fixtures,box(){},quad(){}},grid.elevation)
+  for(const compact of [false,true]) {
+    const map=lightMap(fixtures,grid.elevation,[],compact)
+    const n=map.userData.window.z
+    for(const z of [-293.01,-289.46,-285.91]){
+      const light=x=>lightTexel(map,Math.floor(n*(.5+x/2000)),Math.floor(n*(.5-z/2000)),0)
+      expect(light(171.4)).toBeGreaterThan(32)
+      expect(light(171.4)).toBeLessThan(116)
+      expect(light(169.56)).toBeLessThan(8)
+      expect(light(168.72)).toBe(0)
+      expect(light(174.1)).toBe(0)
+    }
+    map.dispose()
+  }
 })
 
 test('the step between survey patches has one continuous surface',()=>{

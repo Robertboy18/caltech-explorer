@@ -1,4 +1,4 @@
-import { libraryColumns, libraryPots } from './averyThreshold'
+import { libraryColumns, libraryPots, sideGlass } from './averyThreshold'
 
 // LA B23 elevations are relative to the campus datum. The low roofs
 // return around three sides of the terrace. Over the open gate, the
@@ -7,6 +7,12 @@ const clay='#974d39', lip='#723c31', plaster='#f4ede0'
 const head=6.925
 
 export function courtCovers(b,ground) {
+  // Spill on the upper deck, baked into the existing night light map.
+  // Keep the three throws below the soffit and clear of the open stairs.
+  if(b.fixtures) for(const side of [-1,0,1]){
+    const x=171.34, z=-289.46+side*sideGlass.offset
+    b.fixtures.push([x,ground(x,z)+1.74,z,1.86,side ? .19 : .28])
+  }
   const solids = b.steps?.solids
   // In local coordinates the low edge faces +z. Render each course once
   // but sample the sloping contact about every 40 cm across its depth.

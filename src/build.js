@@ -165,6 +165,7 @@ import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { averyTower } from './averyBay'
 import { averyWallEdge } from './avery'
+import { libraryGlass } from './world/averyOptics'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
@@ -656,7 +657,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
         ang = Math.atan2(-c, a)
       // Outer rings run clockwise in the projected x,z plane.
       const pos = (u, v, s) => [x + u * a - c * s, y + v, z + u * c + a * s]
-      function plane(u, v, w, H, s, color, m = 0.83) {
+      function plane(u, v, w, H, s, color, m = 0.83, room) {
         b.quad(
           pos(u, v, s),
           pos(u + w, v, s),
@@ -664,6 +665,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
           pos(u, v + H, s),
           color,
           m,
+          room,
         )
       }
       function box(u, v, w, H, s, D, color) {
@@ -1563,6 +1565,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
     const approaches = o.code === '043' || o.code === '032'
       ? (chunks[districtKey] ??= new Batch(steps, fixtures)) : undefined
     structure(b, o, ground, loungeGlass[o.code] ?? glass, scene, approaches)
+    if (o.averyWalls) scene.add(libraryGlass(o,ground,nightLight))
     roofDetails(b,o)
     if (o.code === '018') equipment(b, o)
   }

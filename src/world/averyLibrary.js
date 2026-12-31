@@ -1,7 +1,7 @@
 import { painted } from '../roomKit'
 import { stacks } from './bookcases'
 import { chairShell } from './stackingChair'
-import { libraryFrame, sideGlass } from './averyThreshold'
+import { library, libraryFrame, sideGlass } from './averyThreshold'
 import { courtGlass } from './courtGlass'
 
 // Caltech Dining gives about 900 sq ft and four tables for six. Model the
@@ -9,11 +9,11 @@ import { courtGlass } from './courtGlass'
 // The room proportions, joinery and spacing are estimates. See docs/avery-library.md.
 const sides = [-1, 1]
 const wood = '#96532d', oak = '#bc7642', dark = '#33241f', iron = '#27242a'
-const width = 5.66, depth = 3.7
+const { w:width, d:depth } = library
 
 function tables(k) {
   const shell = k.profile('Meeting chair','matte',chairShell())
-  for (const x of [-1.62,1.62]) for (const z of [-1.58,1.58]) {
+  for (const x of library.tables) for (const z of library.rows) {
     const { box, solid } = k.fixture(x,z,0)
     solid(0,0,2.28,1.03,true,.77)
     box(0,.729,0,2.28,.073,1.03,oak,'wood')
@@ -87,7 +87,7 @@ function cases(k) {
     for(let i=1;i<(heading?4:2);i++)
       box(span*(i/(heading?4:2)-.5),1.739,.163,.016,1.318,.016,'#967753','metal')
   }
-  for(const x of [-3.6,0,3.6]) display(x,-depth,0,3.08)
+  for(const x of library.cases) display(x,-depth,0,3.08)
   display(width,0,-Math.PI/2,5.944,'R. Stanton Avery')
 }
 
@@ -154,7 +154,7 @@ function lights(k) {
   const {h,box,drum,oval}=k
   for (let i=-4;i<=4;i+=2) for (const side of sides)
     drum(i,h-.025,side*2.9,.146,.061,.146,'#fff6da','light')
-  for (const x of [-3.37,0,3.37]) {
+  for (const x of library.bowls) {
     const y=h-.761
     drum(x,h-.054,0,.151,.103,.151,iron,'metal')
     for(const a of [0,2*Math.PI/3,4*Math.PI/3])
@@ -173,21 +173,28 @@ function daylight(k) {
     c.fillStyle=wash
     c.fillRect(0,0,W,H)
   })
-  for (const x of [-3.6,0,3.6]) {
+  for (const x of library.cases) {
     box(x,2.973,-d+.01,.34,.86,.047,dark)
     k.dayPanes.push(k.panel(x,2.973,-d+.036,.269,.782,bright))
   }
   const glass=courtGlass('avery',0,25.6)
   const west=k.fixture(0,d,Math.PI)
+  const court=[]
   libraryFrame((x,y,a,b,r,t,color)=>west.box(x,y,r,a,b,t,color,'metal'))
   for (const s of sides) {
-    k.dayPanes.push(glass(west,1.306,.86,2.21,{x:s*.46,inset:.068}))
+    court.push(glass(west,1.306,.86,2.21,{x:s*.46,inset:.068}))
     const x=s*sideGlass.offset
     west.box(x,1.673,.045,2.25,2.384,.121,dark)
     west.box(x,1.66,.081,.061,2.27,.108,wood)
     west.box(x,1.31,.081,2.14,.041,.108,wood)
-    k.dayPanes.push(glass(west,sideGlass.middle,sideGlass.width,sideGlass.height,{x,inset:.114}))
+    court.push(glass(west,sideGlass.middle,sideGlass.width,sideGlass.height,{x,inset:.114}))
     box(x,.494,d-.109,2.38,.075,.247,oak,'wood')
+  }
+  k.dayPanes.push(...court)
+  // The arcade sees the blue night sky. Leave the clerestories on the
+  // default warm setting and adjust just the four court panes.
+  return day => {
+    for(const p of court) p.material.color.setRGB(.033+.967*day,.05+.95*day,.098+.902*day)
   }
 }
 
@@ -213,8 +220,8 @@ function study(k) {
   ends(k)
   cases(k)
   lights(k)
-  daylight(k)
-  return {customDoor:true,carpet:true,paint:carpet,spawn:{x:0,z:2.79,pitch:-.069}}
+  const light=daylight(k)
+  return {customDoor:true,carpet:true,paint:carpet,light,spawn:{x:0,z:2.79,pitch:-.069}}
 }
 
-export const averySpaces=[null,['Avery House Library',width,depth,3.63,study,'#938877']]
+export const averySpaces=[null,['Avery House Library',width,depth,library.h,study,'#938877']]

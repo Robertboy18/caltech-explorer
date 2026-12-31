@@ -1,6 +1,7 @@
 import { RepeatWrapping } from 'three'
 import { painted } from '../roomKit'
 import { paintGallery } from './averyView'
+import { libraryAtlas, libraryShader } from './averyOptics'
 
 // House photos show light stucco, shaded paving, red casements at Fleming
 // and tubular racks on the Lloyd terrace. Distances, trees and repetition
@@ -74,7 +75,11 @@ function court(kind) {
         for (const y of [top + 1, 8.1]) {
           const x = 1.28 + 4 * i
           slab(x - 0.07, y - 0.07, 1.54, 1.95, avery ? '#37453d' : terrace ? '#908274' : '#a76355')
-          slab(x, y, 1.4, 1.81, '#66777d')
+          // In the Avery far layer, alpha marks scattered lit rooms.
+          // Painting the mullions and foliage on top masks the glow, too.
+          const lit=avery && (i*5+(y>6?2:0))%7 < 3
+          if(lit) c.clearRect(x,y,1.4,1.81)
+          slab(x, y, 1.4, 1.81, lit ? '#66777d45' : '#66777d')
           slab(x, y, 1.4, 0.3, '#505559')
           slab(x + 0.665, y, 0.07, 1.8, '#c5b0a1')
           slab(x - 0.21, y + 1.8, 1.82, 0.13, '#faf0e0')
@@ -185,7 +190,7 @@ function court(kind) {
 // Keep consecutive bays in the same coordinate system. Project the two
 // sight lines at the vertices. At each pixel take the nearer of the walk
 // and the opposite wall, including when drawn in a floor reflection.
-function project(shader, rise, depth) {
+function project(shader, rise, depth, avery) {
   const declaration = 'varying vec4 vCourt;\n'
   shader.uniforms.courtRise = { value: rise }
   shader.uniforms.courtDepth = { value: depth }
@@ -198,20 +203,34 @@ function project(shader, rise, depth) {
     vCourt = vec4(dot(pane, modelMatrix[0].xyz), pane.y + courtRise,
                   dot(farSide, modelMatrix[0].xyz), farSide.y + courtRise);
   `)
-  shader.fragmentShader = 'uniform float courtDepth;\n' + declaration + shader.fragmentShader.replace('#include <map_fragment>', `
+  if(avery) shader.uniforms.libraryScene = {value:libraryAtlas()}
+  shader.fragmentShader = 'uniform float courtDepth;\n' + declaration +
+    (avery ? libraryShader : '') + shader.fragmentShader.replace('#include <map_fragment>', `
     float depthToWalk = vCourt.w < 0. ? vCourt.y / max(.001, vCourt.y - vCourt.w) : 1.;
     float xCourt = mix(vCourt.x, vCourt.z, depthToWalk);
     float yCourt = depthToWalk * 5. + clamp(vCourt.w, 0., 10.97);
     float sheen = smoothstep(3., 18., abs(vCourt.z - vCourt.x));
     #ifdef AVERY_COURT
-      vec3 view = texture2D(map, vec2(.5 + xCourt / 48., (yCourt + 8.) / 24.)).rgb;
+      vec4 farWall = texture2D(map, vec2(.5 + xCourt / 48., (max(.06,yCourt) + 8.) / 24.));
+      vec3 view = farWall.rgb;
       vec2 tablePoint = mix(vCourt.xy, vCourt.zw, 7.1 / courtDepth);
       vec4 terrace = texture2D(map, vec2(.5 + tablePoint.x / 48., clamp(tablePoint.y + 4.69, 4.06, 7.94) / 24.));
-      view = mix(view, terrace.rgb, terrace.a * step(-.53, tablePoint.y));
+      float cover=terrace.a * step(-.53, tablePoint.y);
+      view = mix(view, terrace.rgb, cover);
       vec2 column = mix(vCourt.xy, vCourt.zw, 2.85 / courtDepth);
       vec4 portico = texture2D(map, vec2(.5 + column.x / 48., clamp(column.y + .55, .06, 3.86) / 24.));
       view = mix(view, portico.rgb, portico.a);
-      diffuseColor.rgb *= mix(view, vec3(.76,.84,.91), .068 + .16 * sheen);
+      // The observer looks west, so the north shelves in the reflected
+      // room belong on the right. Use the same projection as the exterior.
+      vec2 turn=vec2(-1.,1.);
+      vec3 reflection=libraryView(vCourt.xy*turn,(vCourt.zw-vCourt.xy)*turn/courtDepth,1.46);
+      float night=1.-smoothstep(.033,.70,diffuseColor.r);
+      diffuseColor.rgb *= mix(view,vec3(.76,.84,.91),.033+.105*sheen);
+      // At the sill, filtered taps may reach the transparent strip
+      // below the paving. Only the far wall can emit light.
+      float windows=step(5.,yCourt)*(1.-farWall.a)*(1.-cover)*(1.-portico.a);
+      diffuseColor.rgb += night*windows*vec3(.54,.23,.062);
+      diffuseColor.rgb += reflection*vec3(1.,.9,.78)*(.036+.054*night+.049*sheen);
     #else
       vec3 view = texture2D(map, vec2(.5 + xCourt / 48., yCourt / 16.)).rgb;
       diffuseColor.rgb *= mix(view, vec3(.82, .92, 1.), .12 + .53 * sheen);
@@ -227,7 +246,7 @@ export function courtGlass(kind, rise = 0, depth = 9) {
     map ??= court(kind)
     const pane = frame.panel(x, y, inset, width, h, map)
     if(kind==='avery') pane.material.defines={ ...pane.material.defines, AVERY_COURT:1 }
-    pane.material.onBeforeCompile = shader => project(shader, rise, depth)
+    pane.material.onBeforeCompile = shader => project(shader, rise, depth, kind==='avery')
     return pane
   }
 }
