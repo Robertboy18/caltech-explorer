@@ -4,6 +4,23 @@ import { decodeCover, valleyTexture } from '../src/valley'
 import { fringe } from '../src/valleyEdge'
 import survey from '../public/data/terrain.json'
 
+test('the river plain southeast of campus has no artificial summits or pits', () => {
+  const { n, h, step } = survey.far
+  const at = (x, z) => h[(n+z/step)*(2*n+1) + n+x/step]
+  // USGS Elevation Point Query, one-metre DEM acquired June 2024.
+  // The grid uses a local median, so sub-metre deviations are expected.
+  expect(Math.abs(at(2800,15400)-48.426)).toBeLessThan(.5)
+  expect(Math.abs(at(2600,16200)-51.964)).toBeLessThan(.5)
+  for (let z=14800; z<=16600; z+=step)
+    for (let x=2000; x<=3800; x+=step) {
+      const y = at(x,z)
+      expect(y).toBeGreaterThan(44)
+      expect(y).toBeLessThan(68)
+      for (const [a,b] of [[200,0],[0,200],[-200,0],[0,-200]])
+        expect(Math.abs(y-at(x+a,z+b))).toBeLessThan(20)
+    }
+})
+
 test('the regional surface keeps pairs in west-to-east order with north in the first row', () => {
   const raw = readFileSync(new URL('../src/valley.bin', import.meta.url))
   const field = decodeCover(raw)
