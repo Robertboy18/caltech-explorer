@@ -30,20 +30,20 @@ export function civicHall(ground) {
 
   // Cut the arch into the wall plane. Decals at this range would share
   // depth values with the plaster and flicker on small camera movements.
-  function arch(a,b,c,d,broad) {
+  function arch(a,b,c,d,broad,frame) {
     const mix = (u,v) => a.map((x,i)=>x+(b[i]-x)*u+(d[i]-x)*v)
     const width = broad ? .286 : .193
     const l = .5-width, r = .5+width
-    face(lime,a,mix(l,0),mix(l,1),d)
-    face(lime,mix(r,0),b,c,mix(r,1))
-    face(stone,mix(l,0),mix(r,0),mix(r,.12),mix(l,.12))
+    face(frame,a,mix(l,0),mix(l,1),d)
+    face(frame,mix(r,0),b,c,mix(r,1))
+    face(frame === copper ? copper : stone,mix(l,0),mix(r,0),mix(r,.12),mix(l,.12))
     const crown = .25
     for (let j=0;j<4;j++) {
       const p = l+j*width/2, q = p+width/2
       const top = t => .61+crown*Math.sqrt(Math.max(0,1-((t-.5)/width)**2))
       const e = mix(p,top(p)), f = mix(q,top(q))
       face(shadow,mix(p,.12),mix(q,.12),f,e)
-      face(lime,e,f,mix(q,1),mix(p,1))
+      face(frame,e,f,mix(q,1),mix(p,1))
     }
   }
 
@@ -51,7 +51,7 @@ export function civicHall(ground) {
     for (let i=0;i<bottom.length;i++) {
       const j = (i+1)%bottom.length
       const a=bottom[i], b=bottom[j], c=top[j], d=top[i]
-      if (arches) arch(a,b,c,d,i%2===0)
+      if (arches) arch(a,b,c,d,i%2===0,tint)
       else face(tint,a,b,c,d,levels ? Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[2]-b[2])/4)) : 0,levels)
     }
   }

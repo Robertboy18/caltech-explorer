@@ -184,3 +184,15 @@ test('night uplighting falls off up the drum, without tinting ordinary blocks or
   mesh.geometry.dispose()
   mesh.material.dispose()
 })
+
+test('the lantern light sits inside the cupola, between dark metal uprights', async () => {
+  const { civicHall } = await import('../src/world/civicHall')
+  const uppers = civicHall(()=>0).filter(({points})=>points.every(([,y])=>y>51 && y<=55.55))
+  const uprights = uppers.filter(({points})=>points[3][1]-points[0][1]>4)
+  expect(uprights).toHaveLength(16)
+  for (const part of uprights) {
+    expect(part.tint.g).toBeGreaterThan(part.tint.r)
+    expect(part.wash || 0).toBe(0)
+  }
+  expect(uppers.some(face=>face.wash>.3)).toBe(true)
+})
