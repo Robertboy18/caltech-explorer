@@ -286,16 +286,25 @@ export function pageHall(k) {
   })
   k.panel(0, h - 0.24, d - 0.17, 1.5, 0.28, sign('PORCH'), pi)
   k.panel(0, h - 0.24, -d + 0.17, 1.5, 0.28, sign('COURTYARD'), 0)
+  const doors = [-2.6, 2.3], jamb = 0.56, trim = 0.1
   for (const s of sides) {
-    box(s * (w - 0.05), 0.55, 0, 0.07, 1.1, 2 * d - 0.3, walnut, 'wood')
-    box(s * (w - 0.09), 1.13, 0, 0.09, 0.07, 2 * d - 0.3, cream)
-    // Closed room doors along both sides.
-    for (const z of [-2.6, 2.3]) {
+    // Return the rail and panelling to the outside of each casing.
+    function wall(from, to) {
+      const z = (from + to) / 2
+      box(s * (w - 0.05), 0.55, z, 0.07, 1.1, to - from, walnut, 'wood')
+      box(s * (w - 0.09), 1.13, z, 0.09, 0.07, to - from, cream)
+    }
+    let start = -d + 0.15
+    for (const z of doors) {
+      wall(start, z - jamb - trim / 2)
+      start = z + jamb + trim / 2
+      box(s * (w - 0.075), 1.12, z, 0.02, 2.24, 1.04, '#39281f')
       box(s * (w - 0.1), 1.08, z, 0.05, 2.16, 0.98, '#6d4a33', 'wood')
       box(s * (w - 0.14), 1.05, z + 0.34, 0.05, 0.05, 0.09, bronze, 'metal')
-      for (const u of [-0.56, 0.56]) box(s * (w - 0.11), 1.12, z + u, 0.09, 2.3, 0.1, cream)
+      for (const u of [-jamb, jamb]) box(s * (w - 0.11), 1.12, z + u, 0.09, 2.3, trim, cream)
       box(s * (w - 0.11), 2.28, z, 0.09, 0.1, 1.22, cream)
     }
+    wall(start, d - 0.15)
   }
   // A noticeboard of blank flyers and a bench under it.
   k.panel(-w + 0.12, 1.75, -0.15, 1.7, 0.9, painted(384, 208, (c, W, H) => {
