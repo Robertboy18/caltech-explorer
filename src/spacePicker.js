@@ -1,11 +1,7 @@
 import { buildingSpaces } from './buildingSpaces'
 import { $, dialog, modal } from './ui'
 
-export function spacePicker(code, active, label, travel) {
-  const building = {
-    '014': 'Bechtel Residence', '032': 'Caltech Hall', '040': 'Dabney Hall',
-    '051': 'Hameetman Center', '099': 'Avery House',
-  }[code]
+export function spacePicker(code, building, active, label, travel) {
   const button = document.createElement('button')
   button.id = 'spacePicker'
   button.type = 'button'
@@ -13,7 +9,8 @@ export function spacePicker(code, active, label, travel) {
   button.setAttribute('aria-haspopup', 'dialog')
   button.title = 'Explore rooms in ' + building
   button.onclick = () => {
-    modal(building, '<div id="spaceList"></div>')
+    modal('', '<div id="spaceList"></div>')
+    dialog.querySelector('h2').textContent = building
     const list = $('#spaceList')
     buildingSpaces[code].forEach((title, index) => {
       const option = document.createElement('button')

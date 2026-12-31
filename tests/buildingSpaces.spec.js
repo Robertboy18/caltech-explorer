@@ -7,13 +7,18 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
   await page.goto('/#inside-014')
   await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
   const button = page.locator('#spacePicker')
-  for (const [code,count,title] of [['014',9,'Bechtel'],['032',2,'9th floor'],['040',3,'Dabney Hall'],['046',2,'lecture hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
+  for (const [code,count,title] of [['014',9,'Bechtel'],['032',2,'9th floor'],['040',3,'Dabney Hall'],['046',2,'lecture hall'],['051',10,'Red Door'],['054',2,'billiards'],['099',2,'Avery dining room']]) {
     if (code !== '014') await page.evaluate(code => location.hash = 'inside-'+code,code)
     await expect(button).toContainText(title)
+    const name=(await page.locator('.exitName').textContent()).replace(/^\s*·\s*/, '')
+    expect(name).toMatch(/\p{L}/u)
+    expect(name).not.toContain('undefined')
+    await expect(button).toHaveAttribute('title','Explore rooms in '+name)
     for (let i=1;i<=count;i++) {
       if (i === 1) await button.focus()
       else await expect(button).toBeFocused()
       await page.keyboard.press('Enter')
+      await expect(page.locator('dialog h2')).toHaveText(name)
       const items = page.locator('#spaceList button')
       await expect(items).toHaveCount(count)
       await expect(items.nth(i-1)).toBeDisabled()
@@ -34,7 +39,9 @@ test('the CAST exhibit is a separate visit with usable stools and a return by th
   await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
   const picker=page.locator('#spacePicker'), act=page.locator('#interact')
   await expect(picker).toContainText('lecture hall')
+  await expect(picker).toHaveAttribute('title', /K[aá]rm[aá]n Laboratory/)
   await picker.click()
+  await expect(page.locator('dialog h2')).toHaveText(/K[aá]rm[aá]n Laboratory/)
   await page.locator('#spaceList button').filter({hasText:'Aerodrome'}).click()
   await expect(picker).toContainText('Aerodrome')
   await page.evaluate(()=>location.hash='room=046-1,main,3.35,1.64,0,0')
@@ -48,6 +55,28 @@ test('the CAST exhibit is a separate visit with usable stools and a return by th
   await page.keyboard.down('w')
   try { await expect(picker).toHaveCount(0) }
   finally { await page.keyboard.up('w') }
+  expect(errors).toEqual([])
+})
+
+test('dinner at Lloyd opens from the billiards picker and keeps the table aisle clear',async ({page})=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('/#inside-054')
+  await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
+  const picker=page.locator('#spacePicker'),act=page.locator('#interact')
+  await expect(picker).toContainText('billiards')
+  await picker.click()
+  await page.locator('#spaceList button').filter({hasText:'Lloyd dining hall'}).click()
+  await expect(picker).toHaveText('Lloyd dining hall')
+  await page.evaluate(()=>location.hash='room=054-1,main,1.48,1.67,-1.57,0')
+  await expect(act).toHaveText('Sit down')
+  await act.click()
+  await expect(act).toHaveText('Stand up')
+  await act.click()
+  await expect(act).toHaveText('Sit down')
+  await picker.click()
+  await page.locator('#spaceList button').filter({hasText:'billiards'}).click()
+  await expect(picker).toContainText('billiards')
   expect(errors).toEqual([])
 })
 

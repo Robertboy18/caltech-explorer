@@ -12,6 +12,7 @@ import { hallWidth, hallDepth } from './world/flemingPlan'
 import { dabneySpaces } from './world/dabneyLibrary'
 import { averySpaces } from './world/averyLibrary'
 import { techSpaces } from './world/techHub'
+import { lloydSpaces } from './world/lloydDining'
 import { castSpaces } from './world/castLobby'
 import { libraryScreens } from './windowScreens'
 import { libraryFinishes } from './world/dabneyFittings'
@@ -102,7 +103,7 @@ function threshold({ box, panel, d }, base) {
 
 const extraRooms = {
   '014': bechtelSpaces, '032': techSpaces, '040': dabneySpaces, '046': castSpaces,
-  '051': hameetmanSpaces, '099': averySpaces,
+  '051': hameetmanSpaces, '054': lloydSpaces, '099': averySpaces,
 }
 
 export function campusRoom(code,level,staged,footprints) {
@@ -150,12 +151,11 @@ export function campusRoom(code,level,staged,footprints) {
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
   const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) ||
-    (code === '046' && !cast) || [
+    (code === '046' && !cast) || (code === '054' && !detail) || [
     'einstein',
     '009',
     '016',
     '021',
-    '054',
     '055',
     '060',
     '061',

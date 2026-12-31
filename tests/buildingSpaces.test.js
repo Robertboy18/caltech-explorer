@@ -7,7 +7,7 @@ import { roomPath } from '../src/wayfinding/indoors'
 test('published building and space keys survive pose sharing, including the patio', () => {
   const keys = new Set()
   for (const [code, spaces] of Object.entries(buildingSpaces)) {
-    expect(spaces).toHaveLength({ '014':9, '032':2, '040':3, '046':2, '051':10, '099':2 }[code])
+    expect(spaces).toHaveLength({ '014':9, '032':2, '040':3, '046':2, '051':10, '054':2, '099':2 }[code])
     expect(spaceKey(code, 0)).toBe(code)
     for (const [index, title] of spaces.entries()) {
       const key = spaceKey(code, index)
@@ -28,6 +28,9 @@ test('published building and space keys survive pose sharing, including the pati
   expect(spaceAt('046')).toMatchObject({index:0,title:'Von Kármán lecture hall'})
   expect(spaceAt('046-1')).toMatchObject({index:1,title:'CAST · Aerodrome lobby'})
   expect(spaceAt('046-2')).toBeUndefined()
+  expect(spaceAt('054')).toMatchObject({index:0,title:'Lloyd billiards room'})
+  expect(spaceAt('054-1')).toMatchObject({index:1,title:'Lloyd dining hall'})
+  expect(spaceAt('054-2')).toBeUndefined()
   expect(spaceAt('099')).toMatchObject({index:0,title:'Avery dining room'})
   expect(spaceAt('099-1')).toMatchObject({index:1,title:'Avery House Library'})
   expect(spaceAt('099-2')).toBeUndefined()

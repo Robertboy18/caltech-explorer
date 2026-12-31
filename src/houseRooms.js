@@ -2,6 +2,7 @@ import { chairRail, flemingDoors } from './world/flemingDoors'
 import { courtGlass } from './world/courtGlass'
 import { endWall, flemingDining, flemingLights } from './flemingDining'
 import { lloydCabinet, lloydLounge } from './lloydCabinet'
+import { cueRack, railCorners } from './world/lloydBilliards'
 import { table, chair, foosball, poolTable } from './roomFurniture'
 import { painted } from './roomKit'
 import { pageLandings } from './northPorch'
@@ -31,12 +32,20 @@ export function lloyd(k) {
   const { box, w, d, h } = k
   pingPong(k, -1.85, 1.87)
   foosball(k, 2.66, -3.79)
-  // Two breaks in the back curtains: a closed glazed door on the left and
-  // tall two-lite glazing behind the foosball table.
+  // The double doors share an unbroken view with the transom.
   const terrace = courtGlass('terrace')
-  gardenWindow(k, -2, -d + 0.073, 0, 1.14, 0.06, 2.2, 1, steel, 1, terrace)
+  const door=-2.13, face=-d+.073
+  gardenWindow(k, door, face, 0, 1.76, 0.06, h-.12, 1, steel, 1, terrace)
+  box(door,2.245,face+.077,1.81,.097,.122,steel,'metal')
+  box(door,1.121,face+.074,.057,2.204,.118,steel,'metal')
+  for(const s of sides) {
+    box(door+s*.44,1.014,face+.174,.748,.038,.044,steel,'metal')
+    for(const u of [.109,.752])
+      box(door+s*u,1.014,face+.079,.033,.034,.169,steel,'metal')
+  }
   gardenWindow(k, 2.75, -d + 0.073, 0, 1.85, 0.08, h - 0.12, 2, steel, 1, terrace)
-  k.panel(-2, 2.36, -d + 0.13, 0.42, 0.18, painted(224, 96, (c, W, H) => {
+  box(door,h-.195,face+.14,.456,.222,.128,'#334538')
+  k.panel(door, h-.195, face+.207, 0.42, 0.18, painted(224, 96, (c, W, H) => {
     c.fillStyle = '#146b3a'
     c.fillRect(0, 0, W, H)
     c.fillStyle = '#d9ffe4'
@@ -47,17 +56,17 @@ export function lloyd(k) {
   for (let j = -32; j <= 32; j++) {
     const x = 0.147 * j
     if (Math.abs(x - 2.75) < 1.06) continue
-    // Pleats over the door stop above its EXIT sign.
-    const foot = Math.abs(x + 2) < 0.73 ? 2.52 : 0
-    k.drum(x, (h + foot) / 2, -d + 0.24, 0.21, h - foot, 0.24, j % 2 ? '#36393b' : '#515455')
+    if (Math.abs(x-door)<.98) continue
+    k.drum(x,h/2,-d+.24,.21,h,.24,j%2?'#404346':'#595c5b')
   }
   // Only the three stretches of floor-length fabric stop the visitor.
-  for (const [l, r] of [[-32,-19],[-8,11],[26,32]])
+  for (const [l, r] of [[-32,-22],[-7,11],[26,32]])
     k.solid(.147 * (l+r) / 2, -d + .24, .147 * (r-l) + .21, .24, false)
   k.solid(-4.58, -5.4 + .147 * 9.5, .2, .147 * 19 + .21, false)
   // The drapes turn the corner behind the piano and stop short of the window.
   for (let j = 0; j < 20; j++)
-    k.drum(-4.58, h / 2, -5.4 + 0.147 * j, 0.2, h, 0.21, j % 2 ? '#36393b' : '#515455')
+    k.drum(-4.58, h / 2, -5.4 + 0.147 * j, 0.2, h, 0.21, j % 2 ? '#404346' : '#595c5b')
+  cueRack(k)
   for (const s of sides) {
     box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
     for (const z of [-2.81, 0.76, 3.52])
@@ -73,6 +82,7 @@ export function lloyd(k) {
   // The Lloyd lamp photo shows a honey-colored piano beside the drapes.
   const piano = k.fixture(-3.01, -4.11, 0.45)
   piano.solid(0, 0, 1.58, 1.84, true, 1.25)
+  piano.solid(0,.91,1.366,.254,false,.83)
   // A saved link must not land in the wedge against the curtains.
   k.solid(-3.82, -5, .45, .10, false, 0, 1.25)
   piano.rounded(0, 0.851, 0, 1.58, 0.23, 1.74, '#ad6529', 'wood')
@@ -85,9 +95,10 @@ export function lloyd(k) {
     if (![1, 4].includes(j % 7)) piano.box(u, 0.811, 0.871, 0.014, 0.036, 0.15, '#1d1916')
   }
   for (const u of [-0.684, 0.684]) piano.box(u, 0.364, 0.756, 0.083, 0.725, 0.084, walnut, 'wood')
-  piano.box(0.32, 0.364, -0.644, 0.09, 0.725, 0.09, walnut, 'wood')
+  piano.box(0.32, 0.371, -0.644, 0.09, 0.742, 0.09, walnut, 'wood')
   // A narrow bright edge separates the dark cloth and black cabinet.
-  poolTable(k, 0, -2.93, '#473b39')
+  poolTable(k, 0, -2.93, '#38343b')
+  railCorners(k, -2.93)
   box(0, 2.37, -2.72, 2.32, 0.51, 0.589, '#31271e')
   box(0, 2.096, -2.72, 2.23, 0.05, 0.55, '#fff2b9', 'light')
   k.panel(
@@ -152,6 +163,15 @@ export function lloyd(k) {
   function paint(c) {
     c.fillStyle = '#857e7545'
     c.fillRect(-w, -d, 2 * w, 2 * d)
+    // Broken runs of pale and dark yarn in the house gallery.
+    for(let i=0;i<14;i++) {
+      const z=-d+.89*i
+      for(let j=0;j<94;j++) {
+        c.fillStyle=(i+j)%5 ? '#ece5d027' : '#29282d66'
+        c.fillRect(-w+2*w*((j*.618+i*.27)%1),z+.108*Math.sin(j*.43+i),
+          .03+((i*.061+j*.066)%1)*.37,.024+(j%8)*.023)
+      }
+    }
     for (let i = 0; i < 1350; i++) {
       const x = w * (2 * k.random() - 1), z = d * (2 * k.random() - 1)
       c.fillStyle = i % 3 ? '#dbd4c822' : '#24242929'

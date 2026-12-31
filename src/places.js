@@ -211,15 +211,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     document.body.classList.add('indoors', 'room-view')
     const shortName = entryVisit(data.visits,item)?.indexName
+    const building = item.name.length > 45 && shortName ? shortName : item.name
     const name=document.createElement('span')
     name.className='exitName'
-    name.textContent = ' · ' + (item.name.length > 45 && shortName ? shortName : item.name)
+    name.textContent = ' · ' + building
     exitLabel.replaceChildren('Exit', name)
     exit.setAttribute('aria-label', exitLabel.textContent)
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
     if (spaces) {
-      picker = spacePicker(item.code, level, $('#roomType').textContent, index => {
+      picker = spacePicker(item.code, building, level, $('#roomType').textContent, index => {
         open(item, entry, index)
         picker?.focus({ preventScroll: true })
       })

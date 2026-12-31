@@ -28,6 +28,7 @@ const sources = {
   '051-7': [club],
   '051-8': [photos, 'music room R206'],
   '051-9': [photos],
+  '054-1': ['House gallery and video · dimensions estimated', 'Lloyd House gong dragon mural dinner'],
   '099-1': ['Photograph and dining description · dimensions estimated', 'Avery Library class tables'],
 }
 
