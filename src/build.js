@@ -9,6 +9,7 @@ import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
 import { parkGrove, parkSoil, tournamentGate } from './world/tournament'
 import { diamondSeats } from './world/diamondSeats'
+import { fieldPorch } from './world/fieldPorch'
 import { diamondGarden, plantDiamond, diamondWalk } from './world/diamondGarden'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
@@ -1693,6 +1694,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   tournamentGate(decor, ground)
   diamondSeats(decor,ground)
   diamondGarden(decor,ground)
+  fieldPorch(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

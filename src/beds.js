@@ -26,6 +26,7 @@ import { powellBank } from './powellLawn'
 import { pavilionPlants, fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
 import { diamondHerbs, diamondAgaves } from './world/diamondGarden'
+import { porchHerbs } from './world/fieldPorch'
 import { plantLook, plantMarket } from './marketGarden'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
@@ -399,6 +400,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   studySoil(ctx)
   studyGroundCover(planted,ground)
   diamondHerbs(planted,ground)
+  porchHerbs(planted,ground)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []
