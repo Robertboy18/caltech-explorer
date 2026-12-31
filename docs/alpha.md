@@ -481,6 +481,7 @@ The Worker advertises its available spaces when you join. A v2 server with `buil
 | `techHub` | Caltech Hall first floor |
 | `castGallery` | CAST Aerodrome lobby |
 | `lloydDining` | Lloyd dining hall |
+| `eastBridge` | Feynman Lecture Hall, East Bridge 201. On older hosts, the portal stays exterior-only. |
 | `extendedVisits` | Fleming beyond the dining arches, using the existing room key |
 
 The client includes mutually supported flags when asking to catch up to another player. The server refuses an unsupported Catch up request. Keep the capability list in `src/together/protocol.js` aligned with the baked arrivals and check `tests/visitSurvey.test.js`, `tests/teleport.test.js` and `rooms/teleport.spec.js`. The current Worker has 72 indoor keys, counting the [69 indexed visits](campus-coverage.md) and three additional Fairchild levels.

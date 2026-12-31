@@ -66,6 +66,7 @@ const surveys = Object.entries({
   techHub: ['032-1'],
   castGallery: ['046-1'],
   lloydDining: ['054-1'],
+  eastBridge: ['033E'],
 })
 const flags = new Map(surveys.flatMap(([flag,keys])=>keys.map(key=>[key,flag])))
 export const visitFlags = [...surveys.map(([flag])=>flag), 'extendedVisits']
@@ -75,8 +76,8 @@ export function bakedVisits(known) {
   return Object.fromEntries(surveys.map(([flag,keys])=>[flag,keys.every(key=>known(key))]))
 }
 
-// Each affected building has a single survey for its secondary rooms.
-// The base visit and the original Bechtel and Hameetman pickers still work.
+// One survey per building. For East Bridge the main visit is new, too.
+// Earlier base visits and the original Bechtel and Hameetman pickers still work.
 // Fleming shares one key for both sides of the arches.
 export function surveyAccess(features) {
   const access = {}

@@ -6,6 +6,7 @@ import { entryVisit } from '../src/interiors'
 import { approaches } from '../src/wayfinding/approaches'
 import { keepPlace, keptPlace } from '../src/resume'
 import { viewLink } from '../src/viewPose'
+import { dialog } from '../src/ui'
 
 // The bronze Guggenheim pair, reached on foot.
 const door = { x: 69.5, z: 107.25, yaw: 3.141592, pitch: 0 }
@@ -36,6 +37,64 @@ function walkIn(pose) {
   expect(visitor.rooms.inside).toBe(true)
   return visitor
 }
+
+test('an older Worker returns an East Bridge visitor to the portal and keeps all ways in closed', () => {
+  const door={x:-43.75,z:146,yaw:-1.57,pitch:0}
+  const {rooms,p}=walkIn(door)
+  const view=rooms.reportPose()
+  const place=visits.find(v=>v.code==='033E')
+  expect(view.room).toBe('033E')
+  const saved=rooms.forPlace(place)
+  expect(saved).toBeTypeOf('function')
+  rooms.setSpaceAccess(true,surveyAccess({librarySpaces:true,extendedVisits:true}))
+  expect(rooms.inside).toBe(false)
+  expect(p).toMatchObject(door)
+  expect(rooms.forPlace(place)).toBeUndefined()
+  saved()
+  rooms.landmark('033E')
+  rooms.restorePose(view)
+  expect(rooms.inside).toBe(false)
+  expect(p).toMatchObject(door)
+  rooms.update({running:false},0,false)
+  expect(ui.$('#interact').textContent).not.toContain('Enter')
+  rooms.setSpaceAccess(true,surveyAccess({eastBridge:true}))
+  rooms.restorePose(view)
+  expect(rooms.reportPose().room).toBe('033E')
+  rooms.setSpaceAccess(false)
+  expect(rooms.inside).toBe(false)
+  rooms.setSpaceAccess(true)
+  rooms.restorePose(view)
+  expect(rooms.reportPose().room).toBe('033E')
+})
+
+test('a pending East Bridge search result cannot relocate the player after a survey change', () => {
+  const start=entrance('045')
+  const {rooms,p,spot}=campus(start)
+  const changes=[]
+  Object.assign(ui.$('#roomResults'),{
+    replaceChildren(){changes.length=0},
+    append(node){changes.push(node)},
+    get childElementCount(){return changes.length},
+  })
+  const query=Object.assign(ui.$('#roomSearch'),{value:'033E',focus(){}})
+  ui.$('#withPhotos').checked=true
+  dialog.open=true
+  try {
+    rooms.browse()
+    expect(changes).toHaveLength(1)
+    const stale=changes[0]
+    rooms.setSpaceAccess(true,surveyAccess({librarySpaces:true}))
+    expect.soft(changes).toHaveLength(0)
+    expect(query.value).toBe('033E')
+    stale.onclick()
+    expect(spot).toEqual({})
+    expect(p).toEqual(start)
+    expect(rooms.inside).toBe(false)
+    rooms.setSpaceAccess(true)
+    expect(changes).toHaveLength(1)
+    expect(changes[0]).not.toBe(stale)
+  } finally {dialog.open=false}
+})
 
 test('an older Worker still offers billiards when the dining room is unavailable',()=>{
   const {rooms}=campus(entrance('054'))

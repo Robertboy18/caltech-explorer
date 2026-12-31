@@ -10,11 +10,13 @@ const tiers = (d, front, count, pitch, step, curve = 0) => ({
   curve,
 })
 
-// One bay at the upper exit spans a whole doorway. Use the same adjusted
-// edges to lay out chairs, build the treads and resolve visitors' heights.
+// Give the cross-aisle two complete quarter-metre arrival cells after
+// chair clearance by taking 1 cm off each lower tread. One bay at the
+// upper exit spans a whole doorway. Use the same adjusted edges for
+// the chairs, treads and visitors' heights.
 const bridge = { ...tiers(6.9, 3.3, 13, .75, .284), landing: 6 }
 bridge.edges = Array.from({length: bridge.count + 2}, (_, i) => {
-  const offset = i === 11 ? -.182 : i === 12 ? .182 : 0
+  const offset = i <= bridge.landing ? -.01 * i : i === 11 ? -.182 : i === 12 ? .182 : 0
   return bridge.first + i * bridge.pitch + offset
 })
 

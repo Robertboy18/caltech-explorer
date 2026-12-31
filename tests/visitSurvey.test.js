@@ -15,7 +15,7 @@ describe('shared room capability lists',()=>{
       .filter(([code])=>!['014','051'].includes(code))
       .flatMap(([code,list])=>list.slice(1).map((_,i)=>code+'-'+(i+1)))
     expect(all.sort()).toEqual(Object.values(optional).flat().sort())
-    expect(visitFlags.slice().sort()).toEqual([...Object.keys(optional),'extendedVisits'].sort())
+    expect(visitFlags.slice().sort()).toEqual([...Object.keys(optional),'eastBridge','extendedVisits'].sort())
     for(const code of Object.keys(buildingSpaces)) expect(surveyFor(code)).toBeUndefined()
     expect(surveyFor('051-1')).toBeUndefined()
     expect(surveyFor('057')).toBeUndefined()

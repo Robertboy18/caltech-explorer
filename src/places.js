@@ -116,6 +116,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   }
   let spacesEnabled = true, extendedVisits = true, access = {}
   const canVisitSpaces = code => spacesEnabled && access[code] !== false
+  // Older hosts only know East Bridge outdoors. Other base rooms predate
+  // the surveys for the optional pickers, so they remain available.
+  const supportsMain = item => item?.code !== '033E' || canVisitSpaces(item.code)
+  const canEnter = item => hasInterior(item) && supportsMain(item)
   let activeItem, entry, activeKey, picker, returnToCafe
   let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
@@ -147,7 +151,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
   }
   function open(item, door, level = item === library ? 1 : 0, via) {
-    if (!hasInterior(item)) return
+    if (!canEnter(item)) return
     const spaces = buildingSpaces[item.code]
     if (spaces && !canVisitSpaces(item.code)) level = 0
     const patio = !level && door === 'patio'
@@ -245,6 +249,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     show()
   }
   function visitRoom(item) {
+    if (!supportsMain(item)) return
     dialog.close()
     visit(item)
     open(item)
@@ -255,7 +260,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     try {
       const { reconstruction } = await import('./evidence/index')
       if (pending.isConnected && dialog.open)
-        reconstruction(data, list, visitRoom, start, canVisitSpaces)
+        reconstruction(data, list, visitRoom, start, canVisitSpaces, canEnter)
     } catch {
       pending.textContent = 'The building index could not load. Try reopening the campus online.'
     }
@@ -281,7 +286,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const withPhotos = $('#withPhotos').checked
       for (const item of ordered) {
         const count = photoCount(item)
-        if (withPhotos && !hasInterior(item)) continue
+        if (withPhotos && !canEnter(item)) continue
         const code = item.code?.replace(/^0+/, '') || ''
         if (
           q.startsWith('#')
@@ -306,6 +311,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           details.textContent = roomEvidence(item) + ' · ' + count + (count === 1 ? ' photo' : ' photos')
           el.append(details)
         }
+        el.disabled = !supportsMain(item)
+        if (el.disabled) el.textContent += ' · Available in solo mode'
         el.onclick = () => visitRoom(item)
         results.append(el)
       }
@@ -393,7 +400,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   exit.onclick = leave
   button.onclick = () => action?.()
   function offerEntry(item) {
-    if (!hasInterior(item)) return show()
+    if (!canEnter(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
     if (item.code === '033E') return eastSteps(p) ? offer('Feynman Lecture Hall') : show()
     if (item === library) return offer('Fairchild Library',libraryEntry(p))
@@ -572,7 +579,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     // At an exterior-only stop the next building can offer an unrelated
     // interior before the visitor reaches the centre of the landing.
     const destination = reachedEntrance && byVisit.get(reachedEntrance)
-    if (destination && (!hasInterior(destination) || (destination.code === '033E' && !eastSteps(p)))) {
+    if (destination && (!canEnter(destination) || (destination.code === '033E' && !eastSteps(p)))) {
       show()
       return reachedEntrance
     }
@@ -599,15 +606,27 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
     setSpaceAccess(enabled, limits) {
+      const previous = canVisitSpaces('033E')
       spacesEnabled = enabled
       access = limits?.access ?? {}
       extendedVisits = limits?.extendedVisits ?? enabled
       const allowed = canVisitSpaces(activeItem?.code)
+      if (inside && !supportsMain(activeItem)) leave()
+      if (!supportsMain(offeredRoom)) show()
       if (inside && ((!allowed && spaceAt(activeKey)?.index) ||
           (!extendedVisits && activeKey === '057' && here.z > diningLimit)))
         open(activeItem, entry)
       if (picker) picker.disabled = !allowed
       if (!allowed && $('#spaceList') && dialog.open) dialog.close()
+      if (canVisitSpaces('033E') !== previous) {
+        // A rejoin can change the survey while the visitor is standing
+        // still. Keep the current article, query and selected footprint.
+        $('#card')?.dispatchEvent?.(new Event('roomaccess'))
+        if (dialog.open) {
+          $('#roomSearch')?.oninput?.()
+          $('#coverage-detail')?.dispatchEvent?.(new Event('roomaccess'))
+        }
+      }
     },
     mapPin(key) {
       const item = roomKeys.get(key)
@@ -625,7 +644,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     },
     landmark(key) {
       const item = roomKeys.get(key)
-      if (!item) return
+      if (!item || !supportsMain(item)) return
       visit(item)
       open(item,undefined,floorNumber(key))
     },
@@ -652,7 +671,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const space = spaceAt(view.room)
       if (space?.index && !canVisitSpaces(space.code)) return
       const item = roomKeys.get(view.room)
-      if (!item) return
+      if (!item || !supportsMain(item)) return
       visit(item, preserveRoute)
       if (!hasInterior(item)) return
       // A tab may outlive a change to the room, its stairs or the
@@ -686,8 +705,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         byVisit.get(place) ||
         list.find((r) => r.code === place.code && r.name === place.name) ||
         list.find((r) => r.code === place.code)
-      if (hasInterior(item))
+      if (canEnter(item))
         return () => {
+          if (!supportsMain(item)) return
           // Use the active doorway, including its exact return position.
           // A map visit would move us to a different side of the building.
           if (fromCard && (item === offeredRoom || place === offeredVisit)) return action()

@@ -163,6 +163,26 @@ export function tour(
     }, drawMap, p, group, directions?.(), goal)
   }
   let last, previousView, lastVisit, shown = []
+  // Reconnects can change access without a new position or heading.
+  // Preserve the expanded text, narration and a dismissed card.
+  function refreshEntry() {
+    const article = card.querySelector('article')
+    if (!last || !article) return
+    const enter = roomFor?.(last)
+    const button = article.querySelector('.enterRoom')
+    if (!enter) return button?.remove()
+    if (button) {
+      button.onclick = enter
+      return
+    }
+    const action = document.createElement('button')
+    action.className = 'wide enterRoom'
+    action.innerHTML = 'Enter building' + arrow
+    action.onclick = enter
+    const parent = article.querySelector('.placeActions') ?? article
+    parent.append(action)
+  }
+  card.addEventListener('roomaccess', refreshEntry)
   const measure = document.createElement('canvas').getContext('2d')
   const widths = new Map()
   let padding, viewWidth, viewHeight, mapBounds, mappedRoute
@@ -406,14 +426,7 @@ export function tour(
       card.innerHTML = current
         ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${note}${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source' + arrow + '</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps${arrow}</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link' + arrow + '</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + arrow + '</a></div>' : ''}${cats}${replay}</article>`
         : ''
-      const enter=current&&roomFor?.(current)
-      if(enter){
-        const button=document.createElement('button')
-        button.className='wide enterRoom'
-        button.innerHTML = 'Enter building' + arrow
-        button.onclick=enter
-        card.querySelector('article').append(button)
-      }
+      refreshEntry()
       if (replay) traditionCard(card.querySelector('article'), play)
       if (slug === 'turtle-pond' && stop) {
         const past = document.createElement('a')

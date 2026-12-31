@@ -1,7 +1,7 @@
 {"areas":{
 "linde":{"base":[-136,150,-1.571],"gather":[-168,150,-1.571],"spots":[
 {"id":"linde-1","x":-165.5,"z":210.5,"y":-1.38,"yaw":2.353,"kind":"hedge","cover":"linde-4"},
-{"id":"linde-2","x":-156.5,"z":210.5,"y":-1.44,"yaw":0.782,"kind":"planter","cover":"linde-5"},
+{"id":"linde-2","x":-156.6,"z":210.6,"y":-1.43,"yaw":-3.138,"kind":"planter","cover":"linde-5"},
 {"id":"linde-3","x":-192,"z":143,"y":-1.67,"yaw":3.132,"kind":"hedge","cover":"linde-1"},
 {"id":"linde-4","x":-181.5,"z":208.5,"y":-1.37,"yaw":3.138,"kind":"planter","cover":"linde-3"},
 {"id":"linde-5","x":-181,"z":97,"y":0.67,"yaw":-0.696,"kind":"hedge","cover":"linde-7"},
@@ -10,9 +10,9 @@
 {"id":"linde-8","x":-135.5,"z":128.5,"y":1.42,"yaw":0.001,"kind":"wall"},
 {"id":"linde-9","x":-105,"z":183,"y":-0.86,"yaw":3.124,"kind":"garden"},
 {"id":"linde-10","x":-205,"z":130,"y":-0.18,"yaw":-0.004,"kind":"wall"},
-{"id":"linde-11","x":-197.5,"z":183.5,"y":-0.98,"yaw":1.572,"kind":"garden"},
-{"id":"linde-12","x":-205.5,"z":183.5,"y":-0.82,"yaw":0.001,"kind":"garden"},
-{"id":"linde-13","x":-174.5,"z":183.5,"y":-1.04,"yaw":0.001,"kind":"garden"},
+{"id":"linde-11","x":-174.5,"z":183.5,"y":-1.04,"yaw":0.001,"kind":"garden"},
+{"id":"linde-12","x":-197.5,"z":183.5,"y":-0.98,"yaw":1.572,"kind":"garden"},
+{"id":"linde-13","x":-205.5,"z":183.5,"y":-0.82,"yaw":0.001,"kind":"garden"},
 {"id":"linde-14","x":-182.5,"z":183.5,"y":-1.14,"yaw":0.001,"kind":"garden"},
 {"id":"linde-15","x":-214,"z":116,"y":0.99,"yaw":-1.579,"kind":"wall"},
 {"id":"linde-16","x":-214,"z":124,"y":0.99,"yaw":1.563,"kind":"wall"},

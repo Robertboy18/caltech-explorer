@@ -79,6 +79,9 @@ test('the stepped banks share their rise with both side aisles and the level cro
     for (let x = -5.72; x < 5.72; x += 0.04) {
       clear(x, -4.16)
       clear(x, 1.18)
+      // Both full 25 cm tiles in the center of the cross-aisle must
+      // accommodate a visitor, including the lower edge of each tile.
+      for (const z of [1, 1.25, 1.5]) clear(x, z)
     }
     for (let z = -6.38; z < -4; z += 0.04) clear(0, z)
     expect(hall.blocked(0, -0.05)).toBe(true)

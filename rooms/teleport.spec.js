@@ -206,6 +206,22 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
       await expect(a.locator('#spacePicker')).toContainText(title)
       await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
     }
+    // East Bridge has its own floor survey but no multi-space picker.
+    await a.locator('#exitGym').click()
+    await go(b, 'room=033E,main,-5.29,5.86,0.42,-0.29')
+    await expect(b.locator('#roomType')).toContainText('East Bridge 201')
+    await b.locator('#interact').filter({hasText:'Sit down'}).click()
+    await expect(b.locator('#interact')).toHaveText('Stand up')
+    await expect.poll(() => a.evaluate(() => window.lastMove)).toMatchObject({room:'033E',sitting:true})
+    await a.keyboard.press('m')
+    await expect(pin).toContainText('Bridge')
+    await pin.click()
+    await button(a, 'Teleport to Comet')
+    await expect(a.locator('#roomType')).toContainText('East Bridge 201')
+    await expect.poll(() => a.evaluate(() => {
+      const at = window.localMove
+      return at?.room === '033E' && at.y > 2 && !at.sitting
+    })).toBe(true)
     // The lounge shares the dining-room key. A successful map jump has
     // to arrive beyond the arches, not at the dining-room spawn.
     await a.locator('#exitGym').click()

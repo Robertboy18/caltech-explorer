@@ -43,7 +43,7 @@ function listSpaces(detail, spaces, canVisit) {
   }
 }
 
-export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () => true) {
+export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () => true, canEnter = () => true) {
   const { records, summary } = modelIndex(data.survey, rooms)
   let query = '',
     filter = 'all',
@@ -89,6 +89,10 @@ export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () 
     const panel = $('#evidence')
     const about = $('#coverage-about')
     const paint = surveyMap($('#coverage-map'), data, records, select)
+    let actions = []
+    detail.addEventListener('roomaccess', () => {
+      for (const update of actions) update()
+    })
     const mapOpen = (value) => {
       panel.classList.toggle('map-open', value)
       toggle.setAttribute('aria-expanded', String(value))
@@ -129,6 +133,7 @@ export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () 
       about.open = false
       search.hidden = results.hidden = true
       detail.hidden = false
+      actions = []
       detail.replaceChildren()
       const back = add(detail, 'button', '← Buildings')
       back.id = 'coverage-back'
@@ -165,7 +170,16 @@ export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () 
         add(group, 'b', roomLabel(room))
         add(group, 'small', roomEvidence(room) + ' · Estimated dimensions')
         const join = add(group, 'button', 'Enter')
-        join.onclick = () => enter(room)
+        const refresh = () => {
+          join.disabled = !canEnter(room)
+          join.textContent = join.disabled ? 'Available in solo mode' : 'Enter'
+        }
+        refresh()
+        actions.push(refresh)
+        join.onclick = () => {
+          if (canEnter(room)) enter(room)
+          else refresh()
+        }
       }
       if (row.spaces.length) listSpaces(detail, row.spaces, canVisitSpaces)
       back.focus({ preventScroll: true })

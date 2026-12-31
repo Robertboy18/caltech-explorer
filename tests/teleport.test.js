@@ -287,6 +287,17 @@ test.each([
   }
 })
 
+test('joining the Feynman gallery requires a mutually supported room survey', () => {
+  const {a,b,jump}=setup()
+  const before={...a.pose}
+  Object.assign(b.pose,{room:'033E', x:5.71,z:5.02,y:lectureHeight('033E',5.71,5.02)})
+  expect(jump(b.id,{extendedVisits:true,librarySpaces:true}).event.type).toBe('teleportError')
+  expect(a.pose).toEqual(before)
+  expect(jump(b.id,{eastBridge:true}).event.type).toBe('move')
+  expect(a.pose.room).toBe('033E')
+  expect(roomExit('033E',a.pose.x,a.pose.z)).toBe(false)
+})
+
 test('only boolean clients opt into the extended survey', () => {
   const request = {type:'teleport', seq:1, id:2}
   for (const extendedVisits of [1, 'true', null, {}, []])
@@ -294,7 +305,7 @@ test('only boolean clients opt into the extended survey', () => {
   expect(validCommand({...request, extendedVisits:true})).toBe(true)
 })
 
-test.each(['003', '017', '046', '072', '074', '076', '077', '091', '096', 'ramo'])(
+test.each(['003', '017', '033E', '046', '072', '074', '076', '077', '091', '096', 'ramo'])(
   'a jump into %s lands on the actual tread even across an aisle',
   (room) => {
     stubRoomCanvas()
@@ -314,7 +325,7 @@ test.each(['003', '017', '046', '072', '074', '076', '077', '091', '096', 'ramo'
           y: room === 'ramo' ? seat.y + 0.41 : (seat.y ?? 1.22) - 0.77,
           yaw: seat.yaw ?? 0,
         })
-        expect(jump().event.type, room + ' seat ' + i).toBe('move')
+        expect(jump(b.id,room==='033E'?{eastBridge:true}:{}).event.type, room + ' seat ' + i).toBe('move')
         expect(a.pose.room).toBe(room)
         const at = a.pose
         const y = model.floor?.(at.x, at.z) ?? model.eyeHeight(at.x, at.z) - 1.66

@@ -173,6 +173,7 @@ try {
         [-111, -223, -99, -217], [-98, -237, -89, -212], // Keck post, Tolman arcade and court
         [-171, -302, -160, -286], // Chen passage
         [-155, 114, -149, 121], // Oak, planter, bench and carved stone at #024
+        [-155, 184, -151, 187], // California Boulevard marker at the south end of Linde
         [-160, 121, -145, 128], // North landing, crossing and lower court
         [-149, 130, -135, 144], // Linde terrace
         [-86, 4, -82, 31], [-70, 4, -65, 31], // Gates Annex trees
@@ -374,7 +375,8 @@ try {
         const space = window.field.spaceAt(key)
         const model = key === '003' ? bakeGym() : bakeInterior(space ? {...item, level: space.index} : item)
         if (!model) continue // Exterior-only footprints retain IDs without room collisions.
-        if (space && model.exitZone) roomExits[key] = model.exitZone
+        // East Bridge is a single-room visit with a pair of side exits.
+        if ((space || key === '033E') && model.exitZone) roomExits[key] = model.exitZone
         const { cells, landings } = window.field.roomMasks((x, z) => model.blocked(x, z), model)
         model.dispose?.()
         const packed = pack(cells), safe = pack(landings)
