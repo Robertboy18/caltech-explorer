@@ -155,6 +155,22 @@ The [LA B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B
 
 Use `SCENES=mall MALL_FLIGHT=1 AUDIT=1 node scripts/realism.mjs mall` to check the crosswalk, both long fronts, reverse views, the two roofs, shadowed eaves, dusk and night. Fly across the low service roof, climb toward the high slab, then reverse. The script records the actual camera elevations in `mall-flight.json`.
 
+### Hale memorial, south arcade
+
+The [Caltech self-guided tour](https://ctlo.caltech.edu/documents/19148/245-self-guided_tour_letter-sized_booklet2_march2016.pdf#page=3)
+identifies George Ellery Hale across the pond. A February 2024 approach
+shows the bronze and the gold lettering in the middle arch between
+Parsons-Gates and Dabney. The top of the tiled crossing sits near 1.36 m
+in the simulator datum, consistent with the ground survey. The canopy
+obscures the monument from above. The shaft, patina and casting are
+estimates based on the width of the opening.
+
+From `#at=-32.49,51.1,3.14,-0.05,0,0,first`, walk toward the inscription.
+The simulator keeps passages on either side instead of extending the
+foreground ironwork across the center. The stone and bronze form one
+solid for movement, camera clearance and room flight. See
+`tests/haleBust.test.js` and `tests/signTextures.test.js`.
+
 ### Baxter steps and crosswalk
 
 Approach `#baxter-steps` from the lawn. The [Division of the Humanities and Social Sciences](https://www.hss.caltech.edu/) shows a pair of doors on the left facet, a tall glazed transom, narrow staggered modules, pale caps on the step walls and three lines of lettering on the low stone marker. The picture is undated. Compare with the November 2025 view after dark and the supplied walk around 6:55–7:26. The west building has lighter doors and shallower side lights.
