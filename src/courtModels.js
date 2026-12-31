@@ -1,3 +1,4 @@
+import { brownWire } from './world/brownScreen'
 import { fields, goals } from './fields'
 import { fieldEquipment } from './southField'
 import * as T from 'three'
@@ -184,6 +185,7 @@ export function tennis(scene, b, ground) {
     }
   }
   fields(b, ground, panel)
+  brownWire(panel)
   // Continue the back panel over the top. The filtered weave replaces
   // 43 separate white struts per goal, with no additional material.
   for (const { a, b: end, c, d } of goals) {

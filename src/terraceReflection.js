@@ -152,6 +152,10 @@ float stockroom(vec3 point,vec3 normal){
 }
 float cladding(vec3 point,vec3 normal){
   if(abs(normal.y)>.5) return 0.;
+  // The other white sheet is the north end of Brown Gym. One horizontal
+  // joint follows the spring line, 2.76 m above its local elevation.
+  if(point.x<0. && abs(point.z-420.5)<.1)
+    return grout(vec2((point.x+59.9)/2.55,clamp((point.y+.513-2.76)/2.76,-.5,.5)),.004);
   // Follow each corner independently. No thin boxes projecting over the
   // parapet, subpixel depth overlaps or seam edges that shimmer at a distance.
   float along=normal.x>.5 ? (point.x>140.?67.9:53.)-point.z :

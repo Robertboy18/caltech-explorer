@@ -33,6 +33,17 @@ function compile() {
 }
 const { cladding, gain } = compile()
 
+test('Brown’s north barrel has its own filtered panel grid',()=>{
+  const joint=(x,y)=>cladding({x,y:y-.513,z:420.5},{x:0,y:0,z:-1})
+  for(let i=-6;i<=6;i++) {
+    const x=-59.9+2.55*i
+    expect(joint(x,1.29)).toBe(1)
+    expect(joint(x+.22,1.29)).toBe(0)
+    expect(joint(x+.22,2.76)).toBe(1)
+    expect(joint(x+.22,5.52)).toBe(0)
+  }
+})
+
 test('bright white panels keep their texture and shadowed panels retain their exposure', () => {
   for (const light of [0, 0.1, 0.4, 0.66]) expect(gain(light)).toBe(1)
   let previous = 0.66

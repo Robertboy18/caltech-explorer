@@ -1,3 +1,4 @@
+import { brownScreen } from './world/brownScreen'
 import { averyDoors, averyEntry, averyEntrance } from './averyBay'
 import { averyLibraryDoor } from './world/averyThreshold'
 import { presidentEntry } from './hillHouses'
@@ -248,6 +249,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     return true
   }
   if (o.code === '001') {
+    if (edge === 3) {
+      brownScreen(b,len,plane,box,pos)
+      return true
+    }
     // The track-facing end has a continuous dark band below the barrel
     // and a low, flat service wing with a blue door on its east end.
     if (len < 4) return true
