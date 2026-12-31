@@ -5,6 +5,7 @@ import { pageLandings, pageDoorAt } from '../src/northPorch'
 import { approaches } from '../src/wayfinding/approaches'
 import { parseView, viewLink } from '../src/viewPose'
 import { stubRoomCanvas } from './roomCanvas'
+import { pageHall } from '../src/houseRooms'
 import raw from '../public/data/campus.json'
 
 const rooms = catalog(structuredClone(raw).buildings, [])
@@ -47,6 +48,36 @@ test('the entry hall says it is illustrative and can be walked from door to door
   expect(hall.exitTo({ x: 0, z: ends.porch.z + 0.75 })).toEqual(pageLandings.porch)
   expect(hall.exitTo({ x: 0, z: ends.court.z - 0.75 })).toEqual(pageLandings.court)
   hall.dispose()
+})
+
+test('the chair rail and wainscot stop at the four jambs, leaving each door face clear', () => {
+  stubRoomCanvas()
+  const parts = []
+  pageHall({ w:1.9, d:5, h:2.9, box:(...args)=>parts.push(args), panel(){}, solid(){} })
+  for (const s of [-1,1]) {
+    const wall = parts.filter(([x])=>x*s>1.65)
+    const doors = wall.filter(([,y,,,,d])=>y===1.08 && d===.98)
+    expect(doors).toHaveLength(2)
+    for(const [x,,z,w,h] of doors) {
+      // Hide plaster between the inset leaf and its trim. The reveal
+      // sits behind the face but ahead of the room shell.
+      const backing = wall.find(([u,y,v,t,r,d]) => v===z &&
+        Math.abs(u)-t/2>Math.abs(x)-w/2 && Math.abs(u)-t/2<1.85 &&
+        y-r/2<=0 && r>=h+.07 && d>=1.02 && d<=1.22)
+      expect(backing).toBeDefined()
+    }
+    for(const level of [.55,1.13]) {
+      const spans = wall.filter(([,y])=>y===level)
+        .map(([,,z,,,d])=>[z-d/2,z+d/2]).sort(([a],[b])=>a-b)
+      expect(spans).toHaveLength(3)
+      expect(spans[0][0]).toBeCloseTo(-4.85)
+      expect(spans[2][1]).toBeCloseTo(4.85)
+      for (const [i,[,,z]] of doors.entries()) {
+        expect(spans[i][1]).toBeCloseTo(z-.61)
+        expect(spans[i+1][0]).toBeCloseTo(z+.61)
+      }
+    }
+  }
 })
 
 test('a place kept inside remembers the courtyard door', () => {
