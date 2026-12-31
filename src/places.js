@@ -111,9 +111,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const building = roomKeys.get(code)
     if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
   }
-  let spacesEnabled = true, librariesEnabled = true, extendedVisits = true, techHub = true
-  const canVisitSpaces = code => spacesEnabled && (code === '032' ? techHub :
-    librariesEnabled || (code !== '040' && code !== '099'))
+  let spacesEnabled = true, extendedVisits = true, access = {}
+  const canVisitSpaces = code => spacesEnabled && access[code] !== false
   let activeItem, entry, activeKey, picker, returnToCafe
   let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
@@ -594,11 +593,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reconstruction,
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
-    setSpaceAccess(enabled, libraries = false, extended = false, workshop = false) {
+    setSpaceAccess(enabled, libraries = false, extended = false, workshop = false, gallery = false) {
       spacesEnabled = enabled
-      librariesEnabled = libraries
+      access = { '032':workshop, '040':libraries, '099':libraries, '046':gallery }
       extendedVisits = extended
-      techHub = workshop
       const allowed = canVisitSpaces(activeItem?.code)
       if (inside && ((!allowed && spaceAt(activeKey)?.index) ||
           (!extendedVisits && activeKey === '057' && here.z > diningLimit)))

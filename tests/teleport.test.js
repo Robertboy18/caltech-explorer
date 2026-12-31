@@ -5,12 +5,12 @@ import { campusRoom } from '../src/campusRooms'
 import { gymPlan } from '../src/braunCourt'
 import { expect, test, vi } from 'vitest'
 import { enter, handle, leave, lobby } from '../rooms/state'
-import { ground, indoorBlock, staticBlock } from '../rooms/playfield'
+import { ground, indoorBlock, staticBlock, roomExit } from '../rooms/playfield'
 import { acceptLanding } from '../rooms/motion'
 import { atRoomExit } from '../src/roomBoundary'
 import positions from '../rooms/seatPositions.json'
 import { clusters } from '../src/together/markers'
-import { libraryRooms, validCommand } from '../src/together/protocol'
+import { libraryRooms, packPose, validCommand } from '../src/together/protocol'
 import { buildingSpaces, spaceKey } from '../src/buildingSpaces'
 
 const now = 120000
@@ -142,6 +142,49 @@ test.each([
   expect(indoorBlock(room,a.pose.x,a.pose.z)).toBe(false)
 })
 
+test.each([
+  ['046',1,[-3.49,4.245],[[-4.4,4.01],[-4.38,4.34]]],
+  ['040',1,[0,3.435],[[0,-4.2],[0,4.2]]],
+])('a shared arrival in %s-%d recognizes every exit and preserves the exact spawn',(code,level,start,ends)=>{
+  stubRoomCanvas()
+  const model=campusRoom(code,level)
+  const room=code+'-'+level
+  try {
+    expect(model.spawn.x).toBeCloseTo(start[0])
+    expect(model.spawn.z).toBeCloseTo(start[1])
+    for(const [x,z] of [start,...ends]) {
+      const {s,a}=setup()
+      const leaves=atRoomExit(model,{x,z})
+      expect(leaves).toBe(x!==start[0] || z!==start[1])
+      expect(roomExit(room,x,z),[room,x,z].join()).toBe(leaves)
+      expect(acceptLanding(s,a,{...a.pose,room,x,z,y:0},now)).toBe(!leaves)
+    }
+  } finally {
+    model.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('older visitors can retry outside after attempting to join a CAST visitor',()=>{
+  const {a,b,jump}=setup()
+  const initial={...a.pose}, outside={...b.pose}
+  Object.assign(b.pose,{room:'046-1',x:2.65,z:-2.98,y:0})
+  for(const castGallery of [1,'true',[],null,{}])
+    expect(validCommand({type:'teleport',id:b.id,seq:1,castGallery})).toBe(false)
+  expect(jump(b.id,{librarySpaces:true,extendedVisits:true,techHub:true})).toMatchObject({
+    event:{type:'teleportError',seq:1},to:[a.id],
+  })
+  expect(a.pose).toEqual(initial)
+  const gallery=b.pose
+  b.pose=outside
+  expect(jump().event).toMatchObject({type:'move',teleport:2})
+  expect(a.pose.room).toBe('')
+  const supported=setup()
+  Object.assign(supported.b.pose,gallery)
+  expect(supported.jump(supported.b.id,{castGallery:true}).event.type).toBe('move')
+  expect(supported.a.pose.room).toBe('046-1')
+})
+
 test('TechHub supports older visitors without pulling them into the workshop',()=>{
   const {a,b,jump}=setup()
   const initial={...a.pose}
@@ -167,7 +210,9 @@ test.each([
   expect(acceptLanding(s,a,{...at,x:room==='032'?-4.84:x,z:room==='032'?z:z*.89},now)).toBe(true)
 })
 
-test.each([['032',1],['040',1],['040',2],['099',1]])('seven friends can join every seated visitor in %s-%d',(code,level)=>{
+const surveyedVisits=[['032',1],['040',1],['040',2],['046',1],['099',1]]
+test.each(surveyedVisits.flatMap(([code,level])=>[[code,level,'exact'],[code,level,'packed']]))(
+  'seven friends can join every seated visitor in %s-%d (%s)',(code,level,format)=>{
   stubRoomCanvas()
   const model=campusRoom(code,level)
   const room=code+'-'+level
@@ -177,10 +222,16 @@ test.each([['032',1],['040',1],['040',2],['099',1]])('seven friends can join eve
       const {s,a,b}=setup()
       const chair=model.seating.seats[i]
       Object.assign(b.pose,{room,x:xx/1000,z:zz/1000,sitting:true,y:.44,yaw:chair.yaw})
+      if (format==='packed') {
+        b.pose=packPose({...b.pose,x:chair.x,z:chair.z,y:(chair.y??1.22)-.77})
+        expect(b.pose?.sitting).toBe(true)
+        if (room==='046-1') expect(b.pose.y).toBe(.46)
+      }
       for (let j=0;j<7;j++) {
         const visitor=j ? enter(s,s.key,null,now) : a
         visitor.pose={...a.pose,room:'',x:-11,z:103,y:ground(-11,103)}
-        const support=room==='032-1'?{techHub:true}:{librarySpaces:true}
+        const support=room==='032-1'?{techHub:true}:
+          room==='046-1'?{castGallery:true}:{librarySpaces:true}
         const result=handle(s,visitor,{type:'teleport',id:b.id,...support,seq:1},now)
         const prompt=room+' chair '+i+' guest '+j
         expect(result?.event?.type,prompt).toBe('move')

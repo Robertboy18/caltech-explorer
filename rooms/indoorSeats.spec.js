@@ -16,8 +16,12 @@ async function watch(page) {
       send(data) {
         if (typeof data==='string' && data.startsWith('{')) {
           const m=JSON.parse(data)
-          if (m.type==='object' && m.action==='sit')
-            window.actions.push(['sit',Number(m.x.toFixed(2)),Number(m.z.toFixed(2))])
+          if (m.type==='object' && m.action==='sit') {
+            // Preserve the exact millimetre claim as well as the centimetre
+            // position sent to peers. toFixed and packPose differ at .835.
+            window.requestedSeat=[m.x,m.z]
+            window.actions.push(['sit',Math.round(m.x*100)/100,Math.round(m.z*100)/100])
+          }
         }
         super.send(data)
       }
@@ -66,6 +70,7 @@ test('classroom, bleacher and house seats agree on height, ownership and return'
     for(const [room,x,z,y,seatX,seatZ,seatY,otherX,otherZ] of [
       ['003',13.84,16.67,1.58,13.81,17.24,1.79,13.74,16.54],
       ['032',.95,4.43,0,.95,5.09,.46,.74,4.41],
+      ['046-1',3.35,1.64,0,3.35,.84,.46,3.42,1.61],
       ['057',.08,1.15,0,-.67,1.15,.42,.16,1.07],
       ['054',2.34,-.96,0,1.62,-.96,.46,2.45,-.82],
       ['099',4.46,-13.90,0,4.46,-14.65,.42,4.59,-13.91],
@@ -85,6 +90,7 @@ test('classroom, bleacher and house seats agree on height, ownership and return'
       await expect(second).toHaveText('Sit down')
       await second.click()
       await expect.poll(()=>b.evaluate(()=>window.actions)).toEqual([['sit',seatX,seatZ],['notice',true]])
+      if (room==='046-1') expect(await b.evaluate(()=>window.requestedSeat)).toEqual([3.354,.835])
       await expect(b.locator('#room-flash')).toHaveText('That seat is unavailable.')
       await b.evaluate(()=>{window.actions=[]})
       await expect(first).toHaveText('Stand up')

@@ -1,4 +1,4 @@
-import { protocol, parseInvite, closeMessage } from './protocol'
+import { protocol, parseInvite, closeMessage, visitFlags } from './protocol'
 
 import { closedOn, remember, visited } from './owned'
 export function invitation(hash) {
@@ -138,9 +138,8 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
           type: 'joined', id: message.id, owner, saved,
           football: message.football, tours: message.tours, phones: message.phones,
           headings: message.headings, races: message.races, hideseek: message.hideseek,
-          buildingSpaces, librarySpaces: buildingSpaces && message.librarySpaces === true,
-          extendedVisits: buildingSpaces && message.extendedVisits === true,
-          techHub: buildingSpaces && message.techHub === true,
+          buildingSpaces,
+          ...Object.fromEntries(visitFlags.map(key=>[key, buildingSpaces && message[key] === true])),
         })
       } else receive(message)
     }

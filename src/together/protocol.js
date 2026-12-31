@@ -59,6 +59,9 @@ export const protocol = 'campus-room-v2'
 // Older campus-room-v2 tabs know the dining room and east hall but
 // cannot load these later interiors. Gate both join and Catch up.
 export const libraryRooms = ['040-1', '040-2', '099-1']
+// The room advertises only surveys it has baked. A jump echoes the ones
+// this client also understands so stale pins cannot bypass the picker.
+export const visitFlags = ['librarySpaces', 'extendedVisits', 'techHub', 'castGallery']
 export const validID = (value) =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
@@ -235,9 +238,7 @@ export function validCommand(m) {
     )
   if (m.type === 'teleport')
     return positive(m.seq) && positive(m.id) &&
-      (m.librarySpaces === undefined || typeof m.librarySpaces === 'boolean') &&
-      (m.techHub === undefined || typeof m.techHub === 'boolean') &&
-      (m.extendedVisits === undefined || typeof m.extendedVisits === 'boolean')
+      visitFlags.every(key => m[key] === undefined || typeof m[key] === 'boolean')
   if (m.type === 'match') return validMatch(m)
   if (m.type === 'tour') return validTour(m)
   if (m.type === 'phone') return validPhone(m)

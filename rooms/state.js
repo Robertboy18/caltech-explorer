@@ -373,6 +373,7 @@ export function handle(s, p, msg, now) {
       const room = target?.pose?.room
       const unavailable = (libraryRooms.includes(room) && msg.librarySpaces !== true) ||
         (room === '032-1' && msg.techHub !== true) ||
+        (room === '046-1' && msg.castGallery !== true) ||
         (room === '057' && target.pose.z > diningLimit && msg.extendedVisits !== true)
       // A round's players neither jump nor are jumped to.
       const pose =

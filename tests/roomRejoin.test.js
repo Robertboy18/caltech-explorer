@@ -253,6 +253,20 @@ test.each([
 })
 
 test.each([
+  [{buildingSpaces:true, techHub:true, librarySpaces:true},false],
+  [{castGallery:true},false],
+  [{buildingSpaces:true,castGallery:'true'},false],
+  [{buildingSpaces:true,castGallery:true},true],
+])('only a matching space survey enables CAST (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).castGallery).toBe(supported)
+})
+
+test.each([
   [{buildingSpaces:true, librarySpaces:true, extendedVisits:true}, false],
   [{buildingSpaces:true, techHub:'yes'}, false],
   [{techHub:true}, false],

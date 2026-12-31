@@ -4,7 +4,7 @@ import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, la
 import { flightTrace } from './flightTrace'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
-import { packPose, reactions, staleSnapshot } from './protocol'
+import { packPose, reactions, staleSnapshot, visitFlags } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
 import { tourClient } from '../gameplay/tours/client'
@@ -48,9 +48,7 @@ export function together(api) {
     races,
     // And by one which runs hide-and-seek.
     seekable,
-    librarySurvey = false,
-    extendedVisits = false,
-    techHub = false,
+    surveys = {},
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -308,10 +306,7 @@ export function together(api) {
     request = null
     share(true)
     const token = ++seq
-    const travel = { type: 'teleport', id: target, seq: token }
-    if (librarySurvey) travel.librarySpaces = true
-    if (extendedVisits) travel.extendedVisits = true
-    if (techHub) travel.techHub = true
+    const travel = { type: 'teleport', id: target, seq: token, ...surveys }
     if (!wire.send(travel)) return report('Room unavailable.')
     function cancel(error) {
       if (pendingTravel?.token !== token) return
@@ -582,10 +577,10 @@ export function together(api) {
       headings = msg.headings
       races = msg.races
       seekable = msg.hideseek
-      librarySurvey = msg.librarySpaces
-      extendedVisits = msg.extendedVisits
-      techHub = msg.techHub
-      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces, extendedVisits, techHub)
+      surveys = {}
+      for (const key of visitFlags) if (msg[key] === true) surveys[key] = true
+      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces, msg.extendedVisits,
+        msg.techHub, msg.castGallery)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -705,10 +700,8 @@ export function together(api) {
       phone.clear()
       phoneScreen.with = null
     }
-    librarySurvey = false
-    extendedVisits = false
-    techHub = false
-    rooms.setSpaceAccess(true, true, true, true)
+    surveys = {}
+    rooms.setSpaceAccess(true, true, true, true, true)
     finishTravel()
     if (active) {
       active = false

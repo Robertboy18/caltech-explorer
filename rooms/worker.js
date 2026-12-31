@@ -152,6 +152,7 @@ export class CampusRoom extends DurableObject {
       // A 057 key alone can also mean just the original dining room.
       extendedVisits: indoorArrival('057', 0, 16),
       techHub: knownRoom('032-1'),
+      castGallery: knownRoom('046-1'),
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,

@@ -191,6 +191,7 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
       ['032-1', 'TechHub', 'TechHub'],
       ['040-1', 'Reading room', 'Reading room'],
       ['040-2', 'Basement stacks', 'Basement stacks'],
+      ['046-1', 'Aerodrome', 'Aerodrome'],
       ['099-1', 'Avery House Library', 'Avery House Library'],
       ['051-1', 'Caltech Store', 'Caltech Store'],
     ]) {

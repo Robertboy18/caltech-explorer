@@ -36,6 +36,20 @@ function walkIn(pose) {
   return visitor
 }
 
+test('the CAST lobby closes on a legacy server without removing the lecture hall', () => {
+  const {rooms}=campus(entrance('046'))
+  const pose={room:'046-1',entry:'main',x:3.45,z:-2.9,yaw:1.21,pitch:0}
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+  rooms.setSpaceAccess(true,true,true,true)
+  expect(rooms.reportPose().room).toBe('046')
+  rooms.restorePose(pose)
+  expect(rooms.reportPose().room).toBe('046')
+  rooms.setSpaceAccess(true,true,true,true,true)
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+})
+
 test('even an earlier extended server cannot put a visitor in the unsurveyed TechHub', () => {
   const {rooms} = campus(entrance('032'))
   const pose = {room:'032-1', entry:'main', x:-4.78, z:1.53, yaw:-1.57, pitch:0}
