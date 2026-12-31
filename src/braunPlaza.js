@@ -393,15 +393,17 @@ export function gymSide(b, o, sideIndex, len, pos, put) {
   }
   for (const u of [6.907,door-2.5*pitch,20.48,27.94,35.68]) fixture(lamp,u,2.79)
   box(door-1.5*pitch,4.33,.09,.214,9.2,.203,stone)
+  const [x,,z]=pos(0,0,0), [X,,Z]=pos(1,0,0)
+  const angle=Math.atan2(z-Z,X-x)
   for (let i=0;i<5;i++) {
     const u=door-i*pitch
     for (const y of [3.242,4.042]) box(u,y,.44,.042,.046,.894,iron)
     box(u,3.642,.471,.038,.776,.67,'#ad422b')
+    const [a,,r]=pos(u,0,.446)
+    b.contacts?.box(a,r,.048,.89,angle,o.base+3.219,o.base+4.065)
   }
   // Surveyed low returns at (-213.3,392.5) agree with the short
   // western return. Match collision to the rotation of this edge.
-  const [x,,z]=pos(0,0,0), [X,,Z]=pos(1,0,0)
-  const angle=Math.atan2(z-Z,X-x)
   const railY = .881
   function barrier(u, v, w, d) {
     const [x, , z] = pos(u, 0, v)

@@ -2,6 +2,16 @@ import { home, basePath } from './athletics'
 import { pitches } from './pitches'
 export { pitches }
 const stopHeight = 8.96, curbCenter = .095, curbWidth = .28
+// Expose the same runs to the offline Worker survey. LA B23 resolves
+// the diagonal along z-x=581.5 and the south run at z=386.38.
+export const diamondRails = [
+  [-202, 337, -202.34, 361.65, 5.28],
+  [-202.34, 361.65, -202.32, 368.5, 5.28],
+  [-202.32, 368.5, -202.26, 379.22, stopHeight],
+  [-202.26, 379.22, -195.12, 386.38, stopHeight],
+  [-195.12, 386.38, -177.45, 386.38, stopHeight],
+  [-177.45, 386.38, -161.62, 386.24, 2.75],
+]
 const rails = [
   // The northeast fence returns around the stair enclosure. Retain
   // the open corner at the north and the east gate at the south.
@@ -13,15 +23,7 @@ const rails = [
   [-60, 273, -128, 273, 5],
   [-134, 269, -202, 269, 5],
   [-203, 274, -203, 331, 4],
-  // North Field. LA B23 picks up the west fence around x=-202.3,
-  // the diagonal along z-x=581.5 and the southern line at z=386.38.
-  // Keep these endpoints common to the wire, posts and movement checks.
-  [-202, 337, -202.34, 361.65, 5.28],
-  [-202.34, 361.65, -202.32, 368.5, 5.28],
-  [-202.32, 368.5, -202.26, 379.22, stopHeight],
-  [-202.26, 379.22, -195.12, 386.38, stopHeight],
-  [-195.12, 386.38, -177.45, 386.38, stopHeight],
-  [-177.45, 386.38, -161.62, 386.24, 2.75],
+  ...diamondRails,
   [-154, 392, -137, 392, 3],
   [-129, 392, -102, 392, 3],
   [-96, 392, -59, 392, 3],

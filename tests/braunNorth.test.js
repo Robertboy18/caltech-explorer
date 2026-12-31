@@ -18,8 +18,18 @@ function wall(){
     const [x,y,z]=pos(u,0,s)
     return contacts.hits(x,z,r,y-.1,y+1.5)
   }
-  return {parts,blocked,pos,o}
+  return {parts,blocked,pos,o,contacts}
 }
+
+test('the banner fabric blocks a flying eye above the clear pedestrian path',()=>{
+  const {pos,contacts}=wall()
+  for (let i=0;i<5;i++) {
+    const [x,y,z]=pos(22.06-3.35*i,0,.7)
+    expect(contacts.hits(x,z,.08,y+3.39,y+3.65)).toBe(true)
+    expect(contacts.hits(x,z,.08,y+1.52,y+2.66)).toBe(false)
+    expect(contacts.hits(x,z,.08,y+4.3,y+4.84)).toBe(false)
+  }
+})
 
 test('the North Field return has three orange leaves, one vision light and five banners',()=>{
   const {parts,pos}=wall()
