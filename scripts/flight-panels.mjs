@@ -50,6 +50,7 @@ import { barnSolids } from '../src/world/barnPlan.js'
 import { courtSolids } from '../src/world/athleticsWalk.js'
 import { driveSolids } from '../src/world/parkingDrive.js'
 import { stairPanels } from '../src/world/fieldStairPlan.js'
+import { chenPanel } from '../src/world/wilsonMarkers.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -87,6 +88,7 @@ export function flightPanels(buildings, ground, refine) {
     panel(x,z,Math.max(.06,w),Math.max(.06,d),lo,hi)
   }
   const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
+  chenPanel(solid,ground)
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
   // A narrow core inside the swept radius of both curved trunks.
   for (const [x,z,h] of storeTrees) {

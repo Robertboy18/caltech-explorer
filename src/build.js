@@ -842,6 +842,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // The two small gate/door patches are also repainted below. Keep
   // unmodified samples for deterministic plant placement on other blocks.
   const patches = [
+    [1556, 1332, 24, 12], // Wilson return under the Chen inscription
     [1624, 2822, 30, 26], // Diagonal seating at North Field
     [2566, 2036, 24, 16], // Diagonal drive through Venerable bed 1144
     [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn

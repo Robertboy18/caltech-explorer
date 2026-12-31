@@ -1,5 +1,6 @@
 import { engineeringStair, engineeringWalk } from './engineeringStair'
 import { IcosahedronGeometry } from 'three'
+import { chenMarker, chenMarkerBarrier } from './world/wilsonMarkers'
 
 const hedgeCrown = new IcosahedronGeometry(1,0)
 // Positions in campus metres. Wall heights, planting and bay spacing are
@@ -12,7 +13,7 @@ const walls=[
   // South Mudd terrace.
   [-211,186,-193,186,.68],[-189,186,-177,186,.68],
   // Wilson service court and Del Mar garden.
-  [-237,-296,-215,-296,2.85],[-235,-346,-235,-338,1.65],
+  [-237,-296,-215,-296,2.85],
   [-148,-349,-121,-349,.68],
   [-184.36,-349,-148,-349,2],[-184.36,-349,-184.44,-343.76,2],
   // The gate wall starts at the fence return south of the stairwell.
@@ -39,7 +40,18 @@ export const roadWalks=[
   [-240,-295.8,21,8.6],
   [-213,-278,34,8],[-231,180.28,12,3.8],
 ]
-export function frontageBarrier(x,z,h,pad){
+export function frontageBarrier(x,z,h,pad,ground){
+  return chenMarkerBarrier(x,z,h,pad,ground) || otherFrontages(x,z,h,pad)
+}
+
+// Keep the old exclusion in the deterministic planting sequence. The
+// planted strip is dressed separately after those slots have been sampled.
+export function seedFrontage(x,z) {
+  return (x+235)**2 + Math.max(0, Math.abs(z+342)-4)**2 < .74**2 ||
+    otherFrontages(x,z,0,.55)
+}
+
+function otherFrontages(x,z,h,pad){
   // Keep the raised terrace accessible from the two lateral flights.
   if(h<2.7 && Math.abs(x+43.78)<pad+.1 && Math.abs(z-36.23)<7+pad)return true
   if(h>2.5)return false
@@ -87,14 +99,11 @@ export function roadsideTrees(trees){
 }
 
 export function roadFronts(b,g){
+  chenMarker(b,g)
   for(const [a,c,u,v,h] of walls){
     if(c===-296){
       const top=g(-230,c)+h
       for(let i=0;i<6;i++) b.box((a+u)/2,top-.29-i*.58,c,u-a,.574,.46,limestone)
-      continue
-    }
-    if(c===-346){
-      b.box(a,g(a,-342)+.55,-342,.46,2.2,8,'#f4eee3')
       continue
     }
     const length=Math.hypot(u-a,v-c),n=Math.ceil(length/2),angle=Math.atan2(c-v,u-a)

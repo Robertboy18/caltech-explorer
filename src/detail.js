@@ -11,6 +11,7 @@ import * as T from 'three'
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
 import { air } from './weather'
+import { chenBorder } from './world/wilsonMarkers'
 
 // Blend distant blocks into the atmosphere without hiding the mountain silhouette.
 export function haze(shader) {
@@ -527,15 +528,18 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool northBeds=x>42. && x<101.54 && z> -324.8 && z< -310.35 &&
      z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
    bool wilsonMedian=x> -246.65 && x< -238.05 && z>57.6 && z<124.92;
+   bool chenBed=x> ${chenBorder.west} && x< ${chenBorder.east}
+     && z> ${chenBorder.north} && z< ${chenBorder.south};
    bool gateBeds=x>275. && x<301. && z>.45 && z<18.;
    // Open tree wells and bark behind the bleachers. Keep the two
    // concrete pads and crosswalks in the underlying Facilities map.
    bool courtBeds=x> -39.95 && x< -35.20 && z>210.48 && z<364.86;
    // Under a trunk the baked shade reduces the contrast of the
    // planting mask. Recover the bed there without tinting the curb.
-   if(courtBeds) lawnMask=max(lawnMask,smoothstep(.002,.016,base.g-max(base.r,base.b)));
-   if((northBeds || wilsonMedian || gateBeds || courtBeds) && lawnMask>.01){
-     vec3 chips=courtBeds?vec3(.165,.113,.081):gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
+   if(courtBeds || chenBed) lawnMask=max(lawnMask,smoothstep(.002,.016,base.g-max(base.r,base.b)));
+   if((northBeds || wilsonMedian || gateBeds || courtBeds || chenBed) && lawnMask>.01){
+     vec3 chips=chenBed?vec3(.272,.214,.156):courtBeds?vec3(.165,.113,.081):
+       gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
      if(courtBeds) chips*=clamp(.52+1.74*base.g,.61,1.);
      base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
      soil=lawnMask;

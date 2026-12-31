@@ -21,7 +21,7 @@ const g=grid.elevation, base=g(200,-190)
 const at=(x,z,h)=>occupied([o],x,z,h)
 const dry=()=>false
 const steps=stepIndex(), contacts=createContacts(), seats=[], boxes=[]
-roadFronts({steps,contacts,box(...a){boxes.push(a)},cyl(){},shape(){},tread:steps.add,
+roadFronts({steps,contacts,box(...a){boxes.push(a)},beam(...a){boxes.push(a)},cyl(){},shape(){},tread:steps.add,
   bench:(...args)=>seats.push(args)},g)
 const ground=Object.assign(walkingSurface(survey,g,steps),{contacts})
 const bottom=[200.8125,-187.37], top=[202.6875,-187.37]

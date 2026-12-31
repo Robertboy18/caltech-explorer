@@ -34,6 +34,7 @@ import { aquatics } from './aquatics'
 import { campusEntrances } from './quads'
 import { residences } from './residences'
 import * as T from 'three'
+import { wilsonMarkers, chenGarden } from './world/wilsonMarkers'
 const { sin: S, cos: C, PI } = Math,
   tau = 2 * PI
 const ivory = '#fff7e9',
@@ -358,6 +359,7 @@ export function details(scene, b, ground, data, deck) {
     bg = steel,
     ink = ivory,
     height = 1.1,
+    lit = false,
   ) {
     const { pt, box } = facade(b, x, ground(x, z), z, t)
     if(bg) box(0, h, 0, w, height, 0.14, bg)
@@ -375,13 +377,15 @@ export function details(scene, b, ground, data, deck) {
     const tex = new T.CanvasTexture(a)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
+    const Material = lit ? T.MeshLambertMaterial : T.MeshBasicMaterial
     let mesh = new T.Mesh(
       new T.PlaneGeometry(w, height,bg?1:48),
       // A fully transparent margin writing depth casts a rectangular
       // occlusion halo on the wall behind the letters.
-      new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+      new Material({ map: tex, transparent: true, depthWrite: false }),
     )
     mesh.position.set(...pt(0, h, 0.081))
+    mesh.receiveShadow = lit
     mesh.rotation.y = t
     scene.add(mesh)
     return mesh
@@ -409,8 +413,8 @@ export function details(scene, b, ground, data, deck) {
   powellMarker(b,ground,sign)
   // Wilson, above the door in the setback south of the screened bays.
   sign(-210.614,-19.875,3.5,5.05,'BRAUN LABORATORIES',-PI/2,null,'#342f29',.37)
-  sign(-219.78,219,ground(-219.55,219)+1.02-ground(-219.78,219),4.46,
-    'California Institute of Technology',-PI/2,'#eee6d6','#373333',.49)
+  wilsonMarkers(sign,ground)
+  chenGarden(b,ground)
   gardenRail(scene,b,ground)
   const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'
   sign(-64.98,216.81,-1.115-ground(-64.98,216.81),14.98,cahillTitle,PI,null,'#343d42',.54).material.alphaTest=.32
@@ -427,7 +431,6 @@ export function details(scene, b, ground, data, deck) {
   const watsonName='The Thomas J. Watson, Sr., Laboratories of Applied Physics'
   sign(69.29,-138.92,4.64-ground(69.29,-138.92),6.9,watsonName,0,null,'#282828',.38)
   sign(65.27,-148.5,4.64-ground(65.27,-148.5),7.15,watsonName,-PI/2,null,'#282828',.38)
-  sign(-235.19,-342,1.04,7.46,'CALIFORNIA INSTITUTE OF TECHNOLOGY',-PI/2,'#f4eee3','#272421',.56)
   const nameHeight=ground(-230,-296)-ground(-230,-295.72)
   for(const [h,text,size] of [[2.18,'TIANQIAO &',.64],[1.54,'CHRISSY CHEN',.64],[1.06,'NEUROSCIENCE RESEARCH BUILDING',.32]])
     sign(-230,-295.72,nameHeight+h,6,text,0,'#302d2c','#f7ecd8',size)

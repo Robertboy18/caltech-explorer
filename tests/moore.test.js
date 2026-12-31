@@ -34,5 +34,7 @@ test('Moore has clear longitudinal, end and courtyard crossings bounded by piers
 test('Wilson entry keeps only the north sign wall and leaves the south approach clear', () => {
   expect(frontageBarrier(-228, -296, 0, 0.22)).toBe(true)
   expect(frontageBarrier(-228, -287, 0, 0.22)).toBe(false)
-  expect(frontageBarrier(-235, -342, 0, 0.22)).toBe(true)
+  // LA B23 places Chen's wall east of the old position in the flowers.
+  expect(frontageBarrier(-230.45, -342, 0, 0.22)).toBe(true)
+  expect(frontageBarrier(-235, -342, 0, 0.22)).toBe(false)
 })

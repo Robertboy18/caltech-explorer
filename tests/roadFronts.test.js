@@ -4,6 +4,15 @@ import { stepIndex } from '../src/stairs'
 import { createContacts } from '../src/contacts'
 import { streetObjects } from '../src/streets'
 import { streetTrees } from '../src/wilsonLabs'
+import { grid } from './terrainFixture'
+import { flightBlocked } from '../src/navigation'
+import { flightPanels } from '../scripts/flight-panels.mjs'
+import { placeBuilding } from '../src/foundations'
+import data from '../public/data/campus.json'
+import { inside } from '../src/polygons'
+import { chenGarden, chenMarker, inChenBed } from '../src/world/wilsonMarkers'
+import { Batch } from '../src/build'
+import { entrySurfaces } from '../src/surfaces'
 import { eastBarrier } from '../src/eastCourts'
 
 test('driveways, footpaths and field gate remain open between wall ends', () => {
@@ -25,7 +34,7 @@ test('driveways, footpaths and field gate remain open between wall ends', () => 
 
 test('Holliston walk is level on flat ground and the enclosed flight has twelve equal risers', () => {
   const steps=stepIndex()
-  roadFronts({ box(){}, cyl(){}, shape(){}, tread:steps.add, steps },()=>-2)
+  roadFronts({ box(){}, beam(){}, cyl(){}, shape(){}, tread:steps.add, steps },()=>-2)
   // The 2024 aerial and bfudwF9ideA at 321.5s put the stair inside
   // the notch. The former four rises on the planting bed must be gone.
   for(let i=0;i<=5;i++)expect(steps.height(208.4-i*.4,-194,-2)).toBe(-2)
@@ -33,6 +42,107 @@ test('Holliston walk is level on flat ground and the enclosed flight has twelve 
     expect(steps.height(200.8,-188.25-i*.25,-2)).toBeCloseTo(-2+Math.min(12,i)/6)
   for(let i=0;i<=48;i++)
     expect(steps.height(216-i*.25,-189.34,-2)).toBe(-2)
+})
+
+test.each([false,true])('paving at Del Mar returns to the north end of the slab, atlas=%s', atlas => {
+  const rectangles=[]
+  const brush=new Proxy({
+    fillRect(x,z,w,d) {
+      if (this.fillStyle===(atlas?'#fff9e9':'#e1d1bb')) rectangles.push([x,z,x+w,z+d])
+    },
+  },{get:(obj,key)=>obj[key]??(()=>{})})
+  entrySurfaces(brush,atlas)
+  const touches=(x,z)=>rectangles.some(([l,t,r,b])=>x>=l && x<=r && z>=t && z<=b)
+  for (const x of [-237.94,-235,-231.24,-230.79]) {
+    expect(touches(x,-346.33)).toBe(true)
+    expect(touches(x,-345.78)).toBe(false)
+  }
+  expect(touches(-229.2,-346.34)).toBe(false)
+})
+
+test('the close red spikes stand below the lettering inside the Del Mar bed', () => {
+  const vertices = []
+  const record = (x,y,z,color) => vertices.push([x,y,z,color])
+  let near = 0
+  chenGarden({
+    fine(draw) { draw(); near = vertices.length },
+    vertex: record,
+    quad(a,b,c,d,color) { for (const v of [a,b,c,c,d,a]) record(...v,color) }
+  },grid.elevation)
+  expect(near).toBe(vertices.length)
+  expect(near/3).toBeLessThan(1800)
+  expect(vertices.filter(v => v[3] === '#cf5140').length).toBeGreaterThan(60)
+  const bed = data.surfaces[280][1]
+  const cap = grid.elevation(-230.45,-343.32) + 1.94
+  expect(vertices.every(([x,y,z]) => inside(bed,x,z) && inChenBed(x,z) &&
+    x < -230.84 && y < cap-1 && y > grid.elevation(x,z)-.13)).toBe(true)
+  expect(inChenBed(-230.45,-342)).toBe(true)
+  // A 75 cm shrub on the planting polygon intrudes over the end stone.
+  expect(inChenBed(-230.85,-347.57)).toBe(true)
+  expect(inChenBed(-233,-347.4)).toBe(false)
+  expect(inChenBed(-240.65,-344)).toBe(false)
+})
+
+test('the Chen marker has one level flight clearance across the grade', () => {
+  const ground = grid.elevation
+  const clear = () => false
+  const cap = ground(-230.45,-343.32) + 1.94
+  for (const z of [-347,-343,-339.5]) {
+    const hit = eye => !!flightBlocked(clear,clear,ground,-230.75,z,eye)
+    expect(hit(cap+.96), String(z)).toBe(true)
+    expect(hit(cap+1.04), String(z)).toBe(false)
+  }
+})
+
+test('the room flight bake shares the thin western lip and its top elevation', () => {
+  const ground = grid.elevation
+  const buildings = structuredClone(data.buildings.filter(b => ['014','057'].includes(b.code)))
+  for (const b of buildings) placeBuilding(b, ground)
+  const panels = flightPanels(buildings, ground)
+  const wall = panels.find(([l,r,t,b]) => l < -230.75 && r > -230.2 && t < -347 && b > -339.5)
+  expect(wall).toBeDefined()
+  expect(wall[0]).toBeCloseTo(-230.78)
+  expect(wall[1]).toBeCloseTo(-230.12)
+  expect(wall[5]).toBeCloseTo(ground(-230.45,-343.32) + 1.94)
+})
+
+test('the Chen marker keeps both sides of the joint in its distant batch', () => {
+  const batch = new Batch()
+  chenMarker(batch,grid.elevation)
+  expect(batch.trim).toEqual([])
+})
+
+test('the Chen marker follows the surveyed slab and leaves both corner walks open', () => {
+  const slabs = [], joints = []
+  const steps = stepIndex()
+  roadFronts({
+    beam(...args) { this.box(...args) },
+    box(x,y,z,w,h,d) {
+      if (Math.abs(x + 230.45) < .7 && z < -338 && h > 1.8)
+        (d < .05 ? joints : slabs).push([x,y,z,w,h,d])
+    },
+    cyl(){}, shape(){}, tread:steps.add, steps,
+  }, () => 4.28)
+  expect(slabs).toHaveLength(2)
+  expect(joints).toHaveLength(1)
+  expect(Math.abs(joints[0][2] + 343.32)).toBeLessThan(.01)
+  expect(joints[0][5]).toBeGreaterThan(slabs[1][2] - slabs[0][2] - slabs[0][5])
+  expect(joints[0][3]).toBeLessThan(slabs[0][3])
+  for (const [x,y,z,w,h,d] of slabs) {
+    expect(y+h/2).toBeCloseTo(238.2-231.98, 1)
+    expect(x-w/2).toBeCloseTo(-230.78, 1)
+    expect(d).toBeCloseTo(4, 1)
+    for (const pad of [.22,.44]) {
+      for (const u of [-.5,.5]) {
+        const edge = x+u*w
+        expect(frontageBarrier(edge,z,1.77,pad)).toBe(true)
+        expect(frontageBarrier(edge+Math.sign(u)*(pad+.07),z,0,pad)).toBe(false)
+      }
+      expect(frontageBarrier(x,z,2.3,pad)).toBe(false)
+    }
+  }
+  for (let x=-242; x<-221; x+=.125) expect(frontageBarrier(x,-349.15,0,.48)).toBe(false)
+  for (let z=-349; z<-316; z+=.125) expect(frontageBarrier(-240.5,z,0,.48)).toBe(false)
 })
 
 test('Wilson palms flank the Broad Walk cycleway in two groups', () => {

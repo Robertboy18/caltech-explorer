@@ -71,6 +71,34 @@ test('Browne lettering is centred on the two north piers and stands close to the
   }
 })
 
+test('Wilson has freestanding Chen letters and a smaller Spalding plaque inside the wall ends', () => {
+  const all = signs()
+  const chen = all.find(m => m.name === 'Chen entrance inscription')
+  const plaque = all.find(m => m.name === 'Spalding corner plaque')
+  expect(chen).toBeDefined()
+  expect(plaque).toBeDefined()
+  // Dark bronze follows the incident light on the pale backing. Keeping
+  // daylight ink at night would make the inscriptions brighter than stone.
+  for (const plate of [chen,plaque]) {
+    expect(plate.material.isMeshLambertMaterial).toBe(true)
+    expect(plate.material.depthWrite).toBe(false)
+    expect(plate.material.transparent).toBe(true)
+  }
+  expect(chen.position.x).toBeLessThan(-230.78)
+  expect(chen.position.x).toBeGreaterThan(-230.83)
+  expect(chen.position.z).toBeCloseTo(-343.32, 1)
+  expect(chen.position.y).toBeCloseTo(1.34, 1)
+  expect(chen.geometry.parameters.width).toBeLessThan(7.5)
+  expect(plaque.position.x).toBeLessThan(-219.71)
+  expect(plaque.position.z-plaque.geometry.parameters.width/2).toBeCloseTo(216.38,1)
+  expect(plaque.geometry.parameters.width/plaque.geometry.parameters.height).toBeCloseTo(7.6, 0)
+  for (const m of [chen, plaque]) {
+    expect(m.rotation.y).toBe(-Math.PI/2)
+    expect(m.material.depthWrite).toBe(false)
+    expect(m.material.map.image.width).toBeGreaterThan(1200)
+  }
+})
+
 test('a sign texture follows the width of its sign, up to the old 1536', () => {
   expect(signSize(14.98, 0.54)).toEqual({ width: 1536, height: 55 })
   expect(signSize(2.48, 0.28)).toEqual({ width: 953, height: 107 })
@@ -116,7 +144,21 @@ test('every campus sign is painted at its own size', () => {
     ['PAY STATION',240,1012,388,'bold 57px sans-serif'],
   ]
   expect(painted.filter(p=>p.canvas===garage).map(p=>[...p.args,p.font])).toEqual(rows)
+  const chen = all.find(m=>m.name==='Chen entrance inscription').material.map.image
+  const spalding = all.find(m=>m.name==='Spalding corner plaque').material.map.image
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+    if (canvas === chen) {
+      expect(word).toBe('CALIFORNIA INSTITUTE OF TECHNOLOGY')
+      expect([x,y,maxWidth]).toEqual([canvas.width/2,canvas.height/2,canvas.width*.96])
+      expect(font).toBe('600 ' + Math.round(canvas.height*.7) + 'px sans-serif')
+      continue
+    }
+    if (canvas === spalding) {
+      expect(word).toBe('California Institute of Technology')
+      expect([x,y,maxWidth]).toEqual([canvas.width*.545,canvas.height*.51,canvas.width*.864])
+      expect(font).toBe(Math.round(canvas.height*.458) + 'px sans-serif')
+      continue
+    }
     if (canvas === garage) {
       expect(sx).toBeCloseTo(canvas.width/480,4)
       expect(sy).toBeCloseTo(canvas.height/1640,4)

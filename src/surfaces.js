@@ -46,6 +46,9 @@ export function entrySurfaces(c, atlas = false, data) {
   // Concrete across the northeast P3 stair recess and its east approach.
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-60.73,276.89,10.56,10.39)
+  // At Chen the edge of the return meets the inscription about a sixth
+  // of the way along its face. Estimated from the May 2023 corner view.
+  c.fillRect(-238.22,-347.47,7.54,1.45)
   // Continue the paved aisle under the front planks to the curb at home
   // plate. Stop short of the triangular bed beside the two cypresses.
   c.fillRect(-205.6,369.82,3.34,9.5)

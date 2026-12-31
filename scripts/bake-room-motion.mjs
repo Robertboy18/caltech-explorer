@@ -225,6 +225,7 @@ try {
         [199, -194, 216, -182], // Engineering switchback, handrails and bench
         [64, -167, 74, -137], [74, -149, 91, -135], // Watson lobby, piers and south approach
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
+        [-232, -348, -229, -338], // Chen inscription, including the thin west edge
         [-41, -99, -39, -91], // Behavioral Biology entry
         [167, 103, 180, 110], // Fleming raised windows and the west passage
         [216, 109, 220, 111], [210, 115, 226, 128], // Cloister seats and both rows of trees
