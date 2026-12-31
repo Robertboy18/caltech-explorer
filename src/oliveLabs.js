@@ -224,6 +224,9 @@ function pondFront(i,h,light,plane,box){
 
 function gatesWestPortal(floor,plane,box){
   const {u,clear,mouth,height,head,cap}=gatesWest,top=floor+height,steps=4
+  // Small dark plaque below the north lamp. Its text is unresolved.
+  box(u-1.82,floor+1.17,.31,.16,.014,.036,bronze)
+  plane(u-1.94,floor+1.18,.24,.024,.035,'#c3b394')
   box(u,floor+height/2,clear+.04,height,-.47,.05,hollow)
   box(u,floor-.03,mouth,.06,-.2275,.445,trim)
   box(u,top+.04,mouth,.08,-.2325,.435,cream)

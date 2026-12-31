@@ -1,3 +1,4 @@
+import { gatesFeet, onGatesStairs } from '../gatesStairs.js'
 import { groundStride, ride, canRide, passableStep } from '../motion.js'
 import { yieldTask } from '../loadSlices.js'
 import { network, waypoint } from './grid.js'
@@ -36,6 +37,16 @@ export function progress(line, point) {
 }
 
 export function lookAhead(rest, point, bike, indoor) {
+  // Keep the turn at the foot of a return stair, going up or down.
+  // After dismounting the projection can already be at the first step.
+  if (!bike && !indoor) {
+    for (const foot of gatesFeet) {
+      const gap = distance(point, foot)
+      if (gap > 1.5 || gap <= 0.12) continue
+      if (distance(rest[0], foot) < 0.001 || (rest[1] && distance(rest[1], foot) < 0.001))
+        return foot
+    }
+  }
   // Skipping a hairpin tells a cyclist to turn before the rear wheel
   // clears the obstacle. Keep pointing at the bend until they reach it.
   if (bike && rest.length > 2) {
@@ -195,23 +206,61 @@ async function follow(keys, from, to, fits, pause, yaw, bike) {
 
 const blockedDeparture = Symbol('blocked departure')
 
+// A walk-in connects the last accessible grid point to a narrow doorway.
+// The last leg stays out of the ride line until the rider dismounts.
+function complete(line, goal, bike) {
+  if (goal.walkIns) {
+    if (bike) {
+      const finish = [line.at(-1), goal.position]
+      return { line, goal, bike, finish, metres: lengthOf(line) + lengthOf(finish) }
+    }
+    line.push(goal.position)
+  }
+  return { line, goal, bike, metres: lengthOf(line) }
+}
+
 async function direct(engine, world, from, goals, bike, signal) {
   const pause = frameBudget(signal)
   const fits = clearance(world, bike)
   for (const goal of goals) {
     const d = distance(from, goal.position)
-    if (d < 4 && fits(from, goal.position, world.yaw))
+    // A whole flight is slightly longer than the usual local shortcut.
+    if (d < (goal.walkIns && !bike ? 5 : 4) && fits(from, goal.position, world.yaw))
       return { line: [from, goal.position], goal, bike, metres: d }
+  }
+  // Starting beside the stairs should not send a walker back out to
+  // a grid point and then through the very same approach.
+  for (const goal of goals) {
+    for (const foot of goal.walkIns ?? []) {
+      if (distance(from, foot) >= 3 || !fits(from, foot, world.yaw) ||
+          !clearance(world, false)(foot, goal.position)) continue
+      return complete([from, foot], goal, bike)
+    }
   }
   const { links, search } = engine
   const starts = await attach(links, from, bike, fits, pause, true)
   if (bike && !starts.length) return blockedDeparture
+  // From inside a narrow stair enclosure the nearest graph nodes can
+  // all be behind a rail. Leave by an open foot before joining the grid.
+  const departures = new Map()
+  if (!bike && !starts.length && onGatesStairs(...from)) {
+    for (const foot of gatesFeet) {
+      if (!fits(from, foot)) continue
+      for (const k of await attach(links, foot, false, fits, pause, true)) {
+        starts.push(k)
+        departures.set(k, foot)
+      }
+    }
+  }
   // Walking the last 26 m cannot help when every attempt stops
   // within the first 8 m and the destination is farther than both.
   let stalled = bike && goals.every((goal) => distance(from, goal.position) > 34)
   const ends = new Map()
   for (const goal of goals) {
-    for (const k of await attach(links, goal.position, bike, fits, pause)) ends.set(k, goal)
+    for (const point of goal.walkIns ?? [goal.position]) {
+      if (goal.walkIns && !clearance(world, false)(point, goal.position)) continue
+      for (const k of await attach(links, point, bike, fits, pause)) ends.set(k, { goal, point })
+    }
   }
   const excluded = []
   for (let attempt = 0; attempt < 7 && starts.length && ends.size; attempt++) {
@@ -219,17 +268,21 @@ async function direct(engine, world, from, goals, bike, signal) {
     const keys = await search(starts, [...ends.keys()], bike, excluded, signal)
     signal?.throwIfAborted()
     if (!keys) return stalled && attempt ? blockedDeparture : null
-    const goal = ends.get(keys.at(-1))
+    const { goal, point } = ends.get(keys.at(-1))
+    const departure = departures.get(keys[0])
     const { line, failures, beforeObstruction } = await follow(
       keys,
-      from,
-      goal.position,
+      departure ?? from,
+      point,
       fits,
       pause,
       world.yaw,
       bike,
     )
-    if (!failures.length) return { line, goal, bike, metres: lengthOf(line) }
+    if (!failures.length) {
+      if (departure) line.unshift(from)
+      return complete(line, goal, bike)
+    }
     stalled &&= lengthOf(beforeObstruction) < 8
     if (bike && attempt >= 1 && beforeObstruction.length > 1) {
       const end = beforeObstruction.at(-1)

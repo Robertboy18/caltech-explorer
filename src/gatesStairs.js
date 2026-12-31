@@ -41,6 +41,21 @@ const treads = rises - 1,
   capDepth = 0.05,
   bandDepth = 0.16
 
+// The clear stair lane lies between the metre grid lines. Aim along it
+// from either foot, leaving space to turn before the first riser.
+export const gatesLanding = [35.52, middle]
+export const gatesFeet = [
+  [gatesLanding[0], north - run - 0.55],
+  [gatesLanding[0], south + run + 0.45],
+]
+export function onGatesStairs(x, z) {
+  return x > inner && x < east && z >= north - run && z <= south + run
+}
+
+export function atGatesLanding(x, z) {
+  return onGatesStairs(x, z) && z >= north && z <= south
+}
+
 // Distances along a flight start at the first riser and increase uphill.
 function plan(foot, dir, ground) {
   const low = ground(sample, foot),

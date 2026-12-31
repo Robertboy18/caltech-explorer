@@ -1,3 +1,4 @@
+import { gatesFeet, gatesLanding } from '../gatesStairs'
 import { fairchildDoors } from '../fairchildPlan'
 import { northExit, patioExit } from '../cafe'
 import { westLanding, northLanding } from '../brownePlan'
@@ -20,7 +21,7 @@ export const walkArrivalRadius = 1.35
 // Respect the tighter landing unless the rider switches to a walking leg.
 export function arrivalRadius({ indoor, bike, finish, goal }) {
   if (indoor) return 0.53
-  if (bike && (finish || goal.walkRadius == null)) return 2.2
+  if (bike && ((finish && !goal.walkIns) || goal.walkRadius == null)) return 2.2
   return goal.walkRadius ?? walkArrivalRadius
 }
 
@@ -88,6 +89,18 @@ export const privateTerrace = (place) => stops[place.i] === 'bechtel-study'
 // should always finish at a door that can open the visit.
 export function routeApproaches(place) {
   const all = approaches(place)
+  // Personal directions can use the pond-side stairs. A group must still
+  // meet at the same north entrance recognized by the room's stop table.
+  if (place.code === '044' && !place.passing) {
+    all.push({
+      position: gatesLanding,
+      name: 'Southwest entrance',
+      face: Math.PI / 2,
+      entry: true,
+      walkRadius: 0.6,
+      walkIns: gatesFeet,
+    })
+  }
   return place.code === '033E' ? all.filter(g => feynmanSteps(...g.position)) : all
 }
 

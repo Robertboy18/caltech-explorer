@@ -440,3 +440,23 @@ test('a cyclist below the Linde guard is still routed around to the landing', as
   expect(parseInt(await summary.textContent(), 10)).toBeGreaterThan(6)
   await expect(page.locator('#walkLast')).toBeHidden()
 })
+
+test('Gates–Thomas from Turtle Pond uses the southwest stairs and opens the lounge on the landing', async ({ page }) => {
+  // The camera shared in #58 faces the stair across the pond-side walk.
+  await page.goto('./#at=26.7,79.2,0.91,-0.22,1.8,0')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Gates Thomas')
+  await expect(page.locator('#routePreview p')).toContainText('Southwest entrance')
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('Gates')
+
+  const enter = page.locator('#interact')
+  await page.goto('./#at=34.5,69.7,1.57,0,0,0,first')
+  await expect(enter).toBeHidden()
+  await page.goto('./#at=35.52,69.7,1.57,0,0,0,first')
+  await expect(enter).toContainText('Enter Gates')
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Gates–Thomas lounge')
+  await page.keyboard.press('Escape')
+  await expect(enter).toContainText('Enter Gates')
+})

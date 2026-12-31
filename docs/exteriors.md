@@ -78,6 +78,23 @@ The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map
 
 Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof near y 5.55 in campus coordinates. The soffit, post widths, planting and exact door positions are estimates. One western post has supporting vertical returns. The two flanking it continue the spacing by estimate. The visible pale patch on the roof has no assigned function. Test both approaches, paths 469 and 546, the bike crossing behind the south piers and flight under and over the canopy.
 
+## Gates–Thomas southwest entrance
+
+Thanks to [@peishi](https://github.com/peishi) for reporting the missing
+pond-side entrance in [issue #58](https://github.com/Robertboy18/caltech-explorer/issues/58).
+Use the reported view `#at=26.7,79.2,0.91,-0.22,1.8,0` and look across the
+walk toward the two stair flights. The stairs and recessed doors are on
+the west wall, around the corner from the south entrance.
+
+Two campus walks show the same landing, metal railing, paired lights and
+small plaque. The plaque text is unreadable. The rise count, rail sizes and
+landing dimensions are estimates fitted to the ground and surface returns.
+
+For a personal route from Turtle Pond, choose Gates–Thomas on the map.
+Walk to either end of the stairs, or park the bike at the foot. Enter the
+lounge from the landing. The group tour still meets at the north entrance.
+See `tests/gatesArrival.test.js` and `tests/gatesWest.test.js`.
+
 ## Gates–Thomas south entrance
 
 The [2015 project photographs](https://www.caltech.edu/about/news/modernized-open-space-mce-46943)

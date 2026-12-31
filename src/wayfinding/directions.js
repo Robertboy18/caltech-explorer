@@ -436,7 +436,10 @@ export function directions({
       return void reroute(bike, now)
     }
     if (busy || bike !== path.bike) {
-      if (!bike && path.finish && distance(xy(p), path.line.at(-1)) < 3) {
+      // Replan an early dismount outside the stair mouth so that the
+      // new line reaches the foot from the rider's actual position.
+      const join = path.goal.walkIns ? 0.12 : 3
+      if (!bike && path.finish && distance(xy(p), path.line.at(-1)) < join) {
         change({ ...path, line: path.finish, finish: null, bike: false })
       } else return void reroute(bike, now)
     }
@@ -447,7 +450,7 @@ export function directions({
     if (failed) return
     const end = distance(point, path.line.at(-1))
     // Not in a room, which is too small for it, nor short of a last leg.
-    const close = !bike && !path.indoor && !path.finish && end < closeBy && metres < closeBy + 1 && gap < 2
+    const close = !path.goal.walkIns && !bike && !path.indoor && !path.finish && end < closeBy && metres < closeBy + 1 && gap < 2
     const near = close || end < arrivalRadius(path)
     // A viewpoint can be nearer a different landmark than its own
     // entrance. Only the chosen walk takes priority over that landmark.

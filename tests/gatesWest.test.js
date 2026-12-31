@@ -182,3 +182,12 @@ it('beds the steel sash and projecting sill in the west wall', () => {
     expect(d + D / 2).toBeCloseTo(near(H, 0.09) ? 0.215 : 0.13)
   }
 })
+
+it('keeps the small west identification plate under the north sconce and clear of the opening', () => {
+  const { boxes } = record(gatesWest.edge)
+  const plaque = boxes.find(p => p.color === '#3a3028' && p.u < gatesWest.u && p.v > floor + 1)
+  expect(plaque).toBeDefined()
+  expect(plaque.u + plaque.w / 2).toBeLessThan(gatesWest.u - gatesWest.mouth / 2)
+  expect(plaque.v - plaque.H / 2).toBeGreaterThan(1.95)
+  expect(plaque.v + plaque.H / 2).toBeLessThan(floor + 1.5)
+})

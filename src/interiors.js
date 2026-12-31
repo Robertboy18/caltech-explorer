@@ -1,3 +1,4 @@
+import { atGatesLanding, gatesPlan } from './gatesStairs'
 import { nearMooreDoor } from './mooreSouthPlan'
 import { libraryEntry } from './fairchildPlan'
 import { porchHouse, porchDoor, pageCourt } from './northPorch'
@@ -87,6 +88,10 @@ export function nearby(list, p) {
     if (room.code === '093' && !nearMooreDoor(p)) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
+    // On the west wall the six-metre proximity check reaches through
+    // the stair guard and all the way down to the pond-side pavement.
+    if (room.code === '044' && p.x < gatesPlan.east && p.z <= d &&
+        !atGatesLanding(p.x, p.z)) continue
     if ((room.code === '057' || room.code === '059') && !byHouseEntrance(room.code, p)) continue
     for (const ring of room.rings) {
       for (let i = 0; i < ring.length; i++) {
