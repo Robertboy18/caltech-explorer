@@ -1,6 +1,7 @@
 import { pasadenaBays } from './world/pasadenaBays'
 import { lakeAvenue, lakeCrowns } from './world/lakeAvenue'
 import { lakePaving } from './world/lakePaving'
+import { officeCourt } from './world/officeCourt'
 import { synchrotron } from './synchrotronWing'
 import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
@@ -1535,6 +1536,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause('Building the campus…')
   const table = finishTable()
   scene.add(lakeAvenue(new Batch(), ground, table))
+  scene.add(officeCourt(new Batch(), ground, table))
   const chunks = {},
     housing = new Map(),
     glass = new Batch(null, fixtures),

@@ -44,7 +44,7 @@ float districtAmount=0.;
 {
   vec2 p=terrainPoint.xz;
   float margin=max(abs(p.x)-497.,abs(p.y)-575.);
-  float lake=max(abs(p.x+646.)-154.,abs(p.y+97.)-316.);
+  float lake=max(abs(p.x+646.)-154.,abs(p.y+167.5)-378.5);
   vec2 local=p+vec2(256.,0.);
   districtAmount=townActive*smoothstep(4.,48.,min(margin,lake))
       *(1.-smoothstep(1550.,2028.,max(abs(local.x),abs(local.y))));
