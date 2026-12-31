@@ -1,5 +1,17 @@
 import { expect, test } from 'vitest'
-import { arrivalBlock, flightBlock, ground, benchSpots } from '../rooms/playfield'
+import { arrivalBlock, arrivalLevel, flightBlock, ground, benchSpots, staticBlock } from '../rooms/playfield'
+import { walk } from './terrainFixture'
+
+test('a shared arrival exactly on a P3 riser stands on its higher tread',()=>{
+  for(const z of [283.8,285.5]) for(let i=0;i<=7;i++) {
+    const x=-58+i*.375
+    for(const dx of [-.0625,-.001,0,.001,.0625]) {
+      const y=walk(x+dx,z)
+      expect(arrivalLevel(x+dx,z),[x,dx,z].join()).toBeCloseTo(y,4)
+      expect(ground(x+dx,z)).toBeCloseTo(y,4)
+    }
+  }
+})
 
 test('both arms of the P3 descent use the stair cut and the open canopy', () => {
   let drops = 0
@@ -12,13 +24,13 @@ test('both arms of the P3 descent use the stair cut and the open canopy', () => 
     if (y<prior-.1) drops++
     prior = y
   }
-  for (let x=-52.5; x>=-57.25; x-=.0625) sample(x,283.8)
+  for (let x=-52.5; x>=-58.625; x-=.0625) sample(x,283.8)
   expect(prior).toBeCloseTo(-4.11,1)
-  for (let z=283.8; z<285.51; z+=.0625) sample(-57.25,z)
-  for (let x=-57.25; x<=-53.5; x+=.0625) sample(x,285.5)
+  for (let z=283.8; z<285.51; z+=.0625) sample(-58.625,z)
+  for (let x=-58.625; x<=-54.875; x+=.0625) sample(x,285.5)
   expect(prior).toBeCloseTo(-5.41,1)
   expect(drops).toBe(16)
-  for (const [x,z] of [[-54,283],[-55,284.625],[-56.2,286.25],[-55,279],[-52.97,281.54]]) {
+  for (const [x,z] of [[-55.375,283],[-55,284.625],[-56.2,286.25],[-55,279],[-52.97,281.54]]) {
     expect(arrivalBlock(x,z)).toBe(true)
     expect(arrivalBlock(x,z,true)).toBe(true)
   }
@@ -28,6 +40,47 @@ test('both arms of the P3 descent use the stair cut and the open canopy', () => 
     expect(flightBlock({x,z:282.62,y:y+1.97})).toBe(false)
   }
   expect(flightBlock({x:-55.67,z:282.42,y:-1.15})).toBe(false)
+})
+
+test('shared P3 heights, lane edges, bar and parking marker match the driveway',()=>{
+  for(const z of [400.25,401.5,403.5,405.25,406.5]) {
+    for(let x=-96;x<-51;x+=.125) {
+      const y=x< -95 ? -8.215+(x+95)*.06 : x<=-60 ? -6.70+(x+80)*.101 :
+        x<=-54 ? -4.68+(x+60)*.074 : -4.236+(x+54)*.034
+      expect(Math.abs(ground(x,z)-y),[x,z].join()).toBeLessThan(.04)
+      expect(arrivalBlock(x,z)).toBe(false)
+      expect(arrivalBlock(x,z,true)).toBe(false)
+    }
+    expect(flightBlock({x:-59.8,z,y:-1.58})).toBe(true)
+    expect(flightBlock({x:-59.8,z,y:-2.22})).toBe(true)
+    expect(flightBlock({x:-59.8,z,y:-2.94})).toBe(false)
+    expect(flightBlock({x:-77,z,y:-3.1})).toBe(false)
+    expect(arrivalBlock(-98.92,z)).toBe(true)
+  }
+  for(const x of [-94,-80,-64,-60,-56])
+    for(const z of [399.19,407.68]) expect(arrivalBlock(x,z,true)).toBe(true)
+  expect(arrivalBlock(-51.85,393.55)).toBe(true)
+  for (let z=283;z<286.25;z+=.125) {
+    expect(arrivalBlock(-53.47,z,true)).toBe(false)
+    expect(Math.abs(ground(-53.47,z)+2.81)).toBeLessThan(.025)
+  }
+})
+
+test('Brown’s check-in pier stops at the roof and leaves the door approach open',()=>{
+  for(const x of [-76.24,-74,-73.12]) {
+    expect(flightBlock({x,z:415.10,y:.0272})).toBe(true)
+    expect(flightBlock({x,z:415.10,y:.5272})).toBe(false)
+  }
+  // A walker can approach closer than the room can place a new arrival.
+  // At z=415.42 the cell's south edge touches the slider's setback.
+  for(const x of [-80.28,-78.82]) {
+    expect(staticBlock(x,415.42)).toBe(false)
+    expect(arrivalBlock(x,415.42)).toBe(true)
+    expect(arrivalBlock(x,414.75)).toBe(false)
+  }
+  for(let x=-80.14;x<=-77.23;x+=.0625)
+    for(let z=414.25;z<=415.25;z+=.0625)
+      expect(arrivalBlock(x,z),[x,z].join()).toBe(false)
 })
 
 test('the two seating bays leave a continuous path along the court fence', () => {

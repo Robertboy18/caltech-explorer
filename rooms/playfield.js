@@ -6,6 +6,7 @@ import { hallContact } from '../src/arcadeClearance.js'
 import { pavilionContact } from '../src/northFieldPlan.js'
 import { serviceLevel } from '../src/mooreLinkPlan.js'
 import { broadGuardHit, broadLevel, broadPavement } from '../src/broadLanding.js'
+import { stairLevel } from '../src/world/fieldStairPlan.js'
 import { jorgensenLevel, labGuardHit, portalHit } from '../src/jorgensenPlan.js'
 import { studyLevel } from '../src/mooreStudySteps.js'
 import { broadContact } from '../src/broadEntrance.js'
@@ -115,7 +116,7 @@ export function arrivalBlock(x, z, bike = false) {
 
 export function sampledLevel(x, z) {
   const stairs = levels.get(tile(x, z))
-  if (stairs) return studyLevel(x, z) ?? broadLevel(x, z) ?? jorgensenLevel(x,z) ??
+  if (stairs) return stairLevel(x,z) ?? studyLevel(x, z) ?? broadLevel(x, z) ?? jorgensenLevel(x,z) ??
     (stairs.base + stairs.cells[cell(broadPavement(x,z), z)]) / 40
 }
 
