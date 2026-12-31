@@ -4,10 +4,10 @@ import { houseLamp } from '../flemingDining'
 import { coffer, cream, sides, walnut } from '../roomDetails'
 import { courtGlass } from './courtGlass'
 import { hallArch, exitSign } from './flemingDoors'
+import { flemingExit, gardenExit as exit, lawnExit as lawn } from './flemingPlan'
 
 const pi = Math.PI
-const exit = 15.46, rear = 21.68
-const lawn = 13.76
+const rear = 21.68
 const plaster = '#f1e4cc'
 
 // Fleming's tour turns from the billiard table through a pointed opening
@@ -187,7 +187,6 @@ export function flemingLounge(k, dining) {
       }
     },
     outside: (x, z) => Math.abs(x) > w - .35 || z < -d + .32 || z > rear - .32,
-    leaveAt: ({ x, z }) => (z > d - .53 && z < d && Math.abs(x) < 1.2) ||
-      (Math.abs(x) > w - .57 && Math.abs(z - (x < 0 ? exit : lawn)) < .93),
+    leaveAt: ({ x, z }) => flemingExit(x, z),
   }
 }
