@@ -89,7 +89,7 @@ import { soloHide } from './gameplay/hide/solo'
 import './gameplay/hide/crouch.css'
 import { gait } from './rules/hide'
 import { build, mountains, nightLight } from './build'
-import { blocks } from './world/districtBlocks'
+import { blocks, wantsDistrict } from './world/districtBlocks'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
@@ -172,7 +172,9 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
-blocks.start()
+// Only an unsaved overview is known to need the skyline this early.
+// Resolve room links, saved viewpoints and travel mode before deciding.
+if (!kept && !location.hash) blocks.start()
 const fields = surfaceBake(data)
 // Leave time for input, progress updates and worker messages between
 // construction stages. A microtask alone does not let the browser paint.
@@ -1016,7 +1018,12 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
+}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), position => {
+  // Each window renderer decides whether a view really reaches the campus.
+  // This includes the ninth-floor lookout, the terrace and the café.
+  blocks.start()
+  detailCarts(position)
+})
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
@@ -1457,6 +1464,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
 const changedView = watchOutdoorView()
+let districtPainted = false
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
     requestAnimationFrame(frame)
@@ -1789,6 +1797,16 @@ function frame(now) {
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
+  if (!districtPainted) {
+    if (blocks.active.value) {
+      // A delayed decode may finish while the camera is stationary.
+      districtPainted = true
+      drawn = null
+      rooms.invalidate()
+    } else if (!blocks.requested && wantsDistrict(p, mode === 1, rooms.inside)) {
+      blocks.start()
+    }
+  }
   // Hoops can render the court directly before the ordinary interior pass.
   if (rooms.inGym) rooms.courtTime(hour, minute)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
