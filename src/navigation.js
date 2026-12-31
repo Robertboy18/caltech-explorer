@@ -30,7 +30,6 @@ import { labBarrier } from './jorgensenEntry'
 import { porticoPost } from './houseGalleries'
 import { stairBarrier } from './annenberg'
 import { alongPondWall } from './lilyEntry'
-import { garageWall } from './p3'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
@@ -149,7 +148,6 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     trunkBarrier(x,z,height,bike ? bikeRadius : .23) ||
     engineeringBarrier(x,z,height,bike ? bikeRadius : .23) ||
     (y === undefined && labBarrier(x,z,bike ? bikeRadius : .23)) ||
-    (height < 3.4 && garageWall(x,z,bike ? bikeRadius : .23)) ||
     // The lower stairs beside the lily pond have a continuous raised
     // wall with its own collision. Reserve the actual axle and rider widths.
     (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? bikeRadius : .23)) ||

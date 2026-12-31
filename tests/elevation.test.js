@@ -201,15 +201,26 @@ test('Broad walk has shallow steps, a landing and a steeper upper flight', () =>
   }
 })
 
-test('North Field reaches its fence above the dip and P3 has a level roof with stairs', () => {
+test('North Field reaches its fence above the dip and P3 has a level roof and two flights', () => {
   for (const z of [324, 342, 354, 375, 387]) {
     expect(walk(-59,z)).toBeCloseTo(walk(-65,z), 0)
     expect(walk(-59,z)-walk(-57,z)).toBeGreaterThan(2)
   }
-  for (const x of [-97,-89,-81,-73,-67])
-    expect(walk(x,403)).toBeCloseTo(-3.76)
-  for (let i=0;i<16;i++)
-    expect(walk(-74.15-i*.3125,403.5)).toBeCloseTo(-3.76-i*.19)
+  // The flat roof ends at the pitch. Facilities driveway 1840 and
+  // the B23 points put BOTH lanes at z=403..403.5 in the open cut.
+  for (const x of [-97,-89,-81,-73,-67]) {
+    expect(walk(x,393)).toBeCloseTo(-3.76,3)
+    const y = x < -95 ? -8.215 + (x+95)*.06 : -6.70 + (x+80)*.101
+    expect(walk(x,403)).toBeCloseTo(y,3)
+  }
+  // Check the old stair probes for continuous pavement and every
+  // actual tread down the return beside the tennis walk.
+  for (let i=0;i<16;i++) {
+    const x=-74.15-i*.3125
+    expect(walk(x,403.5)).toBeCloseTo(-6.70 + (x+80)*.101,3)
+    const u = i<8 ? -55.375-(i+.5)*.375 : -58+(i-7.5)*.375
+    expect(walk(u,i<8 ? 283.8 : 285.5)).toBeCloseTo(-2.81-(i+1)*.1625,4)
+  }
 })
 
 test('Cahill east overhang clears walkers outside the lobby and columns', () => {

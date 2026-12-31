@@ -94,7 +94,27 @@ test('every campus sign is painted at its own size', () => {
   expect(faces[0].position.z).toBeCloseTo(-108.63 - .081)
   const label = speed.material.map.image
   expect(painted.filter(p => p.canvas === label).map(({args}) => args[0])).toEqual(['SPEED','LIMIT','5','MPH'])
+  // Public parking plate at the south end of the tennis walk, facing north.
+  const post = all.filter(m => m.geometry.parameters.width === .48 && m.geometry.parameters.height === 1.64)
+  expect(post).toHaveLength(1)
+  expect(post[0].position.x).toBeCloseTo(-51.85,2)
+  expect(post[0].position.z).toBeCloseTo(393.55-.081,2)
+  expect(post[0].rotation.y).toBeCloseTo(Math.PI)
+  const garage = post[0].material.map.image
+  const rows = [
+    ['P',152,304,303,'bold 421px sans-serif'],
+    ['Parking',283,499,308,'italic 80px sans-serif'],
+    ['Garage',283,590,308,'italic 80px sans-serif'],
+    ['3',209,687,95,'italic 88px sans-serif'],
+    ['PAY STATION',240,1012,388,'bold 57px sans-serif'],
+  ]
+  expect(painted.filter(p=>p.canvas===garage).map(p=>[...p.args,p.font])).toEqual(rows)
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+    if (canvas === garage) {
+      expect(sx).toBeCloseTo(canvas.width/480,4)
+      expect(sy).toBeCloseTo(canvas.height/1640,4)
+      continue
+    }
     if (canvas === label) {
       // Four centred rows in a common 1000-unit plate.
       expect(x * sx).toBeCloseTo(canvas.width / 2)

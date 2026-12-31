@@ -241,7 +241,7 @@ export function alignPaths(paths) {
       points.splice(4,0,[-170,129.25])
       points.splice(1,0,[-146.1,126]) // Turn on the landing before climbing Linde's ramp.
     }
-    if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
+    if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-56,401.3])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)
       points.splice(1, 0, [280, 72])
     if (line[0][0] === 277.05 && line[0][1] === 46.68)
@@ -291,4 +291,4 @@ shift(-156.13,125.99,-156.13,126)
 shift(-156.2,126.84,-156.2,126.65)
 shift(-166.91,127.89,-166.91,126.7)
 shift(-107.87,58.23,-107.87,57.6)
-shift(-99.07,403.02,-99.07,399.7)
+shift(-99.07,403.02,-97,401.3)

@@ -593,8 +593,13 @@ test('lab corner paths and P3 approach stay clear along their entire length',()=
       }
     }
   }
-  expect(walk(-90,399.7)).toBeCloseTo(-6.52)
-  expect(walk(-90,403)).toBeCloseTo(-3.76)
+  // The two surveyed lanes descend together, without a slab between them.
+  expect(walk(-90,399.7)).toBeCloseTo(-7.71,3)
+  expect(walk(-90,403)).toBeCloseTo(-7.71,3)
+  for (const z of [399.7,403,406.4]) {
+    expect(walk(-80,z)).toBeCloseTo(-6.70,3)
+    expect(walk(-70,z)).toBeCloseTo(-5.69,3)
+  }
 })
 
 test('covered paths keep overhead floors and garage columns solid',()=>{

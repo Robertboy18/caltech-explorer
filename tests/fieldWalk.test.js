@@ -48,6 +48,17 @@ test('the verge leaves the ramp, ground aisle and check-in clear', () => {
     for (const x of [-79.4, -78.67, -77.97])
       expect(contacts.hits(x, z, 0.45, -4.3, -1.7), [x, z].join('/')).toBe(false)
 })
+test('the hedge returns to the east end of the open cut without plants growing through it',()=>{
+  const {contacts}=build()
+  for(let x=-98;x<=-52.5;x+=.25) {
+    for(const z of [397.44,398.62,407.6,408.37,409.26,409.7]) {
+      expect(fieldSprig(x,z,1.12),[x,z].join()).toBe(0)
+    }
+    expect(contacts.hits(x,409.8,.18,-3.8,-3),String(x)).toBe(true)
+    expect(contacts.hits(x,411.68,.45,-4.43,-1.6)).toBe(false)
+  }
+})
+
 test('four forked stems with separate shadows leave the path open', () => {
   const trees = [],
     shades = []

@@ -25,7 +25,7 @@ import { labSteps } from './jorgensenRamp'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
-import { garageSteps } from './p3'
+import { driveSolids } from './world/parkingDrive'
 import { descend, stairPanels } from './world/fieldStairPlan'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
@@ -135,7 +135,7 @@ export function stepIndex() {
 export function mappedStairs(b, data, survey, terrain) {
   downsSteps(b,terrain)
   stairTreads(b,terrain)
-  garageSteps(b)
+  driveSolids((x,z,w,d,a,lo,hi)=>b.steps.solids.box(x,z,w,d,a,lo,hi))
   descend(b)
   stairPanels(b.steps.solids.box)
   lilyEntry(b)
@@ -328,8 +328,6 @@ export function mappedStairs(b, data, survey, terrain) {
 // The bridge spans a lower basin and has its own curved deck.
 export function walkingSurface(survey, ground, steps) {
   const height = (x, z) =>
-    x >= -102 && x <= -84 && z >= 401.55 && z <= 404.65 ? -3.76 :
-    x >= -67 && x <= -64 && z >= 401.55 && z <= 408 ? -3.76 :
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))

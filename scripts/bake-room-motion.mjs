@@ -176,6 +176,7 @@ try {
         [-35, 460, -3, 473], // Barn doors, sail posts and weight racks
         [-38, 215, -35, 218], // Welcome pylon on the athletics walk
         [-60, 276, -51, 289], // P3 northeast stair and rail return
+        [-100, 394, -49, 411], // P3 driveway
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
         [-236.95, 469.6, -233.2, 473.9], // Morrisroe entrance
@@ -297,6 +298,7 @@ try {
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
         [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court
         [-8, 35, 35], [-7, 35, 35], // Both arms of the recessed P3 stair
+        ...Array.from({length:7},(_,i)=>[i-13,49,51]), // Two lanes below the pitch
       ]) {
         for (let tz = first; tz <= last; tz++) {
           const cells = new Int16Array(64 * 64)
