@@ -2599,11 +2599,16 @@ async function serviceRides() {
     await writeFile(dir + '/service-motion.json', JSON.stringify({ paths, log }, null, 2))
     return p
   }
-  // A bicycle and pedestrian must both stop short of the service ramp.
-  for (const mode of [0, 2]) {
-    await start(-210.22, 388.43, Math.PI, mode)
-    const p = await drive('w', mode ? 31 : 61, 'rail-' + mode)
-    if (p.z >= 392 || p.z < 390.44) throw Error('Missed gym railing ' + JSON.stringify(p))
+  // Test both short returns at the surveyed rail line. The old test
+  // assumed a single guard almost half a metre farther into the street.
+  for (const [x,z] of [[-210.22,392.48],[-202.13,392.47]]) for (const mode of [0, 2]) {
+    await start(x, 388.43, Math.PI, mode)
+    const p = await drive('w', mode ? 31 : 61, 'rail-' + x + '-' + mode)
+    // Front axle plus tyre, or a pedestrian radius. Allow the half
+    // bar width, one movement step and 2 cm of survey uncertainty.
+    const gap = z - p.z - (mode ? .598 + .365 : .22)
+    if (Math.abs(p.x-x)>.02 || gap < .003 || gap > .165)
+      throw Error('Missed gym railing ' + JSON.stringify({x,z,mode,gap,p}))
   }
   await start(-231, 368, 0, 1, 0.33, 3.83)
   const up = await drive('Space', 21, 'soffit')
