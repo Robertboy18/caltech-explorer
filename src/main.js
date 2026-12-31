@@ -83,6 +83,7 @@ import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import { openingClock, darkOutside } from './openingTime'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
+import { blocks } from './world/districtBlocks'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
@@ -165,6 +166,7 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
+blocks.start()
 const fields = surfaceBake(data)
 // Leave time for input, progress updates and worker messages between
 // construction stages. A microtask alone does not let the browser paint.

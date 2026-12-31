@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat } from 'three'
 import encoded from './valley.bin?url&inline'
 import { grain } from './grain'
+import { districtColor } from './world/districtBlocks'
 
 const width = 256
 let cover
@@ -82,4 +83,5 @@ export function valleyMaterial(shader, night) {
       #include <opaque_fragment>`,
       )
       .replace('#include <fog_fragment>', '')
+  districtColor(shader)
 }
