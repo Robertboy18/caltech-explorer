@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import * as T from 'three'
 import { gardenBeds } from '../src/beds'
+import { inside } from '../src/geo'
 import { athenaeumWalk, libraryPaving, surfaces } from '../src/surfaces'
 import data from '../public/data/campus.json'
 
@@ -95,6 +96,35 @@ test('no perennial stands on the brick', () => {
       expect(at.x > 296.3 && at.x < 299.1 && at.z > 75 && at.z < 116.5).toBe(false)
     }
   expect(near).toBeGreaterThan(20)
+})
+
+test('low planting around the Linde Center marker stops short of its face and the sidewalk', () => {
+  const bed=data.surfaces.filter(([kind,ring])=>kind==='Planting beds' &&
+    ring.some(([x,z])=>Math.abs(x+156.77)<.02 && Math.abs(z-186.37)<.02))
+  expect(bed).toHaveLength(1)
+  const meshes=[]
+  const run=gardenBeds({add:mesh=>meshes.push(mesh)}, {surfaces:bed,visits:[]},()=>0,recorder([]),()=>false)
+  while(!run.next().done);
+  const m=new T.Matrix4(), p=new T.Vector3(), size=new T.Vector3(), tip=new T.Vector3()
+  let count=0
+  for(const mesh of meshes) for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,m)
+    p.setFromMatrixPosition(m)
+    if(p.x< -157 || p.x> -145 || p.z<182.85 || p.z>186.5) continue
+    size.setFromMatrixScale(m)
+    expect(size.y).toBeLessThan(.36)
+    expect(Math.abs(p.x+153)<1.33 && Math.abs(p.z-185.39)<.21).toBe(false)
+    expect(p.z+size.x/2).toBeLessThan(186.45)
+    const vertices=mesh.geometry.attributes.position
+    for(let j=0;j<vertices.count;j++){
+      tip.fromBufferAttribute(vertices,j).applyMatrix4(m)
+      expect(tip.z).toBeLessThan(186.38)
+      expect(inside(bed[0][1], tip.x,tip.z), `outside bed at ${tip.x},${tip.z}`).toBe(true)
+      expect(Math.abs(tip.x+153)<1.305 && Math.abs(tip.z-185.39)<.175).toBe(false)
+    }
+    if (Math.abs(p.x+153)<=2.5 && p.z>=183.8) count++
+  }
+  expect(count).toBeGreaterThan(50)
 })
 
 test('the Keck planting ring stays lush without burying the dedication', () => {

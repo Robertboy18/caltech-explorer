@@ -19,6 +19,7 @@ import { biologyApproach, mallSigns } from './mallAccess'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
 import { powellMarker } from './wilsonLabs'
+import { lindeMarker } from './world/lindeSigns'
 import { flightScreen } from './flightScreen'
 import { flightBridge } from './flightLabPlan'
 import { firestoneFront } from './oliveLabs'
@@ -521,8 +522,7 @@ export function details(scene, b, ground, data, deck) {
   sign(60.4,-71.31,3.158,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.49)
   for(const [i,line] of ['EUDORA HULL SPALDING','LABORATORY OF ENGINEERING'].entries())
     sign(68.7,1.28,5.47-i*.52,5.91,line,PI,null,'#373333',.48)
-  for(const [i,line] of ['THE RONALD AND MAXINE LINDE','CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE'].entries())
-    sign(-153,184.21,.87-i*.26,4.3,line,0,null,'#382c26',.27)
+  lindeMarker(b,ground,sign)
   for(const [z,title,sub] of [[37,'RICHARD N. MERKIN INSTITUTE','FOR TRANSLATIONAL RESEARCH'],[47,'GORDON A. ALLES LABORATORY','FOR MOLECULAR BIOLOGY']]){
     sign(-212.32,z,1.98,3.66,title,-PI/2,null,'#332e29',.26)
     sign(-212.32,z,1.73,2.9,sub,-PI/2,null,'#332e29',.21)

@@ -1,6 +1,7 @@
 // Laboratory 024. Its north door faces the oak and the east portal faces
 // Perception. The 2022 courtyard photograph and the walking tour give the
 // proportions. Heights are estimates relative to the sampled paving.
+import { lindeInscription } from './world/lindeSigns'
 import { engrave } from './broadLettering'
 import { lindePatio } from './lindePatio'
 
@@ -11,11 +12,16 @@ function inscription(b, pos, u, y, depth) {
   function fill(points) {
     b.quad(...points.map(([x, y]) => pos(x, y, depth)), '#484541', 1)
   }
-  // Keep the principal name legible on the reduced batch too.
-  engrave(fill, 'LINDE LABORATORY', u - 1.03, 2.06, y + .144, .151)
+  // Allow for the stroke overhang at the caps and feet. Retain the
+  // principal name when the two smaller lines become sub-pixel detail.
+  function line([text, bottom, height, width]) {
+    const cap = height * .0254
+    engrave(fill, text, u-width/2, width, y+bottom*.0254+cap*.04, cap*.92, false, 1)
+  }
+  line(lindeInscription[1])
   b.fine(() => {
-    engrave(fill, 'RONALD AND MAXINE', u - 1.06, 2.12, y + .332, .145)
-    engrave(fill, 'FOR GLOBAL ENVIRONMENTAL SCIENCE', u - 1.17, 2.34, y, .102)
+    line(lindeInscription[0])
+    line(lindeInscription[2])
   })
 }
 

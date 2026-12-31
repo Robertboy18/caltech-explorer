@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { stepIndex } from '../src/stairs'
 import { Batch } from '../src/build'
+import { lindeInscription } from '../src/world/lindeSigns'
 import { details, signSize } from '../src/campus'
 
 const data = JSON.parse(readFileSync('public/data/campus.json'))
@@ -33,12 +34,12 @@ afterAll(() => vi.unstubAllGlobals())
 // Measure standalone planes independently from the entrance atlas. Baxter, Ramo
 // and Caltech Hall nameplates have painters of their own.
 const elsewhere = /BAXTER|C A L T E C H|Ramo/
-function signs(atlas = false) {
+function signs(atlas = false, index = stepIndex()) {
   painted.length = 0
   const scene = new T.Scene()
   // Furniture and contacts are recorded elsewhere. Only the signs matter here.
   const steps = {
-    ...stepIndex(),
+    ...index,
     bench() {},
     contacts: { box() {}, circle() {}, wall() {} },
     chairs: [],
@@ -55,6 +56,44 @@ function signs(atlas = false) {
   const drawn = new Set(painted.map((p) => p.canvas).filter((c) => !theirs.has(c)))
   return scene.children.filter((m) => m.geometry?.type === 'PlaneGeometry' && drawn.has(m.material.map?.image))
 }
+
+test('Linde Center faces California Boulevard on a compact solid marker outside the footway',()=>{
+  const index=stepIndex(), all=signs(false,index)
+  const lines=painted.filter(p=>p.args[0].endsWith('MAXINE LINDE') && p.args[0].startsWith('THE ') ||
+    p.args[0]==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE')
+  expect(lines).toHaveLength(2)
+  expect(lines[0].canvas).toBe(lines[1].canvas)
+  const panels = all.filter(m=>m.material.map.image===lines[0].canvas)
+  expect(panels).toHaveLength(1)
+  const m=panels[0],{x,y,z}=m.position
+  expect(m.rotation.y).toBe(0)
+  expect(m.geometry.parameters.width).toBeLessThan(2.6)
+  expect(m.geometry.parameters.width).toBeGreaterThan(1.9)
+  expect(y).toBeGreaterThan(.8)
+  expect(y).toBeLessThan(1.16)
+  expect(z).toBeLessThan(186)
+  expect(z).toBeGreaterThan(184.5)
+  const {hits}=index.solids
+  expect(hits(x,z-.086,.02,.02,.18)).toBe(true)
+  expect(hits(x,z-.086,.02,.78,1.05)).toBe(true)
+  expect(hits(x,z-.086,.02,1.59,1.77)).toBe(false)
+  for (const u of [x-1.7,x,x+1.7]) expect(hits(u,187.3,.66,-.5,2)).toBe(false)
+})
+
+test('Linde Laboratory shares its three-line entry type on the north and east walls',()=>{
+  // Verify actual engraved geometry and both depth offsets in lindeArrival.
+  expect(lindeInscription).toEqual([
+    ['RONALD AND MAXINE',14,5,1.87],
+    ['LINDE LABORATORY',6,5,1.72],
+    ['FOR GLOBAL ENVIRONMENTAL SCIENCE',0,3,2.1],
+  ])
+  for (const [i,row] of lindeInscription.entries()) {
+    if (i) expect(lindeInscription[i-1][1] - row[1] - row[2]).toBe(3)
+  }
+  signs()
+  const words = new Set(painted.map(p=>p.args[0]))
+  expect(lindeInscription.some(([word])=>words.has(word))).toBe(false)
+})
 
 test('Browne lettering is centred on the two north piers and stands close to the plaster',()=>{
   const all=signs()
@@ -170,6 +209,15 @@ test('every campus sign is painted at its own size', () => {
   const chen = all.find(m=>m.name==='Chen entrance inscription').material.map.image
   const spalding = all.find(m=>m.name==='Spalding corner plaque').material.map.image
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+    if (word==='THE RONALD AND MAXINE LINDE' || word==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE') {
+      const main=word.startsWith('THE ')
+      expect(x).toBe(canvas.width/2)
+      expect(y).toBeCloseTo(canvas.height*(main ? .46 : .79))
+      expect(maxWidth).toBeCloseTo(canvas.width*(main ? .962 : .95))
+      expect(font).toBe((main?'700 ':'600 ')+Math.round((main ? .31 : .225)*canvas.height*100/72)+
+        'px "Helvetica Neue", Arial, sans-serif')
+      continue
+    }
     if (canvas === chen) {
       expect(word).toBe('CALIFORNIA INSTITUTE OF TECHNOLOGY')
       expect([x,y,maxWidth]).toEqual([canvas.width/2,canvas.height/2,canvas.width*.96])

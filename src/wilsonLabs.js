@@ -515,8 +515,6 @@ export function streetGardens(b,g){
   }
   hedge(b,g,-39,170.95,14,0,1.21)
   for(const x of [-136,-120,-156,-149])hedge(b,g,x,182,5,0,.66)
-  b.box(-153,g(-153,184)+.61,184,4.63,1.17,.43,'#c17d55')
-  b.box(-153,g(-153,184)+.14,184,4.76,.31,.55,metal)
   for(const x of [-206,-181]){
     b.box(x,g(x,185)+.21,185,17,.68,1.29,'#d7cbb8')
     hedge(b,g,x-8,185,16,0,.91,true)
