@@ -451,7 +451,16 @@ The local Worker keeps worlds in `.cache/rooms/state`. With everyone away, the s
 
 Practise alone from **Games → Hide-and-seek**, seeking computer beavers or hiding from one. In a private room, start a round from the panel's **Games** tab; everyone else gets an invitation and is moved to the area when hiding starts. Hiders have 30 seconds, then the seeker has three minutes to find them and tag within 5 m. C crouches. During a round everyone walks, in first person, inside the area.
 
-The room never sends a seeker the position of a hider they could not see (`rooms/hideView.js`), judged from `rooms/hideSight.json`. Extra planting that makes hiding places is listed in `src/hideCover.json`. After changing campus solids or cover, run in order `node scripts/bake-hide-sight.mjs`, `node scripts/hide-spots.mjs`, `node scripts/hide-cover.mjs --check` and `node scripts/bake-room-motion.mjs`, then deploy the room server before the page.
+The room never sends a seeker the position of a hider they could not see (`rooms/hideView.js`), judged from `rooms/hideSight.json`. Extra planting that makes hiding places is listed in `src/hideCover.json`. After changing campus solids or cover, rebuild the walking and visibility data before deriving hiding spots. The spot generator checks both saved surveys.
+
+```sh
+node scripts/bake-room-motion.mjs
+node scripts/bake-hide-sight.mjs
+node scripts/hide-spots.mjs
+node scripts/hide-cover.mjs --check
+```
+
+If a trip endpoint moved, also run `UPDATE_TOUR_STOPS=1 npx vitest run tests/tourStops.test.js` and inspect the changed positions. Verify the room tests before updating the room server, then the page.
 
 ### Runtime boundary
 

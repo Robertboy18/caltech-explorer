@@ -2,6 +2,8 @@
 
 Start at the **1920** portal of [East Bridge](directory.md) with `#at=-43.75,146,-1.57,0,0,0,first`. Press **E** or tap **Enter Feynman Lecture Hall**. The shorthand `#inside-033E` opens room 201. The office at `#inside-047` is a separate historical scene.
 
+Search for **Feynman Lecture Hall** on the map. Walking, cycling and flight directions target the east portal. The north and west approaches still identify East Bridge. In a shared room, [the room server](alpha.md#optional-interiors-in-shared-rooms) must advertise `eastBridge` for the hall to open. On an older server the exterior is visible and you can visit the hall in solo mode.
+
 Walk beside either bank of seats. The middle landing runs across the room. The end chairs in each row offer **Sit down**. Try the upper aisle at `#room=033E,main,-5.29,5.86,0.42,-0.29`, or look back from between the demonstration benches at `#room=033E,main,0,-5.81,3.13,0.355`. Both exits on the right as you face the board return you to the point of entry. Travel through the lobby and exterior stairs is compressed into that transition.
 
 ## What supports the scene
