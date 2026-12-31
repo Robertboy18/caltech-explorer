@@ -1,7 +1,7 @@
 import { painted } from '../roomKit'
 import { stacks } from './bookcases'
 import { chairShell } from './stackingChair'
-import { libraryFrame } from './averyThreshold'
+import { libraryFrame, sideGlass } from './averyThreshold'
 import { courtGlass } from './courtGlass'
 
 // Caltech Dining gives about 900 sq ft and four tables for six. Model the
@@ -146,8 +146,8 @@ function ends(k) {
   hearth.box(0,1.993,.49,.987,1.27,.022,'#363846')
   hearth.panel(0,1.993,.505,.956,1.24,painted(192,248,mantelArt)).material.color.setScalar(.76)
   // The public listing describes a retracted projection screen to the north.
-  box(-w+.864,k.h-.442,0,.35,.881,d*2,'#e2d7bf')
-  box(-w+.657,k.h-.836,0,.216,.055,4.11,'#a19581')
+  box(-w+.755,k.h-.442,0,.35,.881,d*2,'#e2d7bf')
+  box(-w+.548,k.h-.836,0,.216,.055,4.11,'#a19581')
 }
 
 function lights(k) {
@@ -177,16 +177,16 @@ function daylight(k) {
     box(x,2.973,-d+.01,.34,.86,.047,dark)
     k.dayPanes.push(k.panel(x,2.973,-d+.036,.269,.782,bright))
   }
-  const glass=courtGlass('avery',0,14)
+  const glass=courtGlass('avery',0,25.6)
   const west=k.fixture(0,d,Math.PI)
   libraryFrame((x,y,a,b,r,t,color)=>west.box(x,y,r,a,b,t,color,'metal'))
   for (const s of sides) {
     k.dayPanes.push(glass(west,1.306,.86,2.21,{x:s*.46,inset:.068}))
-    const x=s*3.55
+    const x=s*sideGlass.offset
     west.box(x,1.673,.045,2.25,2.384,.121,dark)
     west.box(x,1.66,.081,.061,2.27,.108,wood)
     west.box(x,1.31,.081,2.14,.041,.108,wood)
-    k.dayPanes.push(glass(west,1.66,2.116,2.208,{x,inset:.114}))
+    k.dayPanes.push(glass(west,sideGlass.middle,sideGlass.width,sideGlass.height,{x,inset:.114}))
     box(x,.494,d-.109,2.38,.075,.247,oak,'wood')
   }
 }

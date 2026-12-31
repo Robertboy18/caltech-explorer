@@ -3,6 +3,7 @@ import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
 import { facadeBay } from '../src/facades'
+import { averyWallEdge } from '../src/avery'
 
 const o = structuredClone(campus.buildings.find(b => b.code === '099'))
 placeBuilding(o,grid.elevation)
@@ -14,16 +15,16 @@ const doors = [
   { edge:30, x:180.36, z:-287.86, len:1.69, normal:[0,-1], leaves:1, sashes:0 },
 ]
 
-function wall(edge) {
-  const [x,z] = o.p[edge], [X,Z] = o.p[(edge+1)%o.p.length]
+function wall(edge,ring=o.p) {
+  const [x,z] = ring[edge], [X,Z] = ring[(edge+1)%ring.length]
   const len = Math.hypot(X-x,Z-z), a = (X-x)/len, c = (Z-z)/len
   const pos = (u,h,d) => [x+u*a-c*d,o.base+h,z+u*c+a*d]
   return { x, z, a, c, len, pos }
 }
 
 // An unmapped index draws the same wall with its generic windows only.
-function draw(edge,index=edge) {
-  const { len, pos } = wall(edge), planes = [], boxes = []
+function draw(face,index) {
+  const { len, pos } = face, planes = [], boxes = []
   let tints = 0
   expect(facadeBay({},o,len,(...v)=>planes.push(v),(...v)=>boxes.push(v),pos,
     () => (++tints*.37)%1,grid.elevation,index)).toBe(true)
@@ -39,14 +40,16 @@ const rects = ({planes,boxes}) => [
   ...boxes.map(([u,v,w,h])=>[u-w/2,v-h/2,u+w/2,v+h/2]),
 ]
 
-function compare(edge) {
-  const generic = draw(edge,-1), drawn = draw(edge)
+function compare(edge,face=wall(edge)) {
+  const generic = draw(face,-1), drawn = draw(face,edge)
   const pick = (a,b) => ({ planes:without(a.planes,b.planes), boxes:without(a.boxes,b.boxes) })
   const removed = pick(generic,drawn)
   return { generic, drawn, removed, door:pick(drawn,generic), kept:pick(generic,removed) }
 }
 
-test('the library pair replaces the middle sash on the east side of the paved court',()=>{
+// Exercise the original Facilities template separately from the recessed
+// facade. Keep the bay and tint checks valid for both outlines.
+test('the library pair replaces the middle sash in the original east eave template',()=>{
   const edge=44, face=wall(edge)
   expect(face.x).toBeCloseTo(168.51)
   const {generic,drawn,removed,door}=compare(edge)
@@ -59,6 +62,23 @@ test('the library pair replaces the middle sash on the east side of the paved co
   expect(Math.max(...spans.map(r=>r[3]))+o.base).toBeGreaterThan(5.85)
   expect(door.planes.filter(([u,v,w,h])=>w>.55 && w<1 && h>1.5)).toHaveLength(2)
   expect(door.boxes.filter(([u,v,w,h,r])=>w<.08 && h>.25 && h<.55 && r>.1)).toHaveLength(2)
+})
+
+test('the rendered pair and both sill windows stand on the recessed upper landing',()=>{
+  const index=42, edge=averyWallEdge(index,()=>{})
+  expect(edge).toBe(44)
+  const [[x,z],[X,Z]]=o.averyWalls.slice(index,index+2)
+  expect(x).toBeCloseTo(172.19)
+  expect(X).toBe(x)
+  expect((z+Z)/2).toBeCloseTo(-289.46)
+  const door=compare(edge,wall(index,o.averyWalls)).door
+  const panes=door.planes.filter(([,,,h])=>h>2 && h<2.31)
+  expect(panes).toHaveLength(4)
+  for(const [u,v,w] of panes) {
+    const y=grid.elevation(x-.3,z+u+w/2)
+    expect(y).toBeCloseTo(4.15)
+    expect(o.base+v-y).toBeCloseTo(w>1 ? .556 : .1)
+  }
 })
 
 for (const { edge, x, z, len, normal, leaves, sashes } of doors) {

@@ -46,6 +46,41 @@ test('the well alone leaves the entire centre corridor clear', () => {
   for (let z = -300; z <= -278; z += 0.25) expect(hits(centre, z, 0.5)).toBe(false)
 })
 
+test('two short iron rails follow the north stair without obstructing the walkway on either side',()=>{
+  for(const x of [162.31,163.19]){
+    for(let i=0;i<32;i++){
+      const z=-294.16+i*.05, bottom=grid.elevation(x,z)
+      expect(contacts.hits(x,z,.02,bottom,bottom+.78)).toBe(true)
+      expect(contacts.hits(x,z,.03,bottom+1.28,bottom+2.4)).toBe(false)
+    }
+    // Two extensions over level paving, one on the top and one at the foot.
+    const fittings=boxes.filter(([u,h,z,w])=>Math.abs(u-x)<.04 && w<.065 && z< -292 && z> -295 && h>4.4)
+    expect(fittings.length).toBeGreaterThanOrEqual(3)
+  }
+})
+
+test('the fired-clay inserts continue across the upper walk in groups of four',()=>{
+  const tiles=[]
+  const clay=['#ad604b','#b56349','#a9533f','#b9795e']
+  const b=new Proxy({contacts:createContacts(),steps:{shrubs:[]},
+    quad(a,c,d,e,finish){
+      if(a[0]>150 && a[0]<169 && a[2]<-294 && a[2]>-300 && clay.includes(finish))
+        tiles.push({corners:[a,c,d,e],finish})
+    }},{get:(obj,k)=>obj[k]??(()=>{})})
+  courtArcades(b,grid.elevation)
+  for(const center of [151.7,157.2,162.8,168.3]){
+    const group=tiles.filter(t=>Math.abs(t.corners[0][0]-center)<.44)
+    expect(group.map(t=>t.finish).sort()).toEqual([...clay].sort())
+    const quadrants=group.map(({corners:[a,,d]})=>
+      [Math.sign((a[0]+d[0])/2-center),Math.sign((a[2]+d[2])/2+294.94)].join())
+    expect(new Set(quadrants)).toEqual(new Set(['-1,-1','-1,1','1,-1','1,1']))
+  }
+  for(const tile of tiles)for(const [x,h,z] of tile.corners) {
+    expect(h-grid.elevation(x,z)).toBeGreaterThan(.002)
+    expect(h-grid.elevation(x,z)).toBeLessThan(.024)
+  }
+})
+
 test('the actual aisle between the northern table pair fits a bicycle with the planter in place',()=>{
   const full=createContacts()
   const site=new Proxy({contacts:full,steps:{shrubs:[]}},{

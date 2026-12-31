@@ -361,7 +361,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       // Allow a low flight, but keep the same 12 cm overhead clearance
       // here as on a point camera probe in obstruction().
       !(b.code === '061' && underDrive(x,z,y-b.base,.12)) &&
-      (inside(b.p, x, z) ||
+      (inside(b.averyWalls ?? b.p, x, z) ||
         (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
       !b.holes.some((h) => inside(h, x, z))
     )
@@ -572,7 +572,7 @@ export function obscured(lookup, camera, target) {
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
-    cuts(o.p, camera, dx, dz, start, end, times)
+    cuts(o.averyWalls ?? o.p, camera, dx, dz, start, end, times)
     if (o.northRoof)
       for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {
@@ -598,7 +598,7 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!o.northRoof && !inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      if (!o.northRoof && !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }

@@ -402,7 +402,7 @@ export function surfaces(c, data, atlas = false) {
   // Pale scored paving from the inner row of arches to the Avery gallery.
   // Inlay spacing is estimated from the walk up the middle ramp.
   c.fillStyle=atlas?'#fff9e9':'#d6c8b6'
-  c.fillRect(146.3,-300.1,22.2,22.45)
+  c.fillRect(146.3,-300.1,26.06,22.45)
   if (!atlas) {
     c.fillStyle='#a2543d'
     for (const x of [153.12,158.36]) for (let i=0; i<4; i++)

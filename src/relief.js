@@ -14,7 +14,7 @@ import { courtSupport } from './diningStair'
 import { studySupport } from './mooreStudySteps'
 import { armsSupport } from './armsSteps'
 import { bridgeRoad } from './bridgeLane'
-import { averyCourt } from './averyCourt'
+import { averyCourt, averyLanding, averyGrade } from './averyCourt'
 import { drivewayGrade } from './averyDrive'
 import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
@@ -383,6 +383,7 @@ export function terrainSampler({ relief, near }, data) {
         * (1 - T.MathUtils.smoothstep(z, 188.8, 192))
       h = blend(h, -1.49 - .008 * (x + 108), ends * across)
     }
+    if (x>=169 && x<=172.3 && z>=-296.7 && z<=-279) h=averyGrade(x,z)
     h = entryGrade(x,z,h)
     // The survey falls into the planted light well beside Cahill. Keep the
     // paved entry at sidewalk level and blend outside its rail and end wall.
@@ -449,7 +450,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport, barnPatch(ground), fieldStairPatch, driveCut])
+  return makeGrid(xs, zs, ground, [averyCourt, averyLanding, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport, barnPatch(ground), fieldStairPatch, driveCut])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

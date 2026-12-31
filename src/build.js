@@ -164,6 +164,7 @@ import { tennis } from './courtModels'
 import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { averyTower } from './averyBay'
+import { averyWallEdge } from './avery'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
@@ -572,7 +573,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   // Close the east wall behind the three entrances. Leave the stair and
   // bridge footprint out of the office roof and curtain walls.
   const outline = o.code === '096' ? [...p.slice(0,18),...p.slice(26)]
-    : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
+    : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : o.averyWalls ?? p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
     : o.code==='040' ? dabneyRoof(b,p,y+h,wall)
@@ -749,7 +750,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
       }
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
-      if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
+      const edge = ring === o.averyWalls ? averyWallEdge(i,rnd) : i
+      if (facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt) || len < 3) return
       // Keep all named campus and satellite buildings on their existing plans.
       if (!core && !o.code && !name && fh >= 2.6)
         return pasadenaBays(plane, len, floors, fh, l, t)
