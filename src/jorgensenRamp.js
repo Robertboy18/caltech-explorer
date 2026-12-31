@@ -9,7 +9,9 @@ import {
   rampLow as low,
   bays,
   rampMarker,
+  rampPanel,
   lampDiscs,
+  labPosts,
   central,
   western,
   landing,
@@ -132,16 +134,8 @@ export function jorgensenRamp(b) {
   const [x, z] = rampMarker,
     y = rampLevel(rampCoords(x, z)[0])
   b.cyl(x, y + 0.425, z, 0.035, 1.05, dark)
-  b.box(
-    x + 0.05 * Math.cos(angle),
-    y + 0.82,
-    z - 0.05 * Math.sin(angle),
-    0.025,
-    0.18,
-    0.28,
-    dark,
-    angle,
-  )
+  const p = rampPanel
+  b.box(p.x, (p.top+p.bottom)/2, p.z, p.w, p.top-p.bottom, p.d, dark, p.angle)
 }
 
 // The western approach climbs from the path by the name board onto the
@@ -240,7 +234,7 @@ export function labSteps(b) {
   }
   for (const { x, z, w, d, angle, bottom, top } of guards)
     b.steps.solids.box(x, z, w, d, angle, bottom, top)
-  for (const { x, z, bottom, top, r } of lampDiscs) b.steps.solids.circle(x, z, r, bottom, top)
+  for (const { x, z, bottom, top, r } of labPosts) b.steps.solids.circle(x, z, r, bottom, top)
 }
 export function labMetal(b) {
   for (const [a, c] of stairRails) {
