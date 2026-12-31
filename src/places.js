@@ -9,7 +9,8 @@ import { cafeView, courtyardView, windowDelay } from './cafeView'
 import { cahillWindows } from './cahillLobby'
 import { atCahillDoor, cahillEntry, cahillLanding } from './cahillPlan'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
-import { hallView, diningView, loungeView, libraryView } from './hallView'
+import { hallView, diningView, loungeView, libraryView, techView } from './hallView'
+import { hallLifts } from './hallPlan'
 import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
 import { lastRoomCache, roomCache } from './roomCache'
@@ -81,7 +82,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const gymSlot = roomCache([-190, 399, -181, 415], gym)
   const furnished = new Map([
     ['003', gymSlot],
-    ['032', roomCache(tower.bounds, () => interior(tower))],
+    ['032', roomCache(tower.bounds, level =>
+      interior({...tower,level,footprints:data.buildings}), undefined, 0)],
     ['052', roomCache(dining.bounds, () => interior(dining, true))],
   ])
   if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior({...ramo,stars})))
@@ -104,6 +106,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   // construction of furnished suites while flying over the courtyard.
   const suites = new Map()
   for (const code of Object.keys(buildingSpaces)) {
+    if (furnished.has(code)) continue
     const building = roomKeys.get(code)
     if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
   }
@@ -176,9 +179,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     if (item.code !== '051' && item.code !== '052') cafe.evict()
     if (item !== cahill) lobby.evict()
-    const annex = spaces && (level || key !== '051')
     const atCafe = item.code === '051' && !level
-    const prepared = annex ? suites.get(key) : furnished.get(key)
+    const prepared = atCafe ? undefined : suites.get(key) ?? furnished.get(key)
     const repeat = recent.select(prepared || atCafe || item === cahill ? undefined : item, level)
     cached = prepared ?? repeat
     room = atCafe ? cafe.enter() : item === cahill ? lobby.enter()
@@ -186,6 +188,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (room.windows && !room.campusView) {
       const building = data.buildings.find(o => o.code === item.code)
       room.campusView = fairchild ? libraryView(scene, cull, building.base, room.windows) :
+        key === '032' ? techView(scene, building.base, cull, room.windows) :
         loungeView(scene, cull, item.code, building.base, room.windows)
     }
     inside = true
@@ -440,6 +443,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           const landing = { ...here }
           open(activeItem, entry, 1)
           returnToCafe = landing
+        })
+      }
+      if (activeItem.code === '032' && canVisitSpaces('032') && !room.seating.seat &&
+          here.x >= -5.37 && here.x < -4) {
+        const z = hallLifts.find(v => Math.abs(v-here.z) < .65)
+        const upstairs = activeKey === '032'
+        if (z !== undefined) return show('Elevator · ' + (upstairs ? 'TechHub' : '9th floor'), () => {
+          open(activeItem, entry, upstairs ? 1 : 0)
+          here = { x: -4.78, z }
+          p.yaw = -Math.PI / 2
         })
       }
       if (room.libraryKey && !room.seating.seat) {

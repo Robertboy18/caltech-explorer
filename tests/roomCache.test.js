@@ -1,6 +1,29 @@
 import { expect, test, vi } from 'vitest'
 import { deferredRoom, lastRoomCache, roomCache } from '../src/roomCache'
 
+test('a building with an alternate first floor still prewarms the primary visit after each trip', () => {
+  const idle = [], built = []
+  const cache = roomCache([0,0,5,5], level => {
+    built.push(level)
+    return {level,dispose:vi.fn()}
+  }, fn => { idle.push(fn) }, 0)
+  cache.update({x:2,z:2},true)
+  idle.shift()()
+  expect(built).toEqual([0])
+  const top = cache.enter()
+  const ground = cache.enter(1)
+  cache.release()
+  expect(top.dispose).toHaveBeenCalledOnce()
+  expect(ground.dispose).not.toHaveBeenCalled()
+  cache.update({x:112,z:112},true)
+  expect(ground.dispose).toHaveBeenCalledOnce()
+  cache.update({x:2,z:2},true)
+  idle.shift()()
+  expect(cache.enter(0).level).toBe(0)
+  expect(built).toEqual([0,1,0])
+  cache.clear()
+})
+
 test('a floor change cancels a lobby draft, keeps one room warm and resets after a map jump', () => {
   const work = [],
     builds = [],

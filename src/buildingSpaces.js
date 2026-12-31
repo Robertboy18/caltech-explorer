@@ -6,6 +6,7 @@ export const buildingSpaces = {
     'Third floor · Study', 'Single room', 'Four-bedroom suite', 'Six-bedroom suite',
     'Eight-bedroom suite', 'Twelve-bedroom suite',
   ],
+  '032': ['Caltech Hall · 9th floor', 'TechHub · First floor'],
   '040': ['Dabney Hall east wing', 'Dabney Library · Reading room', 'Dabney Library · Basement stacks'],
   '051': [
     'Red Door · Café', 'Caltech Store', 'Multipurpose room', 'Conference room',

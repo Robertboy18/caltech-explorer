@@ -20,6 +20,11 @@ function elevation(south) {
   return { boxes, mats }
 }
 const { boxes: south, mats } = elevation(true)
+test('the north curtain wall ends at the entry jamb', () => {
+  const panes = elevation(false).boxes.filter(b=>b.h===4.41)
+  expect(panes.length).toBeGreaterThan(8)
+  for (const p of panes) expect(Math.abs(p.x-hall.doorX)-p.w/2).toBeGreaterThanOrEqual(1.165)
+})
 const leaves = (boxes) => boxes.filter((p) =>
   isWindow(reflects(p.color)) && p.w > 0.8 && p.w < 1.1 && p.h > 2 && p.h < 2.6 && p.y < 1.4)
 

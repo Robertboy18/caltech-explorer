@@ -30,6 +30,15 @@ export const datedCorner = { left: -68.66, right: -67.5, face: 99.45, height: 1.
 // The library identifies both west entrances. The north landing
 // remains an estimate, mirrored from the south terrace.
 export const northLandingZ = 82.75
+// X, clear width and sill, in the same coordinates as the interior.
+export const techDoor = hall.doorX + 77.5
+// The nearest panel on the north grid is narrower beside each jamb.
+export function northPane(x) {
+  const cut = Math.max(0, 1.2 + .745 - Math.abs(x-techDoor))
+  return [x + Math.sign(x-techDoor)*cut/2, 1.49-cut]
+}
+export const hallLifts = [-1.65, 1.53]
+export const techSouthPanes = [[-5.58, 1.48, 0.18], [-2.42, 2.12, 0.18], [0.38, 2.12, 0.08]]
 export const hallFloor = hall.sill - 0.85
 // Eight rows of slot windows, under one arched row. The 2010 view gives
 // about 4.2 m between floors.

@@ -525,7 +525,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
-  if (landmark(b, o)) return
+  if (landmark(b, o, approaches)) return
   if (o.code === '001') brownBays(b,o,ground)
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
@@ -1527,8 +1527,10 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
       loungeGlass[o.code] || o.code === '043' ? o.code : districtKey
     const b = (chunks[key] ??= new Batch(steps, fixtures))
     if (o.catalina) housing.set(o,b)
-    // Keep the east terrace and the west steps visible through the power doors.
-    const approaches = o.code === '043' ? (chunks[districtKey] ??= new Batch(steps, fixtures)) : undefined
+    // Through the library glass, keep Fairchild's steps and Caltech Hall's
+    // arcade in the surrounding district when the opaque shell is hidden.
+    const approaches = o.code === '043' || o.code === '032'
+      ? (chunks[districtKey] ??= new Batch(steps, fixtures)) : undefined
     structure(b, o, ground, loungeGlass[o.code] ?? glass, scene, approaches)
     roofDetails(b,o)
     if (o.code === '018') equipment(b, o)

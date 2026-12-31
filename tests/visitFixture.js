@@ -35,6 +35,7 @@ vi.mock('../src/cafeView', async (original) => ({
 }))
 vi.mock('../src/hallView', () => ({
   hallView: () => ({}),
+  techView: () => ({}),
   diningView: () => ({}),
   loungeView: () => ({}),
   libraryView: () => ({}),
@@ -56,7 +57,7 @@ beforeEach(() => {
   stubRoomCanvas()
   const makeCanvas = document.createElement
   document.createElement = (tag) => {
-    if (tag === 'button') return { append() {} }
+    if (tag === 'button') return { append() {}, setAttribute() {}, remove() {} }
     const node = makeCanvas(tag)
     Object.assign(node.getContext('2d'), {
       closePath() {},

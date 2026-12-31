@@ -1,7 +1,8 @@
 import { buildingSpaces, spaceKey } from '../buildingSpaces'
 
 // Match the stable scene IDs, never the order of a translated title.
-// See docs/bechtel-residence.md, docs/dabney-library.md, docs/avery-library.md and docs/hameetman-center.md.
+// See docs/bechtel-residence.md, docs/techhub.md, docs/dabney-library.md,
+// docs/avery-library.md and docs/hameetman-center.md.
 const photos = 'Based on photographs'
 const plan = 'Representative suite · sample plan'
 const club = 'Representative layout · shared photo'
@@ -14,6 +15,7 @@ const sources = {
   '014-6': [plan, '6 bedroom suite'],
   '014-7': [plan, '8 bedroom suite'],
   '014-8': [plan, '12 bedroom suite'],
+  '032-1': ['Design views and video · dimensions estimated', 'TechLab 3D printing vinyl cutting plotter'],
   '040-1': ['Floor plan and photographs · furnishings estimated', 'Dabney reading room current periodicals'],
   '040-2': ['Floor plan · finishes estimated', 'basement AV materials microfiche'],
   '051-1': [photos, 'bookstore'],

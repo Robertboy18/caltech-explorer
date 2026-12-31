@@ -98,6 +98,33 @@ test('a blocked return door falls back to the directory spot', () => {
   expect(next.p).toMatchObject(next.spot)
 })
 
+test('the elevator still responds at the face of each TechHub door', () => {
+  for (const z of [-1.65,1.53]) {
+    const {rooms} = campus(entrance('032'))
+    rooms.restorePose({room:'032-1',x:-4.25,z,yaw:1.57,pitch:0})
+    rooms.update({running:false},0,false)
+    expect(ui.$('#interact').textContent).toContain('9th floor')
+    rooms.interact()
+    expect(rooms.location().code).toBe('032')
+  }
+})
+
+test('both west lifts lead between the same two Caltech Hall stops', () => {
+  for (const z of [-1.65,1.53]) {
+    const {rooms,p} = campus(entrance('032'))
+    rooms.restorePose({room:'032',x:-4.8,z,yaw:0,pitch:0})
+    for (const [code,title] of [['032-1','TechHub'],['032','9th floor']]) {
+      rooms.update({running:false},0,false)
+      expect(ui.$('#interact').textContent).toContain(title)
+      rooms.interact()
+      expect(rooms.location().code).toBe(code)
+      expect(rooms.location().here.z).toBeCloseTo(z)
+      expect(rooms.tabPose().room).toBe(code)
+      expect(p.yaw).toBeCloseTo(-Math.PI/2)
+    }
+  }
+})
+
 test("another building's return door falls back to the directory spot", () => {
   const { returnTo } = reload(walkIn(entrance('032')).rooms.tabPose())
   expect(returnTo).toBeDefined()

@@ -22,6 +22,11 @@ export function hallView(world, base, cull) {
   )
 }
 
+export function techView(world, base, cull, { panes, screens }) {
+  return windowView(world, cull, 'Caltech Hall exterior', panes,
+    new Vector3(-77.5, base, 92), 0, false, null, screens)
+}
+
 export function diningView(world, cull) {
   const panes = windows.map(
     (u) => new Box3(new Vector3(u - 0.46, 0.49, 5.85), new Vector3(u + 0.46, 2.92, 6.12)),
