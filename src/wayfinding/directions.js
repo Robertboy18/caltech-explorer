@@ -3,7 +3,8 @@ import { approaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, lookAhead, heading, distance, angle, frameBudget } from './journey.js'
-import { roadGraph, driveRoute, cartFits } from '../gameplay/navigation/drive.js'
+import { roadGraph, cartFits } from '../gameplay/navigation/drive.js'
+import { driveToEntrance } from './cartAccess.js'
 import { destinationMemory } from '../gameplay/navigation/places.js'
 import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
@@ -186,7 +187,7 @@ export function directions({
     const solid = world.cartBlocked ?? ((x, z) => world.bikeBlocked(x, z, false))
     const wide = !!world.cartBlocked || document.body.classList.contains('room-joined')
     const fits = cartFits(solid, wide ? 0 : 0.1)
-    const found = await driveRoute(roads, [p.x, p.z], goals, fits, frameBudget(signal))
+    const found = await driveToEntrance(roads, [p.x, p.z], place, goals, fits, frameBudget(signal))
     if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
     return null
   }
