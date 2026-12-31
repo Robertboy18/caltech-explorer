@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { northWalk, northWalkBarrier, passage } from '../src/chen'
-import { staticBlock } from '../rooms/playfield.js'
+import { arrivalBlock, flightBlock, nearDetail, staticBlock } from '../rooms/playfield.js'
 import { east, frontZ, rail, turnZ, walkX, west } from '../src/chenPlan'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex } from '../src/geo'
@@ -11,6 +11,22 @@ import { flightBlocked, obstruction } from '../src/navigation'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { waterEdges } from '../src/water'
 import { grid, survey } from './terrainFixture'
+
+test.each([-346.9,-345.1,-343.9,-342,-339.56])('Wilson marker covers both clearance tiles at z=%s', z => {
+  const cap=grid.elevation(-230.45,-343.32)+1.94
+  for (const x of [-230.75,-230.45,-230.17]) {
+    expect(nearDetail(x,z,0)).toBe(true)
+    expect(staticBlock(x,z)).toBe(true)
+    expect(arrivalBlock(x,z)).toBe(true)
+    expect(arrivalBlock(x,z,true)).toBe(true)
+    expect(flightBlock({x,z,y:cap+.94})).toBe(true)
+    expect(flightBlock({x,z,y:cap+1.06})).toBe(false)
+  }
+  for (const x of [-240.47,-235,-231.72,-229.04]) {
+    expect(staticBlock(x,z), String(x)).toBe(false)
+    expect(flightBlock({x,z,y:cap+.85}), String(x)).toBe(false)
+  }
+})
 
 function walk(y = 0) {
   const steps = stepIndex()
