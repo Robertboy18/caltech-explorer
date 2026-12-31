@@ -1,5 +1,6 @@
 import { hallArcades, hallBarrier } from './hallArcades'
 import { galleryGuards } from './galleryGuards'
+import { haleBust } from './world/haleBust'
 import { galleryWest, westTile } from './galleryWest'
 import { center, z0, level, pitch, radius, spring, galleryBarrier } from './galleryPlan'
 
@@ -36,6 +37,7 @@ export function mallArcade(b) {
   }
   galleryWest(b)
   galleryGuards(b)
+  haleBust(b)
   for (let i = -3.5; i <= 3.5; i++) {
     box(i * pitch, 1.25, 0, 0.64, 3.1, 2.3, stone)
     box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)

@@ -252,6 +252,20 @@ test('every campus sign is painted at its own size', () => {
   }
 })
 
+test('Hale lettering faces Beckman Mall on the north face of the plinth', () => {
+  const rows = signs().filter(m => Math.abs(m.position.x+32.5)<.001 &&
+    m.position.z > 54.62 && m.position.z < 54.74)
+  expect(rows).toHaveLength(2)
+  const labels = rows.map(m => painted.find(p => p.canvas === m.material.map.image).args[0])
+  expect(labels).toEqual(['George Ellery Hale','1868 – 1938'])
+  expect(rows[0].position.y).toBeGreaterThan(rows[1].position.y)
+  for (const m of rows) {
+    expect(m.rotation.y).toBeCloseTo(Math.PI)
+    expect(m.geometry.parameters.width).toBeLessThan(.61)
+    expect(m.material.depthWrite).toBe(false)
+  }
+})
+
 test('the two raised rows sit above the main Gates doors and retain their own soft shadow', () => {
   const all = signs()
   const {wall,o} = roofSamples('044')

@@ -2,6 +2,7 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { galleryGuards } from '../src/galleryGuards.js'
+import { haleSolid } from '../src/galleryPlan.js'
 import { muddVolumes } from '../src/muddRoof.js'
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
 import { powellTree } from '../src/powellLawn.js'
@@ -227,6 +228,7 @@ export function flightPanels(buildings, ground, refine) {
   }
   eastPanels(solid,home.base)
   galleryGuards({beam(){},steps:{solids:{box}}})
+  haleSolid(box)
   courtPanels(solid)
   // Inscribe each bollard within its round collision volume.
   for (const [x,z] of [...courtLights,...pageLights]) {

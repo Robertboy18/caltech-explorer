@@ -27,6 +27,14 @@ export function galleryContact(x, z, eye, floor) {
 }
 
 export const guardBays = Object.freeze([-44.08, -36.36])
+// One finite box for both the browser and the room's flight survey.
+export const hale = Object.freeze({
+  x: center, z: z0 - .05, width: .676, depth: .54, stone: 1.69, bronze: .468,
+})
+export function haleSolid(box) {
+  const { x,z,width,depth,stone,bronze } = hale
+  box(x,z,width,depth,0,level-.006,level+stone+bronze)
+}
 // Heights are world Y. The top matches the level return of the stair rails.
 export const guard = Object.freeze({
   z: 53.98,

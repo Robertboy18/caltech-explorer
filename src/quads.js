@@ -4,6 +4,7 @@ import { garageFront } from './p3'
 import { marker } from './world/parkingDrive'
 import { poolParasols } from './poolParasols'
 import { mallArcade } from './mall'
+import { haleLetters } from './world/haleBust'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 import { kelloggFace } from './throopClock'
@@ -110,6 +111,7 @@ export function campusEntrances(b, ground, sign) {
   for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
     sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
+  haleLetters(sign,ground)
   poolParasols(b, ground)
   libraryLettering(sign,ground)
   // California Avenue garage is below North Field. Only its headwall,
