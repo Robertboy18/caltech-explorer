@@ -175,6 +175,8 @@ test('north-facing sign and banners use the existing Braun sheet without enlargi
     expect(mesh.material.map.image).toMatchObject({width:1536,height:256})
     expect(text).toContain('WELCOME')
     expect(text).toContain('CALTECH ATHLETICS')
+    expect(text.filter(s=>s==='CALTECH')).toHaveLength(5)
+    expect(text.filter(s=>s==='BEAVERS')).toHaveLength(5)
     const { position:p, normal:n, uv } = mesh.geometry.attributes
     let entrance=0
     for (let i=0;i<p.count;i++) if (p.getZ(i)<365) {

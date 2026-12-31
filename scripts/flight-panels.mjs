@@ -25,6 +25,8 @@ import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
 import { nameWall } from '../src/world/brownName.js'
 import { stopSolids } from '../src/tennisVerge.js'
+import { poolWalk } from '../src/world/poolWalk.js'
+import { railPanels } from '../src/world/poolRail.js'
 import { fieldVerge } from '../src/fieldGarden.js'
 import { crossingPosts } from '../src/crossingSignals.js'
 import { gateVerge } from '../src/gateVerge.js'
@@ -195,6 +197,8 @@ export function flightPanels(buildings, ground, refine) {
     brownSolids(gym.base,panel)
     nameWall(gym.base,panel)
     fieldVerge(probe,ground)
+    railPanels(panel)
+    poolWalk(probe,ground)
     courtSolids(ground,box)
     stairPanels(box)
     driveSolids(box)

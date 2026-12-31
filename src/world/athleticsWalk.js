@@ -1,3 +1,4 @@
+import { poolFaces } from './poolWalk'
 import { athleticMark } from './athleticMark'
 import { sites } from '../tennis'
 
@@ -136,8 +137,8 @@ export function entranceLabels(ctx,ground,p,uv,indices) {
       ctx.fillText('CALTECH ATHLETICS',width/2,20,width-5)
     }
     ctx.save()
-    ctx.translate(width/2,tall?72:55)
-    ctx.scale(.296,.242)
+    ctx.translate(width/2,tall?72:48)
+    ctx.scale(tall?.296:.175,tall?.242:.151)
     ctx.translate(-256,-187)
     athleticMark(ctx)
     ctx.restore()
@@ -150,16 +151,24 @@ export function entranceLabels(ctx,ground,p,uv,indices) {
       ctx.font='bold 27px Arial, sans-serif'
       ctx.fillText('WELCOME',0,0,158)
     } else {
+      ctx.font='900 17px Arial, sans-serif'
+      ctx.fillText('CALTECH',width/2,15,width-10)
+      ctx.font='bold 12px Arial, sans-serif'
+      ctx.fillText('BEAVERS',width/2,78,width-24)
       ctx.font='bold 21px Arial, sans-serif'
       ctx.fillText(principles[i]+'.',width/2,108,width-6)
     }
     ctx.restore()
-    const n=p.length/3
-    // North face. A person walking south sees west on their right.
-    for (const v of [-1,1]) for (const u of [-1,1]) {
-      p.push(x-u*w*.491,y+v*h*.488,z-d/2-.007)
-      uv.push((X+(v<0?height:0))/1536,1-(Y+(u<0?width:0))/256)
+    const label=(pt)=>{
+      const n=p.length/3
+      for (const v of [-1,1]) for (const u of [-1,1]) {
+        p.push(...pt(u,v))
+        uv.push((X+(v<0?height:0))/1536,1-(Y+(u<0?width:0))/256)
+      }
+      indices.push(n,n+1,n+3,n,n+3,n+2)
     }
-    indices.push(n,n+1,n+3,n,n+3,n+2)
+    // North face. A person walking south sees west on their right.
+    label((u,v)=>[x-u*w*.491,y+v*h*.488,z-d/2-.007])
+    if (!tall) poolFaces(i,ground,label)
   })
 }

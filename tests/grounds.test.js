@@ -54,7 +54,9 @@ test('an enclosed level deck joins both gyms and keeps approaches open', () => {
     }
   }
   for (let x = -170; x <= -115; x += 0.25) {
-    expect(!!wall(x, 414)).toBe(true)
+    // North piers surveyed behind the walkway and border, aligned to B23.
+    expect(!!wall(x, 415.04)).toBe(true)
+    expect(!!wall(x, 413.48)).toBe(false)
     expect(!!wall(x, 449.8)).toBe(true)
     expect(!!wall(x, 411)).toBe(false)
   }

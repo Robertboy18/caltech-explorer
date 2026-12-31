@@ -1,4 +1,5 @@
 import { Color, IcosahedronGeometry } from 'three'
+import { strapLeaves } from './world/strapLeaves'
 import { hedge } from './screenHedge'
 import { tube } from './tennisCrossing'
 import { tennisVerge } from './tennisVerge'
@@ -111,20 +112,9 @@ const globe = new IcosahedronGeometry(1,1)
 // Strap leaves along the pavement edge. Keep the grass low and in the
 // close batch. The flower border behind it carries the distant silhouette.
 function leafBorder(b, g) {
-  const colors = ['#87ac53', '#73a44d', '#9fba61']
   for (let i=0; i<43; i++) {
     const x=-64+.55*i, z=414.24+.12*Math.sin(i*17), y=g(x,z)-.054
-    for(let j=0; j<9; j++) {
-      const angle=i+2.4*j, c=Math.cos(angle), s=Math.sin(angle)
-      const point = (r,h,w)=>[x+c*r-s*w,y+h,z+s*r+c*w]
-      const reach=.12+j*.024, h=.51-.025*j+.058*Math.sin(j*5+i)
-      const color=colors[(j+i)%3]
-      const left=point(.54*reach,.75*h,-.049), right=point(.54*reach,.75*h,.049)
-      b.quad(point(0,0,-.023),point(0,0,.023),right,left,color,.44)
-      b.vertex(...left,color)
-      b.vertex(...right,color)
-      b.vertex(...point(reach,h,0),color,1.32)
-    }
+    strapLeaves(b,x,y,z,i)
   }
 }
 
