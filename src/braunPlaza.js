@@ -4,6 +4,8 @@ import { entranceLabels } from './world/athleticsWalk'
 import { windowGlow } from './lighting'
 import {
   gymYaw,
+  northDoor,
+  northPitch,
   gymPoint,
   gymPitch,
   reveal,
@@ -350,19 +352,19 @@ export function gymSide(b, o, sideIndex, len, pos, put) {
     const u = 14.12
     box(u, 1.89, 0.036, 2.53, 4.15, 0.11, stone)
     for (const s of [-1, 1]) {
-      box(u + s * 0.514, 1.24, 0.097, 0.994, 2.67, 0.114, '#c7c3b8')
+      box(u + s * 0.514, 1.18, 0.097, 0.994, 2.52, 0.114, '#ce5625')
       box(u + s * 0.114, 1.12, 0.175, 0.037, 0.48, 0.051, iron)
       fixture(lamp, u + s * 1.76, 3.31)
     }
-    box(u, 3.17, 0.094, 2.11, 1.08, 0.108, iron)
-    for (let i = 0; i < 6; i++) box(u, 2.77 + i * 0.15, 0.16, 2.03, 0.066, 0.079, '#524c45')
+    box(u, 3.23, 0.094, 2.11, 1.39, 0.108, iron)
+    for (let i = 0; i < 8; i++) box(u, 2.69 + i * 0.15, 0.16, 2.03, 0.066, 0.079, '#524c45')
     return
   }
   // The 2023 tower view locates the glazed door at x=-212.18.
   // The September 2024 walk resolves the other two leaves and five
   // projecting banners. Bay spacing, trim and guard lengths are fits.
   // None of the three side doors is the public plaza entrance.
-  const door = 22.06, pitch = 3.35
+  const door = northDoor, pitch = northPitch
   for (let i = 0; i < 6; i++) {
     const u = door - pitch * i
     const leaf = i === 0 || i === 3 || i === 4
@@ -395,7 +397,6 @@ export function gymSide(b, o, sideIndex, len, pos, put) {
     const u=door-i*pitch
     for (const y of [3.242,4.042]) box(u,y,.44,.042,.046,.894,iron)
     box(u,3.642,.471,.038,.776,.67,'#ad422b')
-    for(const y of [3.428,3.873])box(u,y,.471,.048,.046,.491,'#edd4ab')
   }
   // Surveyed low returns at (-213.3,392.5) agree with the short
   // western return. Match collision to the rotation of this edge.
