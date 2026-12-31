@@ -45,8 +45,13 @@ test('both arms of the P3 descent use the stair cut and the open canopy', () => 
 test('shared P3 heights, lane edges, bar and parking marker match the driveway',()=>{
   for(const z of [400.25,401.5,403.5,405.25,406.5]) {
     for(let x=-96;x<-51;x+=.125) {
-      const y=x< -95 ? -8.215+(x+95)*.06 : x<=-60 ? -6.70+(x+80)*.101 :
+      const slab=x< -95 ? -8.215+(x+95)*.06 : x<=-60 ? -6.70+(x+80)*.101 :
         x<=-54 ? -4.68+(x+60)*.074 : -4.236+(x+54)*.034
+      // The level map samples eighth-metre cell centers. At the crossing
+      // the low concrete refuge is the top surface within the red curb.
+      const u=x+.0625, v=z+.0625
+      const curb=(u-Math.max(-53,Math.min(-51.47,u)))**2+(v-403.37)**2<=1.02**2
+      const y=curb ? -4.16+.029*(u+54) : slab
       expect(Math.abs(ground(x,z)-y),[x,z].join()).toBeLessThan(.04)
       expect(arrivalBlock(x,z)).toBe(false)
       expect(arrivalBlock(x,z,true)).toBe(false)
@@ -63,6 +68,28 @@ test('shared P3 heights, lane edges, bar and parking marker match the driveway',
   for (let z=283;z<286.25;z+=.125) {
     expect(arrivalBlock(-53.47,z,true)).toBe(false)
     expect(Math.abs(ground(-53.47,z)+2.81)).toBeLessThan(.025)
+  }
+})
+
+test('the fourth Brown palm still blocks the close side of its eastern tile', () => {
+  expect(staticBlock(-39.95,417.25)).toBe(true)
+  expect(staticBlock(-39.42,417.25)).toBe(false)
+})
+
+test('the four leaning palms at Brown keep the connecting walk open',()=>{
+  for(const [x,z] of [[-60.22,415.32],[-55.55,415.33],[-42.09,415.32],[-40.54,417.45]]) {
+    expect(arrivalBlock(x,z)).toBe(true)
+    expect(arrivalBlock(x,z,true)).toBe(true)
+    expect(staticBlock(x,z)).toBe(true)
+  }
+  for(let x=-65;x<=-40;x+=.125) {
+    expect(arrivalBlock(x,412.83)).toBe(false)
+    expect(arrivalBlock(x,412.83,true)).toBe(false)
+  }
+  for(const [x,z] of [[-49,416.7],[-46.4,416.8],[-52.6,416.42],[-58.9,416.93]]) {
+    expect(arrivalBlock(x,z)).toBe(true)
+    expect(flightBlock({x,z,y:-2.55})).toBe(true)
+    expect(flightBlock({x,z,y:-.24})).toBe(false)
   }
 })
 
