@@ -1,4 +1,4 @@
-// Broad and Linde inscriptions, drawn as flat strokes in the merged wall
+// Broad, Linde and Brown inscriptions, drawn as strokes in the merged wall
 // batch so they need no texture or extra draw call.
 export const ink = '#6f6a5e'
 
@@ -32,7 +32,9 @@ const glyphs = {
     [[.49, .38], [.54, .18], [.39, 0], [.16, 0], [0, .16]]] },
   T: { w: .66, paths: [[[0, 1], [.66, 1]], [[.33, 0], [.33, 1]]], feet: [[.33, 0]],
     beaks: [[[0, .82], [.01, 1]], [[.65, 1], [.66, .82]]] },
+  U: { w: .72, paths: [[[0, 1], [0, .33], [.045, .14], [.2, 0], [.52, 0], [.675, .14], [.72, .33], [.72, 1]]] },
   V: { w: .72, paths: [[[0, 1], [.36, 0], [.72, 1]]] },
+  W: { w: .98, paths: [[[0, 1], [.22, 0], [.49, .86], [.76, 0], [.98, 1]]] },
   X: { w: .72, paths: [[[0, 1], [.72, 0]], [[0, 0], [.72, 1]]] },
   Y: { w: .72, paths: [[[0, 1], [.36, .5]], [[.72, 1], [.36, .5], false], [[.36, .5], [.36, 0]]], feet: [[0, 1], [.72, 1], [.36, 0]] },
   ' ': { w: .5, paths: [] },

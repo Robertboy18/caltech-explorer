@@ -1,13 +1,13 @@
 import { libraryLettering } from './fairchildExterior'
 export { fairchild } from './fairchildExterior'
 import { garageFront } from './p3'
+import { marker } from './world/parkingDrive'
 import { poolParasols } from './poolParasols'
 import { mallArcade } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 import { kelloggFace } from './throopClock'
 const stone = '#cfbb9c',
-  edge = '#deccb1',
   ink = '#3a3936'
 const { PI } = Math
 
@@ -115,24 +115,35 @@ export function campusEntrances(b, ground, sign) {
   // California Avenue garage is below North Field. Only its headwall,
   // mouth and descending retaining walls stand above the turf.
   garageFront(b, ground)
-  const garage = facade(b, -64, ground(-64, 402), 402, PI / 2)
-  b.box(-64,-5.4,404.775,.88,3.15,6.45,"#a1907a")
-  b.box(-64,-5.4,396.5,.88,3.15,1,"#a1907a")
-  garage.box(0, 2.64, 0.62, 11.98, 0.24, 1.36, stone)
-  for (let s of [-1, 1]) {
-    garage.box(s * 5.74, 1.13, 4.1, 0.47, 3.3, 8.7, '#a89b88')
-    garage.box(s * 5.74, 2.77, 4.1, 0.56, 0.16, 8.7, edge)
-    garage.box(s * 4.47, 0.78, 0.62, 0.13, 2.87, 0.14, '#f3b23b')
-  }
-  sign(
-    -63.15,
-    402,
-    2.87,
-    10.32,
-    'P3   CALIFORNIA PARKING STRUCTURE',
-    PI / 2,
-    '#776857',
-    '#f3efe5',
-    0.74,
-  )
+  sign(...marker,.82,.48,parkingPlate,PI,'#f4f4f0','#292a2b',1.64)
+}
+
+// North-facing white marker beside the tennis walk. Draw in millimetres
+// so the disk stays round on the tall, narrow sign texture.
+function parkingPlate(ctx,w,h) {
+  ctx.scale(w/480,h/1640)
+  ctx.fillStyle='#be654b'
+  ctx.beginPath()
+  ctx.arc(151,299,243,0,2*PI)
+  ctx.fill()
+  ctx.fillStyle='#faf9f5'
+  ctx.font='bold 421px sans-serif'
+  ctx.fillText('P',152,304,303)
+  ctx.fillStyle='#202125'
+  ctx.font='italic 80px sans-serif'
+  ctx.fillText('Parking',283,499,308)
+  ctx.fillText('Garage',283,590,308)
+  ctx.font='italic 88px sans-serif'
+  ctx.fillText('3',209,687,95)
+  ctx.strokeStyle=ctx.fillStyle
+  ctx.lineWidth=31
+  ctx.beginPath()
+  ctx.moveTo(300,827)
+  ctx.lineTo(452,827)
+  ctx.moveTo(381,751)
+  ctx.lineTo(455,827)
+  ctx.lineTo(381,903)
+  ctx.stroke()
+  ctx.font='bold 57px sans-serif'
+  ctx.fillText('PAY STATION',240,1012,388)
 }

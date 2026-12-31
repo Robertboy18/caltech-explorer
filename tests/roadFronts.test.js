@@ -7,6 +7,10 @@ import { streetTrees } from '../src/wilsonLabs'
 import { eastBarrier } from '../src/eastCourts'
 
 test('driveways, footpaths and field gate remain open between wall ends', () => {
+  for(const z of [283.8,284.4,284.7,285.5]) {
+    expect(frontageBarrier(-58.6,z,0,.36)).toBe(false)
+  }
+  expect(frontageBarrier(-58.6,287.5,0,.22)).toBe(true)
   for (const [x,z] of [[145,186],[154,186],[-191,186],[-235,-291],[-235,-298.94],[-58.6,306],[287,4]]) {
     expect(frontageBarrier(x,z,0,.55)).toBe(false)
     expect(eastBarrier(x,z,0,.55)).toBe(false)

@@ -149,7 +149,7 @@ try {
         [358, -24, 362, -2], [378, -24, 383, -2], // Hill crossing posts
         [-47, 189, -40, 191], [-58, 206, -57, 208], [-34, 206, -33, 208],
         [-40, 365, -33, 381], [-40, 391, -36, 399], // Tennis rail, crossing and verge
-        [-126, 401, -112, 411], [-110, 410, -74, 416], // Pavilion, hedge and gym piers
+        [-126, 401, -112, 411], [-110, 410, -72, 416], // Pavilion, hedge and gym piers
         [117, -28, 124, -23], [121, -19, 126, -18], // West steps and name board
         [125, -33, 148, -23], // Jorgensen porch and inclined rails
         [-221, -267, -219, -259], // Wilson posts across Broad Walk
@@ -176,6 +176,7 @@ try {
         [-35, 460, -3, 473], // Barn doors, sail posts and weight racks
         [-38, 215, -35, 218], // Welcome pylon on the athletics walk
         [-60, 276, -51, 289], // P3 northeast stair and rail return
+        [-100, 394, -49, 411], // P3 driveway
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
         [-236.95, 469.6, -233.2, 473.9], // Morrisroe entrance
@@ -297,6 +298,7 @@ try {
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
         [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court
         [-8, 35, 35], [-7, 35, 35], // Both arms of the recessed P3 stair
+        ...Array.from({length:7},(_,i)=>[i-13,49,51]), // Two lanes below the pitch
       ]) {
         for (let tz = first; tz <= last; tz++) {
           const cells = new Int16Array(64 * 64)

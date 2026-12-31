@@ -5,7 +5,8 @@
 // underground garage beyond the lower landing isn't part of this visit.
 export const apron = -2.81, landing = apron-1.3, lower = landing-1.3
 export const stair = {
-  west:-57.875, turn:-56.625, start:-54, east:-52.75,
+  // Keep the complete return west of the mapped sidewalk at x=-53.88.
+  west:-59.25, turn:-58, start:-55.375, east:-54.125,
   north:283, middle:284.625, south:286.25,
 }
 export const canopy = {
@@ -16,25 +17,25 @@ export const tower = { x:-55.66, z:278.76, w:6.64, d:4.45, top:2.35 }
 export const lamps = [282.82,286.02]
 export const basket = [-54.35,282.28]
 const { west, turn, start, east, north, middle, south } = stair
-const bottom = lower-.19
+const bottom = lower-.19, lip = .01
 
 // Remove the ground behind the concrete risers. A pair of grade lines
 // immediately inside the retaining walls keeps the sidewalk level.
 export const fieldStairPatch = {
   left:-60, right:-51, north:279, south:291,
-  xs:[west-.024,west,start-.02,start,east,east+.024,-58.76,-52.12],
+  xs:[west-.024,west,start-lip,start,east,east+.024,-59.66,-52.12],
   zs:[north-.024,north,middle-.024,middle,south,south+.024,281.25,287.6],
   height(x,z,original) {
-    if (x< -58.77 || x> -52.1 || z<281.24 || z>287.61) return original(x,z)
+    if (x< -59.67 || x> -52.1 || z<281.24 || z>287.61) return original(x,z)
     if (x>=west && x<=east && z>=north && z<=south &&
         (z>=middle || x<start)) return bottom
     return apron
   },
 }
 
-export function descend(b) {
-  const tread = (l,r,n,s,top) =>
-    b.tread((l+r)/2,(top+bottom)/2,(n+s)/2,r-l,top-bottom,s-n,'#c5bdb1')
+function flights() {
+  const plates=[]
+  const tread = (l,r,n,s,top) => plates.push({l,r,n,s,top})
   const run=(start-turn)/7, rise=(apron-landing)/8
   for (let i=0;i<7;i++) {
     const x=start-i*run
@@ -43,6 +44,28 @@ export function descend(b) {
   }
   tread(west,turn,north,south,landing)
   tread(start,east,middle,south,lower)
+  return plates
+}
+
+const plates=flights()
+export function descend(b) {
+  for(const {l,r,n,s,top} of plates)
+    b.tread((l+r)/2,(top+bottom)/2,(n+s)/2,r-l,top-bottom,s-n,'#c5bdb1')
+}
+
+// An exact edge belongs to the higher of its two treads. Sampling just
+// the cell to the east would put the return flight one riser too low.
+export function stairLevel(x,z) {
+  if (x<west || x>east || z<north || z>south) return
+  const seam=1e-9
+  // Include the terrain mesh's centimetre-wide apron lip.
+  let h=bottom
+  if (z<middle && x>start-lip)
+    h=apron+(apron-bottom)*Math.min(0,(x-start)/lip)
+  for(const p of plates)
+    if (x>=p.l-seam && x<=p.r+seam && z>=p.n-seam && z<=p.s+seam)
+      h=Math.max(h,p.top)
+  return h
 }
 
 // Continuous rail envelopes down to the facing concrete. Leave 1.25 m

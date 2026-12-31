@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { grid, walk } from './terrainFixture'
 import { obstruction, flightBlocked } from '../src/navigation'
 import { fieldBarrier } from '../src/fields'
+import { stairLevel } from '../src/world/fieldStairPlan'
 
 const clear = () => false
 const blocked = (x,z,ride=false) => obstruction(clear,clear,walk,x,z,undefined,ride)
@@ -15,25 +16,36 @@ test('the east fence follows the recess behind the canopy and rejoins the open g
   expect(fieldBarrier(-59,306)).toBe(false)
 })
 
+test('the mapped sidewalk keeps its full width beside both flights',()=>{
+  // Western edge of Facilities path 1484. No recess in the through path.
+  for(let z=282.8;z<=286.45;z+=.02) {
+    for (const x of [-53.88,-53.625,-53.5,-53.25,-53,-52.75,-52.5]) {
+      expect(grid.elevation(x,z),[x,z].join()).toBeCloseTo(-2.81,3)
+      expect(walk(x,z)).toBeCloseTo(-2.81,3)
+      if (x>=-53.625) expect(blocked(x,z,true),[x,z].join()).toBeFalsy()
+    }
+  }
+})
+
 test('the exposed top landing is flush up to the first tread',()=>{
-  for (let x=-53.8;x> -54+.00001;x-=.003)
+  for (let x=-53.8;x> -55.375+.00001;x-=.003)
     expect(walk(x,283.66)).toBeCloseTo(-2.81,2)
 })
 
 test('cut lines stay hidden behind the concrete walls, with no daylight along the full length',()=>{
-  for(let x=-57.84;x< -52.72;x+=.042) {
-    for(const z of [282.955,286.295,...(x> -53.99?[284.58]:[])])
+  for(let x=-59.215;x< -52.72;x+=.042) {
+    for(const z of [282.955,286.295,...(x> -55.365?[284.58]:[])])
       expect(grid.elevation(x,z),[x,z].join()).toBeCloseTo(-2.81,2)
   }
   for(let z=283;z<286.25;z+=.041)
-    for (const x of [-57.92,-52.705]) expect(grid.elevation(x,z)).toBeCloseTo(-2.81,2)
+    for (const x of [-59.295,-54.08,-52.705]) expect(grid.elevation(x,z)).toBeCloseTo(-2.81,2)
 })
 
 test('the crossing reaches a flight down to the return and a second flight below it',()=>{
   const path=[]
-  for (let x=-50;x>=-57.25;x-=.025) path.push([x,283.8])
-  for (let z=283.8;z<285.5;z+=.025) path.push([-57.25,z])
-  for (let x=-57.25;x<=-53.56;x+=.025) path.push([x,285.5])
+  for (let x=-50;x>=-58.625;x-=.025) path.push([x,283.8])
+  for (let z=283.8;z<285.5;z+=.025) path.push([-58.625,z])
+  for (let x=-58.625;x<=-54.935;x+=.025) path.push([x,285.5])
   let previous=walk(...path[0]), drops=0
   for (const [x,z] of path) {
     const y=walk(x,z)
@@ -45,22 +57,42 @@ test('the crossing reaches a flight down to the return and a second flight below
     previous=y
   }
   expect(drops).toBe(16)
-  expect(walk(-57.24,284.75)).toBeCloseTo(-4.11,1)
+  expect(walk(-58.615,284.75)).toBeCloseTo(-4.11,1)
   expect(previous).toBeCloseTo(-5.41,1)
 })
 
+test('each riser sits on an eighth-metre room grid boundary',()=>{
+  for (const z of [283.8,285.5]) for(let i=0;i<30;i++){
+    const start=-58.5+i/8
+    const center=walk(start+.0625,z)
+    for(const dx of [.001,.031,.09,.124])
+      expect(walk(start+dx,z),[start+dx,z].join()).toBeCloseTo(center,4)
+  }
+})
+
+test('the survey adapter sees the high side of both nosings, including the landing',()=>{
+  for(const z of [283.8,285.5]) for(let i=0;i<=7;i++) {
+    const x=-58+i*.375
+    for(const delta of [-.0625,-.001,-1e-10,0,1e-10,.001,.0625]) {
+      expect(stairLevel(x+delta,z),[x,delta,z].join()).toBeCloseTo(walk(x+delta,z),5)
+    }
+  }
+  expect(stairLevel(-58.6,282.8)).toBeUndefined()
+  expect(stairLevel(-53.93,285)).toBeUndefined()
+})
+
 test('the apron has no drop beside a tread, handrail or side landing',()=>{
-  for (const [x,z] of [[-54.8,282.5],[-53.06,283.77],[-55.58,286.65],[-58.52,285.5]]) {
+  for (const [x,z] of [[-54.8,282.5],[-53.06,283.77],[-55.58,286.65],[-59.55,285.5]]) {
     expect(walk(x,z)).toBeCloseTo(-2.81,1)
     expect(grid.elevation(x,z)).toBeCloseTo(-2.81,1)
   }
-  for (const [x,z] of [[-57.88,284.32],[-54,283],[-55,286.25],[-52.75,285.5],[-54.25,284.625],
+  for (const [x,z] of [[-59.255,284.32],[-55.375,283],[-55,286.25],[-54.125,285.5],[-54.25,284.625],
     [-55.82,279.4],[-58.36,287.28],[-52.97,281.54]]) {
     expect(blocked(x,z),[x,z]+' on foot').toBe(true)
     expect(blocked(x,z,true),[x,z]+' riding').toBe(true)
   }
   for (let z=271;z<292;z+=.125) expect(blocked(-49.55,z,true)).toBeFalsy()
-  for (let x=-52.375;x>=-55.25;x-=.06) expect(blocked(x,283.8,true)).toBeFalsy()
+  for (let x=-52.375;x>=-56.625;x-=.06) expect(blocked(x,283.8,true)).toBeFalsy()
 })
 
 test('a flyer can pass below the open span and over both roof volumes',()=>{

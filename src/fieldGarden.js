@@ -18,9 +18,11 @@ export function plantTennisWalk(trees, shade) {
 }
 
 export function fieldSprig(x, z, h) {
+  if (x>=-99.6 && x<=-51.36 && z>395.24 && z<410.48) return 0
+  if (x>=-59 && x<=-51 && z>389 && z<=395.24) return Math.min(.45,h)
   if (z > 408.98 && z < 411.45) {
     if (x > -110.7 && x < -99.1) return 0
-    if (x >= -99.1 && x < -77.3) return z > 410.48 ? Math.min(0.46, h) : 0
+    if (x >= -99.1 && x < -51) return z > 410.48 ? Math.min(0.46, h) : 0
   }
   if (z > 365 && z < 369.86 && x > -33.34 && x < -30.54) return Math.min(0.48, h)
   return h
@@ -93,6 +95,7 @@ export function fieldVerge(b, ground) {
   hedge(b, ground, -31.95, 366.99, 2.65, 3.84, -2.04)
   // The wheeled path runs along the leaves, outside the woody core.
   hedge(b, ground, -88.2, 409.89, 21.8, 1.18, -2.81)
+  hedge(b, ground, -64.4, 409.66, 25.8, 1.25, -2.92)
   const lights = [-102.6, -98.4, -84.8]
   for (let i = 0; i < 41; i++) {
     const x = -105.23 + 0.577 * i,

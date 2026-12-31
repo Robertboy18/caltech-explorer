@@ -23,6 +23,7 @@ import { keckSeats } from '../src/keckSeats.js'
 import { labApproaches } from '../src/labStoops.js'
 import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
+import { nameWall } from '../src/world/brownName.js'
 import { stopSolids } from '../src/tennisVerge.js'
 import { fieldVerge } from '../src/fieldGarden.js'
 import { crossingPosts } from '../src/crossingSignals.js'
@@ -45,6 +46,7 @@ import { labProjections, copingReach, guggenheimRear } from '../src/flightLabPla
 import { keckPanels } from '../src/labOverhangs.js'
 import { barnSolids } from '../src/world/barnPlan.js'
 import { courtSolids } from '../src/world/athleticsWalk.js'
+import { driveSolids } from '../src/world/parkingDrive.js'
 import { stairPanels } from '../src/world/fieldStairPlan.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
@@ -191,9 +193,11 @@ export function flightPanels(buildings, ground, refine) {
   if (gym) {
     crossingRails(ground,box)
     brownSolids(gym.base,panel)
+    nameWall(gym.base,panel)
     fieldVerge(probe,ground)
     courtSolids(ground,box)
     stairPanels(box)
+    driveSolids(box)
     // The Barn follows the track, just under one degree off axis. Tile
     // the thin sides instead of bounding the whole face across a door.
     barnSolids((x,z,w,d,a,lo,hi)=>{

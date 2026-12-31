@@ -16,7 +16,6 @@ vi.mock('../src/houseCourts', () => ({ houseSteps() {} }))
 vi.mock('../src/jorgensenEntry', () => ({ labEntry() {} }))
 vi.mock('../src/annenberg', () => ({ stairTreads() {} }))
 vi.mock('../src/lilyEntry', () => ({ lilyEntry() {} }))
-vi.mock('../src/p3', () => ({ garageSteps() {} }))
 vi.mock('../src/pondBridges.js', () => ({ pondDeck() {} }))
 vi.mock('../src/westLawn', () => ({ stairPaths: (paths) => paths }))
 

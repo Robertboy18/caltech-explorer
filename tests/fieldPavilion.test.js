@@ -37,18 +37,18 @@ test('stone post bases, header, centre rail and lower opening meet the grade',()
   for(const x of [-58.36,-52.97]) for(const z of [281.54,287.28])
     for(let y=-2.83;y<.17;y+=.05) expect(solid(x,y,z),[x,y,z].join()).toBe(true)
   for(let x=-57.85;x<=-52.86;x+=.08) expect(solid(x,-.062,281.54)).toBe(true)
-  for(let z=283.16;z<284.5;z+=.095) expect(solid(-54.125,-1.78,z)).toBe(false)
-  for(let x=-56.6;x< -52.8;x+=.1) expect(solid(x,-1.78,284.625)).toBe(true)
+  for(let z=283.16;z<284.5;z+=.095) expect(solid(-55.5,-1.78,z)).toBe(false)
+  for(let x=-57.975;x< -54.175;x+=.1) expect(solid(x,-1.78,284.625)).toBe(true)
   expect(solid(-53.38,-1.78,283.85)).toBe(false)
-  expect(solid(-52.75,-4.63,285.55)).toBe(true)
+  expect(solid(-54.125,-4.63,285.55)).toBe(true)
 })
 
 test('the upper handrail bracket has a continuous post back to the north wall',()=>{
   const {solid}=built()
   for (let i=0; i<=40; i++)
-    expect(solid(-54.34125,-2.815+.02125*i,283)).toBe(true)
+    expect(solid(-55.71625,-2.815+.02125*i,283)).toBe(true)
   for (let j=0; j<=8; j++)
-    expect(solid(-54.34125,-2.17,283+.01*j)).toBe(true)
+    expect(solid(-55.71625,-2.17,283+.01*j)).toBe(true)
 })
 
 test('only the enclosure lid reaches the flat roof elevation',()=>{

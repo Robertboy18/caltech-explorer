@@ -260,6 +260,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       const span = len/bays
       for(let i=0; i<bays; i++) {
         const u = (i+.5)*span
+        // The last bay of the short service wing is the east side of
+        // the aggregate name wall. The smooth fascia continues over it.
+        if (edge === 5 && i === bays-1) continue
         if ((edge === 11 && i === bays-4) || (edge === 5 && i === 2)) {
           const [x,,z] = pos(u,0,.22), v = ground(x,z) - o.base
           panel(u,v,span,2.51,.084,'#35414c')
