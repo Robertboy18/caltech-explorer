@@ -1,10 +1,9 @@
 import { poolFaces } from './poolWalk'
 import { athleticMark } from './athleticMark'
-import { sites } from '../tennis'
+import { sites, spectatorBays as seats } from '../tennis'
 
 // C45 spectator bays. Heights relative to the middle of each frame,
 // from the three low lines in the B23 point cloud. All dimensions in m.
-const seats = [[-35.43,260.76],[-35.58,335.48]]
 const zinc = '#c2c5c3', rail = '#8b908f', orange = '#c9472a'
 const entrance = { x:-36.75, z:216.18, w:.918, h:2.34, d:.099 }
 export const principles = ['Develop','Collaborate','Compete','Excel','Transform']

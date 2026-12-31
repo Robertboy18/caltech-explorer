@@ -14,6 +14,7 @@ import { deckBarrier } from './aquatics'
 import { mallBarrier } from './mall'
 import { paceRoute, rejoinPhase, turnout } from './stroll'
 import { complete } from './loadSlices'
+import { spectatorBays } from './tennis'
 
 // Use straight stretches of footway so a walker never cuts across a bend.
 export function walkingRoutes(data, ground, wet, at) {
@@ -55,11 +56,17 @@ export function* routeBatches(
         const a = x + t * dx,
           c = z + t * dz,
           h = ground(a, c)
+        // The west shoulder narrows at the two 5.79 m spectator bays.
+        // Keep a second walking radius there and full clearance to the east.
+        const court = a > -35 && a < -34 &&
+          spectatorBays.some(([bx,bz]) => a > bx && a < bx+1.2 && Math.abs(c-bz)<3.5)
+        const left = court && dz < -.99 ? .22 : .45
+        const right = court && dz > .99 ? .22 : .45
         if (
           Math.abs(h - y) > 0.17 ||
           !clear(a, c) ||
-          !clear(a + dz * 0.45, c - dx * 0.45) ||
-          !clear(a - dz * 0.45, c + dx * 0.45)
+          !clear(a + dz * left, c - dx * left) ||
+          !clear(a - dz * right, c + dx * right)
         ) {
           ok = false
           break
