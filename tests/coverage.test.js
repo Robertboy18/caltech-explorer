@@ -32,8 +32,8 @@ test('the model index covers every coded exterior with its original survey ID an
     buildings: 194,
     codes: 150,
     returns: 192,
-    // 44 from photographs and Page's illustrated entry hall.
-    rooms: 45,
+    // 45 from photographs and Page's illustrated entry hall.
+    rooms: 46,
   })
   expect(new Set(records.map((row) => row.building)).size).toBe(sites.length)
   for (const row of records) {
@@ -55,7 +55,7 @@ test('the collection keeps modeled rooms, shared numbers and detached buildings 
   expect(pick('Catalina').some((row) => row.code === '221')).toBe(true)
   expect(matchRecords(records, '', 'missing-roof')).toHaveLength(2)
   expect(pick('spiral stair')[0].code).toBe('016')
-  expect(matchRecords(records, '', 'rooms').flatMap((row) => row.rooms)).toHaveLength(45)
+  expect(matchRecords(records, '', 'rooms').flatMap((row) => row.rooms)).toHaveLength(46)
   expect(pick('Einstein Suite')[0].rooms.map(roomKey)).toEqual(['061', 'einstein'])
   expect(pick('120').length).toBe(2)
   expect(pick('096C')[0].code).toBe('096C')
@@ -69,7 +69,7 @@ test('the map selects a small building by position without moving to unrelated s
 })
 
 test('the 23 additional views live under their own seven footprints without duplicating primary entries', () => {
-  expect(summary).toMatchObject({ interiorFootprints: 43, rooms: 45, spaces: 23, destinations: 68 })
+  expect(summary).toMatchObject({ interiorFootprints: 44, rooms: 46, spaces: 23, destinations: 69 })
   const additions = records.filter((r) => r.spaces.length)
   expect(additions.map((r) => r.code).sort()).toEqual(['014', '032', '040', '046', '051', '054', '099'])
   expect(matchRecords(records,'gong','rooms')[0].spaces[0].key).toBe('054-1')

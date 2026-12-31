@@ -10,7 +10,17 @@ const tiers = (d, front, count, pitch, step, curve = 0) => ({
   curve,
 })
 
+// One bay at the upper exit spans a whole doorway. Use the same adjusted
+// edges to lay out chairs, build the treads and resolve visitors' heights.
+const bridge = { ...tiers(6.9, 3.3, 13, .75, .284), landing: 6 }
+bridge.edges = Array.from({length: bridge.count + 2}, (_, i) => {
+  const offset = i === 11 ? -.182 : i === 12 ? .182 : 0
+  return bridge.first + i * bridge.pitch + offset
+})
+
 export const lectureTiers = {
+  // East Bridge has a level cross-aisle in place of the seventh riser.
+  '033E': bridge,
   '046': tiers(6.7, 3.58, 8, 0.964, 0.163),
   '072': tiers(8, 3.63, 10, 0.961, 0.284),
   '074': tiers(7.7, 3.63, 10, 0.961, 0.197, 0.014),
@@ -24,7 +34,9 @@ export const lectureBend = (code, x) => x * x * lectureTiers[code].curve
 
 // Height of the floor underfoot, without the eye height.
 export function lectureHeight(code, x, z) {
-  const { first, count, pitch, step } = lectureTiers[code]
-  const row = Math.floor((z + lectureBend(code, x) - first) / pitch) + 1
-  return step * Math.max(0, Math.min(count, row))
+  const { first, count, pitch, step, landing, edges } = lectureTiers[code]
+  const row = edges ? edges.findLastIndex(edge => z >= edge) + 1
+    : Math.floor((z + lectureBend(code, x) - first) / pitch) + 1
+  const level = landing !== undefined && row > landing ? row - 1 : row
+  return step * Math.max(0, Math.min(count, level))
 }

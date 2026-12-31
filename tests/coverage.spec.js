@@ -23,11 +23,11 @@ test('the offline survey links to a particular footprint, room and its original 
   await page.click('#evidence-open')
   const matches = page.locator('.evidence-record')
   await expect(matches).toHaveCount(194)
-  await expect(page.locator('.coverage-totals b')).toHaveText(['194', '192', '45', '23'])
+  await expect(page.locator('.coverage-totals b')).toHaveText(['194', '192', '46', '23'])
   const filter = page.locator('#coverage-filter')
   for (const [key, n] of [
     ['missing-roof', 2],
-    ['rooms', 43],
+    ['rooms', 44],
     ['all', 194],
   ]) {
     await filter.selectOption(key)
