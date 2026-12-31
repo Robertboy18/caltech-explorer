@@ -4,7 +4,7 @@ import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, la
 import { flightTrace } from './flightTrace'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
-import { packPose, reactions, staleSnapshot, surveyAccess, visitFlags } from './protocol'
+import { nearby, packPose, reactions, staleSnapshot, surveyAccess, visitFlags } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
 import { tourClient } from '../gameplay/tours/client'
@@ -48,6 +48,7 @@ export function together(api) {
     races,
     // And by one which runs hide-and-seek.
     seekable,
+    market = false,
     surveys = {},
     // The latest text or request, until it is opened or waved away.
     ring = null,
@@ -80,7 +81,7 @@ export function together(api) {
     share(true)
     return wire.send({ ...payload, type })
   }
-  const context = { ...api, now, action, connected: () => active, seated: () => panel.seated() }
+  const context = { ...api, now, action, market: () => market, connected: () => active, seated: () => panel.seated() }
   const shared = [objects(context), activities(context)]
   function sync(msg) {
     anchor = msg.now + delay
@@ -570,6 +571,7 @@ export function together(api) {
   }
   function receive(msg) {
     if (msg.type === 'joined') {
+      market = msg.menu === 1
       id = msg.id
       football = msg.football
       tourable = msg.tours
@@ -811,6 +813,11 @@ export function together(api) {
   return {
     link,
     open: panel.open,
+    hasCompany() {
+      if (!active || hide.restricted()) return false
+      const me = pose()
+      return state.players.some(peer => peer.id !== id && !peer.away && !peer.hidden && nearby(me,peer.pose))
+    },
     now,
     action,
     send,

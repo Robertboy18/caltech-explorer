@@ -115,8 +115,12 @@ export function objects(api) {
       }
       return distance
     },
-    order(pastry) {
-      send('order', { pastry })
+    get menu() {
+      return api.market?.() === true
+    },
+    order(selection) {
+      if (Array.isArray(selection)) return this.menu && send('orderMenu', { basket:selection })
+      return send('order', { pastry:selection })
     },
     collect(ticket) {
       send('collect', { ticket })
@@ -135,6 +139,7 @@ export function objects(api) {
         elapsed: current ? at - current.start : brewTime + returnTime,
         collected: !current || current.collected,
         pastry: current?.pastry,
+        drink: current?.drink,
         waiting,
       }
     },

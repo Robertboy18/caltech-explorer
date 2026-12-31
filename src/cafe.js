@@ -1,3 +1,4 @@
+import { validBasket, packing, describeItem } from './shared/contracts/marketMenu'
 import { roomObjects } from './roomObjects'
 import { brewTime, returnTime, atRegister, atHandoff } from './roomRules'
 import { seating } from './seating'
@@ -42,18 +43,28 @@ function readOrder() {
     if (current !== observed) pending = current
     observed = current
   } catch { /* Cookies blocked. */ }
-  if (!pending || !/^[1-9]\d{0,8}\.[01]\.\d{13}$/.test(pending)) return
-  const [ticket, pastry, placed] = pending.split('.').map(Number)
+  if (!pending || !/^[1-9]\d{0,8}\.[a-z0-9:~-]{1,300}\.\d{13}$/.test(pending)) return
+  const [number, items, placed] = pending.split('.')
+  const ticket = Number(number)
+  const basket = items === '0' || items === '1' ? undefined : items.split('~')
+  if (basket && !validBasket(basket)) return
+  const contents = basket ? { basket, ...packing(basket) } : { pastry: items === '1' }
   const elapsed = Date.now() - placed
   if (elapsed >= 0 && elapsed < lifetime * 1000)
-    return { ticket, pastry: Boolean(pastry), readyAt: performance.now() + brewTime - elapsed }
+    return { ticket, ...contents, readyAt: performance.now() + brewTime - elapsed }
+}
+
+function pickup({ ticket, basket, pastry }) {
+  const label = basket ? (basket.length > 1 ? basket.length + ' items' : describeItem(basket[0]).split(' · ')[0])
+    : pastry ? 'espresso and croissant' : 'espresso'
+  return 'Pick up ' + label + ' · ' + ticket
 }
 
 export function cafe(seats) {
   const chairs = seating(seats)
   const saved = readOrder()
   let order = !!saved,
-    pastry = saved?.pastry ?? false,
+    contents = saved ?? {},
     readyAt = saved?.readyAt ?? 0,
     noticeUntil = 0,
     ticket = saved?.ticket ?? 0
@@ -70,18 +81,18 @@ export function cafe(seats) {
     service(now) {
       if (roomObjects) return roomObjects.service()
       if (!ticket || (!order && now >= readyAt + returnTime)) return null
-      return { elapsed: Math.max(0, now - readyAt + brewTime), pastry, collected: !order }
+      return { elapsed: Math.max(0, now - readyAt + brewTime), pastry: contents.pastry, drink: contents.drink, collected: !order }
     },
     label(now) {
       const shared = roomObjects?.ticket()
       if (shared) {
         const age = roomObjects.now()-shared.start
         return 'Order ' + shared.ticket + ' · ' + (age < 0 ? 'In queue' :
-          age < brewTime ? 'Making espresso' : 'Pick up at the main counter')
+          age < brewTime ? (shared.basket ? 'Preparing order' : 'Making espresso') : 'Pick up at the main counter')
       }
       if (!roomObjects && order)
         return now < readyAt
-          ? 'Order ' + ticket + ' · Making espresso'
+          ? 'Order ' + ticket + (contents.basket ? ' · Preparing order' : ' · Making espresso')
           : 'Order ' + ticket + ' · Pick up at the main counter'
       if (now < noticeUntil) return 'Moshaal · Take a book or leave one for another reader'
       const queued = roomObjects?.orders.filter(q => !q.collected && roomObjects.now() < q.start + brewTime)
@@ -99,27 +110,35 @@ export function cafe(seats) {
             noticeUntil = now + 4400
           },
         ]
-      if (!outstanding && atRegister({x,z}))
+      const server = roomObjects
+      const full = !server || server.menu === true
+      if (!outstanding && atRegister({x,z},full))
         return [
           'Order at the register',
-          (withPastry = false, placed = now) => {
-            if (roomObjects) return roomObjects.order(withPastry)
+          (selection = false, placed = now) => {
+            if (server !== roomObjects || chairs.seat) return false
+            const custom = typeof selection !== 'boolean'
+            if (custom && (!full || !validBasket(selection))) return false
+            if (server) return !server.ticket() && server.order(selection)
+            if (order) return false
             ticket++
             order = true
-            pastry = withPastry
+            contents = custom ? { basket:selection.slice(), ...packing(selection) } : { pastry:selection }
             readyAt = placed + brewTime
-            saveOrder([ticket, Number(pastry), Date.now()].join('.'))
+            saveOrder([ticket, custom ? selection.join('~') : Number(selection), Date.now()].join('.'))
+            return true
           },
           'register',
+          full,
         ]
       if (shared && roomObjects.now() >= shared.start + brewTime && atHandoff({x,z}))
         return [
-          (shared.pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + shared.ticket,
+          pickup(shared),
           () => roomObjects.collect(shared.ticket),
         ]
       if (!roomObjects && order && now >= readyAt && atHandoff({x,z}))
         return [
-          (pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + ticket,
+          pickup({ ...contents, ticket }),
           () => {
             order = false
             saveOrder()

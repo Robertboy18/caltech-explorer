@@ -1855,3 +1855,25 @@ dialog > a.wide:focus-visible { outline: 2px solid #ffb268; }
 @media (prefers-reduced-motion: reduce) { #music.loading svg { animation: none; opacity: 0.6; } }
 #musicCreditsList { padding-left: 18px; line-height: 1.45; }
 #musicCreditsList li { margin-bottom: 8px; }
+
+#hud #cafePeople {
+  left:50%;
+  transform:translateX(-50%);
+  bottom:170px;
+  gap:6px;
+}
+#hud #cafePeople[hidden], #cafePeople [hidden], body:not(.room-view) #hud #cafePeople { display:none }
+#cafePeople button { min-height:42px; white-space:nowrap; font-size:14px }
+@media (pointer:fine) {
+  #cafePeople button::before { content:'T'; color:#ffb575 }
+  #cafePeople #cafeNearby::before { content:'N' }
+}
+@media (max-width:700px) {
+  #hud #cafePeople { bottom:206px }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  #hud #cafePeople { bottom:278px }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  #hud #cafePeople { bottom:calc(var(--edge) + 128px) }
+}

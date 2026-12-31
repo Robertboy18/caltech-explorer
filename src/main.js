@@ -95,6 +95,7 @@ import { build, mountains, nightLight } from './build'
 import { blocks, wantsDistrict } from './world/districtBlocks'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
+import { cafePrompts } from './ui/marketTalk'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
 // Probe in parallel with campus loading. Solo startup never waits for the network check.
@@ -1181,6 +1182,7 @@ const games = gamesUI({
     },
   },
 })
+const marketPrompts = cafePrompts(rooms, () => social)
 const talk = document.createElement('button')
 talk.className = 'glass'
 talk.id = 'talk'
@@ -1311,7 +1313,8 @@ onkeydown = (e) => {
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
   if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
-  if (e.code === 'KeyT' && !talk.hidden) talk.click()
+  if (rooms.inCafe) marketPrompts.key(e.code)
+  else if (e.code === 'KeyT' && !talk.hidden) talk.click()
   // In flight C still descends, and a match keeps it for the slide.
   if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey) toggleCrouch()
   if (e.code === 'KeyI') {
@@ -1762,6 +1765,7 @@ function frame(now) {
       mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active || roundHeld
         ? null : state.friend
     if (!nearby) talk.hidden = true
+    marketPrompts.update(!games.running && !photo && !roundHeld)
     animate = swim(now, cam.position, cam) || state.active
     friendsMoved = true
     lastUpdate = now

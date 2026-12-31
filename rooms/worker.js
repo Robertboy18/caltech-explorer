@@ -146,6 +146,7 @@ export class CampusRoom extends DurableObject {
       races: 1,
       // And hide-and-seek.
       hideseek: 1,
+      menu: 1,
       buildingSpaces: true,
       ...bakedVisits(knownRoom),
       // A 057 key alone can also mean just the original dining room.

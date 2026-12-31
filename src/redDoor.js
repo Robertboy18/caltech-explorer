@@ -5,7 +5,8 @@ import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe, prepareRoom, warmRoom } from './roomKit'
-import { diningCrowd } from './diningCrowd'
+import { conversation } from './gameplay/marketTalk'
+import { patronCount, diningCrowd } from './diningCrowd'
 import { cafe, marketExit } from './cafe'
 import { counterService } from './counterService'
 import { shadeCounters } from './world/worktopShade'
@@ -450,14 +451,14 @@ export function* redDoor(base) {
     scenery.traverse((o) => o.layers.set(2))
     yield
     const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
-    room = openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow)
+    room = openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow, patrons)
     return room
   } finally {
     if (!room) kit.dispose()
   }
 }
 
-function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow) {
+function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow, patrons) {
   const { scene, assembly: model, blocked, seats, dispose } = kit
   shadeCounters(model)
   lightMarket(finishes, floor)
@@ -478,10 +479,13 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWin
   scene.fog = new T.Fog(0xcddbe1, 26, 82)
   const probe = counterProbe(scene, finishes, floor.dry)
   const clearDay = new T.Color('#b7dff7')
+  const target = conversation(patrons)
+  let occupied = 0
   let drops, preparedLow
   function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
     const cloud = air.overcast.value
     const diffuse = day * (1 - cloud * .23)
+    occupied = patronCount(day,patrons.length)
     people(day, cam)
     floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
     patio(day, cloud)
@@ -557,6 +561,9 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWin
       dispose()
     },
     cafe: cafe(seats),
+    speaker(here, yaw) {
+      return target(this.cafe.seat || here, yaw, occupied, serve.cashier)
+    },
     serviceFrame(now) {
       return serve(this.cafe.service(now))
     },

@@ -1,3 +1,4 @@
+import { validBasket, packing } from '../src/shared/contracts/marketMenu.js'
 import { inSeatApproach } from '../src/seating.js'
 import seats from './seatPositions.json' with { type: 'json' }
 import { benchSpots, cannonBase, cannonDrop } from './playfield.js'
@@ -157,17 +158,20 @@ export function objectAction(room, player, msg, now) {
       o.cannon = { phase: 'rising', owner: id, side: msg.side, reach: beaverReach, start: now }
       return true
     }
-    case 'order': {
+    case 'order':
+    case 'orderMenu': {
+      const full = msg.action === 'orderMenu'
       if (
         pose.room !== '051' ||
         !atRegister(pose) ||
-        typeof msg.pastry !== 'boolean' ||
+        (full ? !validBasket(msg.basket) : typeof msg.pastry !== 'boolean') ||
         o.orders.some((q) => q.owner === id && !q.collected)
       )
         return false
       const last = o.orders.at(-1)
       const start = Math.max(now, last ? last.start + brewTime + returnTime : 0)
-      o.orders.push({ owner: id, ticket: ++o.counter, start, pastry: msg.pastry, collected: false })
+      const items = full ? { basket: msg.basket.slice(), ...packing(msg.basket) } : { pastry: msg.pastry }
+      o.orders.push({ owner: id, ticket: ++o.counter, start, ...items, collected: false })
       return true
     }
     case 'collect': {

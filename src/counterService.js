@@ -218,7 +218,7 @@ export function counterService(model) {
   function pendingOrders(orders) {
     // Ticket numbers restart in a new room. The overhead view may
     // skip the idle frame between two different groups’ first orders.
-    const key = orders?.map(q => q.pastry ? q.ticket + 'p' : q.ticket).join('/') || ''
+    const key = orders?.map(q => q.ticket + (q.pastry ? 'p' : '') + (q.drink === false ? 'f' : '')).join('/') || ''
     if (key === queue) return false
     queue = key
     for (const pair of waiting) pair.cup.visible = pair.bag.visible = false
@@ -238,7 +238,7 @@ export function counterService(model) {
       const z = front ? 0.905 + 0.162 * i : backRow[i - 5]
       pair.cup.position.set(front ? 1.738 : 2.28, espresso.board + cupBase, z)
       pair.bag.position.set(front ? 1.885 : 2.12, espresso.board + bagBase, z)
-      pair.cup.visible = true
+      pair.cup.visible = ticket.drink !== false
       pair.bag.visible = ticket.pastry
     })
     return true
@@ -246,13 +246,14 @@ export function counterService(model) {
   function update(order) {
     // Keep the idle canvas reusable, including while a finished order waits.
     const frame = order ? Math.floor(Math.min(brewTime + returnTime, order.elapsed) * 0.03) : -1
-    const key = order ? frame * 4 + (order.pastry ? 2 : 0) + (order.collected ? 1 : 0) : -1
+    const key = order ? frame * 8 + (order.drink === false ? 4 : 0) + (order.pastry ? 2 : 0) + (order.collected ? 1 : 0) : -1
     const queueChanged = pendingOrders(order?.waiting)
     const stamp = queue ? key + ':' + queue : key
     if (!queueChanged && key === previous) return stamp
     previous = key
     const t = (Math.max(0, frame) * 1000) / 30
     const pose = servicePose(t, order?.pastry)
+    update.cashier = pose
     barista.begin()
     barista.draw(
       { ...uniform, ...pose },
@@ -267,8 +268,8 @@ export function counterService(model) {
     )
     barista.finish(true)
 
-    cup.visible = !!order && !order.collected
-    bag.visible = cup.visible && order.pastry
+    cup.visible = !!order && !order.collected && order.drink !== false
+    bag.visible = !!order && !order.collected && order.pastry
     const fill = ease(t, espresso.start, espresso.end)
     coffee.visible = fill > 0
     coffee.position.y = mix(-0.024, 0.025, fill)

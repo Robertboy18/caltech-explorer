@@ -1,6 +1,8 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three'
 import { figures } from './people'
 
+export const patronCount = (day, seats) => Math.min(seats, day > .63 ? seats : day > .2 ? 5 : 3)
+
 export function diningCrowd(scene, patrons, workstations) {
   const staff = figures(scene, workstations.length + patrons.length)
   const uniform = {
@@ -24,7 +26,7 @@ export function diningCrowd(scene, patrons, workstations) {
   const view = new Frustum()
   const clip = new Matrix4()
   return (day, cam) => {
-    const count = day > 0.63 ? patrons.length : Math.min(patrons.length, day > 0.2 ? 5 : 3)
+    const count = patronCount(day,patrons.length)
     if (occupied !== count) {
       // Compute each batch's bounds once over its entire seating plan.
       // Changing the sort origin when someone leaves the view can flip

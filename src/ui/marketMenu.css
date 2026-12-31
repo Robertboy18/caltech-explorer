@@ -1,0 +1,62 @@
+dialog:has(#marketMenu) {
+  width:min(554px,95vw);
+  max-height:94dvh;
+  padding:18px;
+  color:#fffaf1;
+  background:#192932;
+  border-radius:18px;
+}
+dialog:has(#marketMenu) header { margin-bottom:10px }
+dialog:has(#marketMenu) header > svg { display:none }
+#marketMenu {
+  display:flex;
+  flex-direction:column;
+  max-height:calc(94dvh - 96px);
+  font-size:14px;
+}
+#marketMenu .marketList {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding:2px 4px 5px 2px;
+  position:relative;
+}
+#marketMenu h3 { font-size:17px; margin:4px 0 10px }
+#marketMenu nav, #marketMenu .marketGrid { display:grid; gap:6px; margin-bottom:14px }
+#marketMenu nav { grid-template-columns:repeat(3,1fr) }
+#marketMenu .marketGrid { grid-template-columns:repeat(2,1fr) }
+#marketMenu button { padding:9px; min-height:42px; line-height:1.25 }
+#marketMenu .marketGrid button {
+  justify-content:flex-start;
+  text-align:left;
+  background:#ffffff0c;
+  padding-inline:13px;
+}
+#marketMenu nav button { color:#c3d2d8; background:#101d25; font-size:13px }
+#marketMenu nav [aria-pressed=true] { background:#f6e8d5; color:#35251f }
+#marketMenu button:disabled { opacity:.5; cursor:default }
+#marketMenu button:not(:disabled):hover { background:#85412f; color:white }
+#marketMenu :focus-visible { outline:2px solid #ffb579; outline-offset:-2px }
+#marketMenu label, #marketMenu .marketLine, #marketMenu footer {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:48px;
+  padding:6px 0;
+  border-top:1px solid #ffffff24;
+}
+#marketMenu label { justify-content:space-between; cursor:pointer }
+#marketMenu input { width:20px; height:20px }
+#marketMenu select { background:#101d25; max-width:62%; min-height:40px; border:0; padding:5px; border-radius:8px }
+#marketMenu .marketLine span { flex:1 }
+#marketMenu footer { justify-content:space-between; padding-bottom:0 }
+#marketMenu footer span, #marketMenu small { font-size:12px; color:#ccdce1; flex:1 }
+#marketMenu small:not(:empty) { padding:8px 0; color:#ffc197 }
+#marketMenu footer .primary { padding-inline:16px; background:#ffac73; color:#251c18 }
+@media(max-height:480px) {
+  dialog:has(#marketMenu) { padding:8px 14px }
+  dialog:has(#marketMenu) header { margin-bottom:0 }
+  #marketMenu { max-height:calc(94dvh - 62px) }
+  #marketMenu .marketGrid { grid-template-columns:repeat(3,1fr) }
+}

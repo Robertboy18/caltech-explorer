@@ -345,3 +345,22 @@ test('allow centimetre rounding at the booth edge, not a step past it', () => {
   a.pose = at(key, -2.7, -16.87)
   expect(act(a, 'sit', 1, { serial: 2, x, z })).toBe(true)
 })
+
+test('the room validates full Red Door tickets and preserves the queue across restore', () => {
+  const { a,b,room,act,o } = setup()
+  const basket = ['combo:20','espresso']
+  a.pose = at('051',4.8,-4.3)
+  b.pose = at('051',.8,1)
+  expect(act(b,'orderMenu',0,{basket})).toBe(false)
+  for (const bad of [[],['combo:90'],['espresso:0'],['croissant',{}],Array(9).fill('espresso')])
+    expect(act(a,'orderMenu',0,{basket:bad})).toBe(false)
+  expect(act(a,'orderMenu',20,{basket})).toBe(true)
+  expect(act(a,'order',30,{pastry:true})).toBe(false)
+  expect(o.orders[0]).toMatchObject({owner:a.id,basket,pastry:true,drink:true})
+  expect(restore(structuredClone(persist(room)),[a,b],100).world.objects.orders[0].basket).toEqual(basket)
+  expect(act(b,'collect',6000,{ticket:1})).toBe(false)
+  a.pose = b.pose
+  expect(act(a,'collect',5000,{ticket:1})).toBe(false)
+  expect(act(a,'collect',6000,{ticket:1})).toBe(true)
+  expect(act(a,'collect',6010,{ticket:1})).toBe(false)
+})

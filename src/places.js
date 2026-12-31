@@ -488,17 +488,19 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         const option = room.seating.action(here, now) ?? room.projection?.action(here)
         if (option) return show(option[0], () => {
           if (option[2] === 'register') {
-            modal('Red Door Marketplace',
-              '<p>Order here. Collect your drink around the corner at the main counter.</p>' +
-              '<button class="primary" id="espresso">Espresso</button>' +
-              '<button id="withPastry">Espresso and butter croissant</button>')
-            const placeOrder = (pastry) => {
-              option[1](pastry, performance.now())
-              dialog.close()
-              show()
-            }
-            $('#espresso').onclick = () => placeOrder(false)
-            $('#withPastry').onclick = () => placeOrder(true)
+            const shop = room.cafe
+            modal('Red Door Marketplace', '<section id="marketMenu">Opening menu…</section>')
+            const menu = $('#marketMenu')
+            import('./ui/marketMenu').then(({ openMenu }) => {
+              if (!menu.isConnected || !dialog.open) return
+              menu.replaceChildren()
+              openMenu(menu, option[3], selection => {
+                if (room?.cafe !== shop || !option[1](selection, performance.now())) return false
+                dialog.close()
+                show()
+                return true
+              })
+            }).catch(() => { menu.textContent = 'Could not open the menu. Try again at the register.' })
             return
           }
           const run = () => {
@@ -724,6 +726,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     enter,
     leave,
     update,
+    cafeSpeaker() { return room?.speaker?.(here,p.yaw) },
     get inCafe() {
       return !!room?.cafe
     },
