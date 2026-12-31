@@ -14,6 +14,7 @@ The simulator builds a campus in metres from map polygons, terrain samples and h
 | `#building-083` and `#building-084` | Approach Facilities or HR on foot or by bike. Walk up the steps and compare the card with the door prompt. |
 | `#red-door` | Walk to the red portal, press E and turn around inside to see the exit. |
 | `#inside-051` and `#inside-052` | Compare the Red Door espresso island and an earlier Browne serving area. |
+| `#at=167.12,-289.46,1.57,0,0,0,first` | Climb four steps to the [Avery Library](avery-library.md) door, enter and look back across the court. |
 | `#olive-bench` | Press E to sit. Press E again or start moving to stand up. |
 | `#mall` | Walk up to a student and press T. Ride into a pedestrian at speed to see the recovery. |
 | `#north-field` | Walk past the Wilson entrance and the stands. Check that the rails stop both walkers and cyclists. |
