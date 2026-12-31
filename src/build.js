@@ -7,6 +7,7 @@ import { groundTiles } from './groundTiles'
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
+import { parkGrove, parkSoil, tournamentGate } from './world/tournament'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
@@ -1337,6 +1338,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
+  parkSoil(line)
+  parkGrove(trees,patioShade)
   plantMooreWalk(trees,patioShade)
   plantMooreLane(trees,patioShade)
   plantWestWalk(trees,patioShade)
@@ -1682,6 +1685,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   gardenTables(decor, ground)
   karmanWalk(decor, ground)
   athleticsWalk(decor, ground)
+  tournamentGate(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)
