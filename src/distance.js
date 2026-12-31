@@ -297,7 +297,7 @@ export function ranges(scene, drawWalkers) {
       maxDetail = maximum
       fairDrawn = fair
       last.copy(eye)
-      for (const change of changes) change(eye, low, maximum, level)
+      for (const change of changes) change(eye, low, maximum, level, fair)
     }
     if (!cam) {
       cachedCamera = null

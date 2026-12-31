@@ -187,6 +187,37 @@ function footprints(fixtures, ground, n, scale) {
   return lit
 }
 
+// A shrub close to a fixture must stay in the batch that both writes
+// receiver heights and samples the lamp map at night. A fragment within
+// 1.5 texels on either axis can still see a lit tap of the quadratic filter.
+export function lampReach(fixtures, ground, compact) {
+  const n = compact ? 2048 : 4096
+  const scale = n/2000, cells = new Map()
+  const tile = v => Math.floor(v/16)
+  for (const {x,z,r} of footprints(fixtures,ground,n,scale)) {
+    const reach = (r + 1.5*Math.SQRT2)/scale
+    const spot = { x,z,reach }
+    for (let i=tile(x-reach);i<=tile(x+reach);i++) {
+      for (let j=tile(z-reach);j<=tile(z+reach);j++) {
+        const key = i*1024+j
+        if (!cells.has(key)) cells.set(key,[])
+        cells.get(key).push(spot)
+      }
+    }
+  }
+  return (x,z,radius) => {
+    for (let i=tile(x-radius);i<=tile(x+radius);i++) {
+      for (let j=tile(z-radius);j<=tile(z+radius);j++) {
+        const list = cells.get(i*1024+j)
+        if (!list) continue
+        for (const spot of list)
+          if ((x-spot.x)**2 + (z-spot.z)**2 <= (radius+spot.reach)**2) return true
+      }
+    }
+    return false
+  }
+}
+
 // The rectangle of the grid around all footprints, with one dark texel more
 // on every side.
 function litWindow(lit) {
