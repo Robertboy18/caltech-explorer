@@ -33,7 +33,7 @@ import { waterLilies, lilyShader } from './waterLilies'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
-import { pondRing, pondGeometry, rockGarden, bank } from './garden'
+import { pondRing, pondGeometry, pondLevel, pondMirror, rockGarden, bank } from './garden'
 import { terraceSupport } from './terraceFlight'
 import { tennisApproach } from './tennisGrade'
 import { courtGround } from './tennis'
@@ -489,9 +489,9 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
       shader: pads ? lilyShader(shader) : {
         ...shader,
         vertexShader:
-          'uniform vec4 slosh; uniform float pond, splash; varying vec2 nozzle; varying vec3 poolPoint; varying vec2 tilt;\n' +
+          'uniform vec4 slosh; uniform float pond, splash, levelDelta; varying vec2 nozzle; varying vec3 poolPoint; varying vec2 tilt;\n' +
           shader.vertexShader.replace(
-            'vUv = textureMatrix',
+            'vUv = textureMatrix * vec4( position, 1.0 );',
             `poolPoint=(modelMatrix*vec4(position,1.)).xyz;
             nozzle=uv;
             vec2 amp=splash>0. ? vec2(0.) : mix(slosh.xy,slosh.zw,pond);
@@ -500,10 +500,13 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             tilt=scale*amp*cos(phase);
             float rise=dot(amp,sin(phase));
             poolPoint.y+=rise;
-            vUv = textureMatrix`,
+            // Reflect the surface point about the same plane as the camera
+            // so both basins project inside the captured image.
+            float h=mix(position.z,levelDelta-position.z-rise,pond);
+            vUv = textureMatrix * vec4(position.xy,h,1.);`,
           ),
         fragmentShader:
-          'uniform sampler2D mosaic;varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
+          'uniform sampler2D mosaic;uniform vec4 sampleBounds;varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -515,7 +518,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
           vec2 wave=vec2(sin(24.*plane.y+11.*plane.x)+sin(13.*plane.x-7.*plane.y),cos(34.*plane.y+4.*plane.x)+sin(35.*plane.x+11.*plane.y));
           vec3 ray=normalize(cameraPosition-poolPoint);
           float f=pow(1.-max(ray.y,0.),3.);
-          vec4 base=texture2D(tDiffuse,p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple);
+          vec2 tapUV=p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple;
+          vec4 base=texture2D(tDiffuse,tapUV);
           vec3 deep=mix(vec3(.005,.039,.044),vec3(.021,.042,.028),pond);
           if(splash>0.){
             float d=length(nozzle);
@@ -561,6 +565,16 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             ripple=cos(jet*34.-10.*seconds)*exp(-abs(jet-2.7)*2.3);
           }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
+          if(pond>.5){
+            // A turn may expose the edge of a previous reflection. Blend
+            // back to soft sky instead of repeating its last column.
+            vec2 edge=min(tapUV-sampleBounds.xy,sampleBounds.zw-tapUV);
+            float valid=smoothstep(.002,.016,min(edge.x,edge.y));
+            float sky=.12+.38*f+.038*wave.y+.05*sin(plane.x*.84+plane.y*.37);
+            deep*=mix(1.,.15,night);
+            vec3 ambient=mix(deep,mix(vec3(.18,.32,.41),vec3(.013,.021,.041),night),sky);
+            reflection=mix(ambient,base.rgb,useView*valid);
+          }
           bool hallPool=pond<.5 && plane.y>80.;
           if(hallPool && useView<.5) {
             float sky=.24+.32*f+.055*wave.y+.07*sin(plane.x*.61+wave.x*.07);
@@ -570,7 +584,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
           if(splash>0. && splash<1.) reflectance=.29+.55*f;
           // The shallow Gene Pool mosaic remains visible through the sky reflection.
           if(splash==0. && plane.y < -150.) reflectance=.115+.49*f;
-          vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
+          float glint=(wave.x+.4*wave.y)*(1.-.93*night*pond);
+          vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*glint+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
             )
@@ -591,6 +606,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     if (!pads) water.material.uniforms.mosaic = { value: mosaic }
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
+    const stepped = pond && pondMirror(water)
+    if (!stepped) water.material.uniforms.levelDelta = { value: 0 }
     scene.add(water)
     // One projected reflection covers both sides of the Hall footbridge.
     const hallPool = !pond && z > 0
@@ -602,7 +619,9 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     water.updateMatrixWorld()
     geometry.computeBoundingBox()
     const surfaceBox = geometry.boundingBox.clone().applyMatrix4(water.matrixWorld).expandByScalar(.5)
-    const crop = poolView(surfaceBox)
+    if (pond) water.userData.levelAtX = pondLevel
+    const crop = poolView(surfaceBox, water.userData.levelAtX)
+    water.material.uniforms.sampleBounds = { value: crop.sampleBounds }
     water.userData.reflectedFrustum = cam =>
       !cam.view?.enabled && !waterMotion.value.some(Boolean) ? crop.reflectedFrustum(cam) : null
     const render = water.onBeforeRender
@@ -613,6 +632,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     // inactive pool must not retain every object in its reflected frustum.
     water.userData.inView = (eye, view) => {
       if (!view.intersectsBox(surfaceBox)) return false
+      if (pond && eye.y <= pondLevel(eye.x) + .01) return false
       if (pads) return eye.y > y && surfaceBox.distanceToPoint(eye) < 14 &&
         (scene.userData.graphics === 'high' || scene.userData.graphics === 'maximum')
       if (bounds)
@@ -631,6 +651,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
       // The previous texture matrix still projects onto the same world plane.
       // Larger turns and jumps invalidate the projection immediately.
       if (now - lastReflection < profiles[scene.userData.graphics ?? 'high'].reflection
+          && (!stepped || stepped.reusable(cam.position.x))
           && lastLens.equals(cam.projectionMatrix)
           && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (
@@ -639,15 +660,19 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
         lastLens.equals(cam.projectionMatrix)
       )
         return
-      lastView.copy(cam.matrixWorld)
-      lastLens.copy(cam.projectionMatrix)
-      lastReflection = now
       reflecting = true
       for (const other of reflections) other.visible = false
       try {
-        const draw = () => render.call(this, renderer, scene, cam, ...rest)
+        const project = () => render.call(this, renderer, scene, cam, ...rest)
+        const draw = stepped ? () => stepped.draw(cam.position.x, project) : project
         if (!waterMotion.value.some(Boolean)) crop(scene, cam, draw, water.getRenderTarget())
-        else draw()
+        else {
+          crop.sampleBounds.set(0, 0, 1, 1)
+          draw()
+        }
+        lastView.copy(cam.matrixWorld)
+        lastLens.copy(cam.projectionMatrix)
+        lastReflection = now
       } finally {
         for (const other of reflections) other.visible = true
         reflecting = false

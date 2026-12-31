@@ -11,6 +11,29 @@ export function pondLevel(x) {
     0.66 * T.MathUtils.smoothstep(x, 13.12, 18.9)
   )
 }
+// One mirror follows the closest basin. The mesh stays in place for the
+// main view, only the reflection camera sees this temporary transform.
+export function pondMirror(water) {
+  const delta = water.material.uniforms.levelDelta = {value:0}
+  let captured = NaN
+  return {
+    reusable: x => Math.abs(pondLevel(x) - captured) < .025,
+    draw(x, render) {
+      const matrix = water.matrixWorld.elements
+      const old = matrix[13], level = pondLevel(x)
+      captured = NaN
+      delta.value = level - old
+      matrix[13] = level
+      try {
+        render()
+        captured = level
+      } finally {
+        matrix[13] = old
+      }
+    },
+  }
+}
+
 export function pondRing(data) {
   return data?.surfaces.find(
     ([k, p]) =>

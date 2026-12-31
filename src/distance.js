@@ -318,8 +318,9 @@ export function ranges(scene, drawWalkers) {
         reflectedViews[mirrorCount++] = reflected
         continue
       }
-      lowPlane = Math.min(lowPlane, m.position.y)
-      highPlane = Math.max(highPlane, m.position.y)
+      const plane = m.userData.levelAtX?.(eye.x) ?? m.position.y
+      lowPlane = Math.min(lowPlane, plane)
+      highPlane = Math.max(highPlane, plane)
     }
     if (reflectedViews.length !== mirrorCount) sameMirrors = false
     reflectedViews.length = mirrorCount

@@ -15,13 +15,13 @@ const bounded = (m) =>
 // samples only that part of the mirrored world, plus a guard for waves,
 // and nothing that lies under the water.
 // Keep the original texture matrix, resolution and shadow map.
-export function poolView({ min, max }) {
+export function poolView({ min, max }, levelAtX) {
   const projection = new Matrix4(),
     crop = new Matrix4(),
     frustum = new Frustum()
-  const y = (min.y + max.y) / 2
+  let y = (min.y + max.y) / 2
   const mirror = new Matrix4().makeScale(1, -1, 1).setPosition(0, 2 * y, 0)
-  const points = Array.from({ length: 4 }, () => new Vector4())
+  const points = Array.from({ length: levelAtX ? 8 : 4 }, () => new Vector4())
   const scissor = new Vector4(),
     saved = new Vector4()
   let crossesEye
@@ -61,19 +61,29 @@ export function poolView({ min, max }) {
     projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
     // Clip all four edges against the eye plane in homogeneous space.
     // This also works on the bridge, where two corners are behind us.
-    points[0].set(min.x, y, min.z, 1)
-    points[1].set(max.x, y, min.z, 1)
-    points[2].set(max.x, y, max.z, 1)
-    points[3].set(min.x, y, max.z, 1)
+    if (levelAtX) {
+      y = levelAtX(cam.position.x)
+      mirror.setPosition(0, 2*y, 0)
+    }
+    for (let i = 0; i < points.length; i += 4) {
+      const h = !levelAtX ? y : i ? max.y : min.y
+      points[i].set(min.x, h, min.z, 1)
+      points[i+1].set(max.x, h, min.z, 1)
+      points[i+2].set(max.x, h, max.z, 1)
+      points[i+3].set(min.x, h, max.z, 1)
+    }
     let l = Infinity,
       r = -Infinity,
       b = Infinity,
       t = -Infinity
     for (const p of points) p.applyMatrix4(projection)
     crossesEye = points.some((p) => p.w <= cam.near)
-    for (let i = 0; i < 4; i++) {
+    // The stepped stream projects a volume. If the eye cuts its vertical
+    // edges it can fill the frame even with both ends outside the view.
+    if (levelAtX && crossesEye) return
+    for (let i = 0; i < points.length; i++) {
       const p = points[i],
-        q = points[(i + 1) % 4]
+        q = points[(i + 1) % points.length]
       if (p.w > 0) {
         l = Math.min(l, p.x / p.w)
         r = Math.max(r, p.x / p.w)
@@ -108,6 +118,7 @@ export function poolView({ min, max }) {
   }
 
   function render(scene, cam, draw, target) {
+    render.sampleBounds.set(0, 0, 1, 1)
     if (!cam.isPerspectiveCamera) return draw()
     const sides = rectangle(cam)
     // Settle the matrices once, here, so moved meshes are judged where the
@@ -124,6 +135,10 @@ export function poolView({ min, max }) {
         Math.ceil(scissor.w * target.height) - y,
       )
       target.scissorTest = true
+      render.sampleBounds.set(
+        x / target.width, y / target.height,
+        (x + target.scissor.z) / target.width, (y + target.scissor.w) / target.height,
+      )
     }
     const auto = scene.matrixWorldAutoUpdate
     if (auto) scene.updateMatrixWorld()
@@ -146,5 +161,7 @@ export function poolView({ min, max }) {
   // The main visibility pass also needs to know which objects may
   // appear in water. Each pool owns its own frustum until the next draw.
   render.reflectedFrustum = rectangle
+  // Only an actual render changes the valid region of a reused texture.
+  render.sampleBounds = new Vector4(0, 0, 1, 1)
   return render
 }
