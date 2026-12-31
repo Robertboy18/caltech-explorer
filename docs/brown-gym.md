@@ -21,3 +21,27 @@ is outside this visit. No climbing routes or safety information are implied.
 Compare `#room=001,main,10.26,-9.95,0.54,0.53` with the end view. Check
 `tests/brownCourt.test.js` for panel angles, clearances, face mounting,
 texture release and the total mesh and triangle budget.
+
+## The Barn
+
+Walk in at `#at=-25.85,467.65,1.57,-0.05,0,0,first` or look back at the
+track from `#at=-7.69,465.75,-1.57,-0.06,0,0,first`. This is the
+[open-air weight room](https://gocaltech.com/facilities/the-barn/9)
+east of Fox Stanton. It stays in the outdoor scene. Both openings
+lead to the same aisle. The equipment is stationary.
+
+The [2023 photo gallery](https://gocaltech.com/sports/2023/4/13/the-barn.aspx)
+shows the [two openings and canopy](https://gocaltech.com/images/2023/3/15/Facilities_20230209_185255673_iOS_mChSy.jpg),
+[red cage, rings and presses](https://gocaltech.com/images/2023/5/24/20230522_225456266_iOS.jpg)
+and [dumbbells around the corner](https://gocaltech.com/images/2023/5/24/20230522_225441638_iOS.jpg).
+A campus athletics clip corroborates the corrugated panels, presses and
+overhead steel. Checked December 30, 2026.
+
+The Facilities paving and planting edges form a rectangle about
+18.2 × 10.2 m. USGS Los Angeles B23 returns put the ridge about 3.85 m
+above the near threshold. The floor elevation between doors, sail
+interpolation, door clearances, rack positions, finish and lighting
+are estimates. The terrain inset retains the lower garden and drive.
+
+Run `npm test -- tests/trackBarn.test.js` for the walk, flight, relief
+and equipment probes. The outdoor motion bake includes both doors.

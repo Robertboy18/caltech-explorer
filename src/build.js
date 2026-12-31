@@ -37,6 +37,8 @@ import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantTennisWalk, fieldVerge } from './fieldGarden'
+import { onBarn } from './world/barnPlan'
+import { trackBarn } from './world/trackBarn'
 import { brownBays } from './brownBays'
 import { powellTree, displacedTree } from './powellLawn'
 import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
@@ -935,7 +937,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       size = 22.85
       trees.push([x, z, k, size, -.185, .034])
     } else trees.push([x, z, k, size])
-    if (broadTree(x,z) || storeOpening(x,z) || displacedTree(x,z)) return
+    if (broadTree(x,z) || storeOpening(x,z) || displacedTree(x,z) || onBarn(x,z)) return
     const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
     shade.addColorStop(0, '#1e2015a5')
     shade.addColorStop(0.15, '#1e20154a')
@@ -1422,7 +1424,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         // Preserve the transform sequence even for omitted instances.
-        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z) || displacedTree(x,z)
+        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z) || displacedTree(x,z) || onBarn(x,z)
         if (omitted) obj.scale.setScalar(0)
         obj.updateMatrix()
         if (omitted) {
@@ -1619,6 +1621,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause()
   gardenDetails(decor, ground)
   tennis(scene, decor, ground)
+  trackBarn(decor)
   streetObjects(decor, ground)
   fieldVerge(decor,ground)
   roadFronts(decor,ground)

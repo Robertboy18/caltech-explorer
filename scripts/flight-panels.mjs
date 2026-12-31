@@ -43,6 +43,7 @@ import { porchDeck, porchSlabs, soffit as porchSoffit } from '../src/northPorch.
 import { libraryArch, libraryOrigin, libraryOverhangs, westFloor } from '../src/fairchildPlan.js'
 import { labProjections, copingReach, guggenheimRear } from '../src/flightLabPlan.js'
 import { keckPanels } from '../src/labOverhangs.js'
+import { barnSolids } from '../src/world/barnPlan.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -189,6 +190,17 @@ export function flightPanels(buildings, ground, refine) {
     crossingRails(ground,box)
     brownSolids(gym.base,panel)
     fieldVerge(probe,ground)
+    // The Barn follows the track, just under one degree off axis. Tile
+    // the thin sides instead of bounding the whole face across a door.
+    barnSolids((x,z,w,d,a,lo,hi)=>{
+      if (!a) return panel(x,z,w,d,lo,hi)
+      const c=Math.cos(a), s=Math.sin(a)
+      const nx=Math.ceil(w/4), nz=Math.ceil(d/4)
+      for (let i=0;i<nx;i++) for (let j=0;j<nz;j++) {
+        const u=((i+.5)/nx-.5)*w, v=((j+.5)/nz-.5)*d
+        panel(x+u*c+v*s,z-u*s+v*c,w/nx,d/nz,lo,hi)
+      }
+    })
     stopSolids(ground,box,circle)
     for (const {x,z,r,height,cap} of beacons) {
       const m = r * Math.SQRT1_2, y = ground(x,z)
