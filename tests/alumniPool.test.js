@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { Batch } from '../src/build'
+import { gymPlaza } from '../src/braunPlaza'
+import { createContacts } from '../src/contacts'
 import { aquatics, deckBarrier, fence } from '../src/aquatics'
 import { railPanels } from '../src/world/poolRail'
 import { grid } from './terrainFixture'
@@ -7,7 +9,7 @@ import { grid } from './terrainFixture'
 const ground = grid.elevation
 function poolScene(check) {
   const objects=[], signs=[]
-  const b=new Batch({},[])
+  const b=new Batch({contacts:createContacts()},[])
   const ctx = new Proxy({}, { get: (o,k)=>o[k] ?? (()=>{}) })
   vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
   try {
@@ -97,4 +99,80 @@ test('the full width of both end piers survives the flight survey',()=>{
     expect(panels.some(([u,z,w,d,lo,hi])=>Math.abs(x-u)<w/2 && Math.abs(415.04-z)<d/2 &&
       lo<y && hi>y)).toBe(true)
   }
+})
+
+const flagPoles=[-113.42,-121.93,-135.21,-148.42,-161.58]
+
+test('the disk lamps carry a flag above the edge of the pool walk',()=>{
+  poolScene(b=>{
+    for (const x of flagPoles) {
+      const y=ground(x,414.22)
+      const hits=(z,lo,hi)=>b.contacts.hits(x,z,.17,y+lo,y+hi)
+      expect(hits(414.22,.12,1.96),String(x)).toBe(true)
+      expect(hits(414.22,3.29,3.35)).toBe(true)
+      expect(hits(414.22,3.67,4.43)).toBe(false)
+      expect(hits(413.74,0,1.96)).toBe(false)
+      expect(hits(413.74,2.41,2.57)).toBe(true)
+    }
+    for(let x=-168;x< -109;x+=.08) {
+      const y=ground(x,412.47)
+      expect(b.contacts.hits(x,412.47,.55,y,y+2.05)).toBe(false)
+    }
+  })
+})
+
+test('five east and west banner faces share the corresponding court crops',()=>{
+  poolScene(b=>{
+    const drawn=[]
+    try {
+      gymPlaza({add:m=>drawn.push(m)},b,ground,ground(-185,407)-.057)
+      expect(drawn).toHaveLength(1)
+      const m=drawn[0], {position:p,normal:n,uv}=m.geometry.attributes
+      expect(m.material.map.image).toMatchObject({width:1536,height:256})
+      for(const [i,x] of flagPoles.entries()) {
+        const face=[], back=[]
+        for(let j=0;j<p.count;j++) if(Math.abs(p.getX(j)-x)<.08) {
+          expect(p.getZ(j)).toBeGreaterThan(413.23)
+          expect(p.getZ(j)).toBeLessThan(414.21)
+          const top=uv.getX(j)*1536-728-157*i
+          expect(top).toBeGreaterThan(-.001)
+          expect(top).toBeLessThan(134.001)
+          if(n.getX(j)>.99) face.push(j)
+          if(n.getX(j)<-.99) back.push(j)
+        }
+        for(const side of [face,back]) {
+          expect(side).toHaveLength(4)
+          const [a,c,d]=side
+          expect(uv.getY(a)).toBeLessThan(uv.getY(c))
+          expect(uv.getX(a)).toBeGreaterThan(uv.getX(d))
+          expect((p.getZ(a)-p.getZ(c))*n.getX(a)).toBeGreaterThan(.64)
+        }
+      }
+    } finally {
+      for (const {geometry,material} of drawn) {
+        geometry.dispose()
+        material.map.dispose()
+        material.dispose()
+      }
+    }
+  })
+})
+
+test('both banner rails sit proud of the cloth without covering the letters',()=>{
+  poolScene(b=>{
+    for(const x of flagPoles) {
+      const y=ground(x,414.22)
+      for (const edge of [2.072,3.009]) {
+        const corners=[]
+        for(let i=0;i<b.count;i++) {
+          const u=Math.abs(b.p[3*i]-x)
+          if(u<.04&&Math.abs(b.p[3*i+1]-y-edge)<.012&&b.p[3*i+2]<413.46&&b.p[3*i+2]>413.27)
+            corners.push(u)
+        }
+        expect(corners.length).toBeGreaterThan(0)
+        expect(Math.max(...corners)).toBeGreaterThan(.018)
+        expect(Math.max(...corners)).toBeLessThan(.023)
+      }
+    }
+  })
 })

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { brownCladding } from './world/brownScreen'
 import { poolOutline, poolTop } from './braunPlan'
+import { poolWalk } from './world/poolWalk'
 import { northFieldPavilion } from './northFieldPavilion'
 import { pavilionBarrier } from './northFieldPlan'
 import { deckY as y, frontBarrier, northRails, poolRail, railZ } from './world/poolRail'
@@ -194,6 +195,7 @@ export function aquatics(scene, b, ground, sign) {
   barrier(scene, b, ground, sign)
   northFieldPavilion(b, ground)
   fieldBeacons(b,ground)
+  poolWalk(b,ground)
   const box = (x, h, z, w, H, d, c) => b.box(x, y + h, z, w, H, d, c)
   for (const [x, n] of lanes) {
     water(scene, x, n)

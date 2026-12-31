@@ -177,6 +177,7 @@ try {
         [-38, 215, -35, 218], // Welcome pylon on the athletics walk
         [-60, 276, -51, 289], // P3 northeast stair and rail return
         [-100, 394, -49, 411], // P3 driveway
+        [-176, 413, -110, 416], // North pool rail and banner poles
         [-65, 409, -39, 419], // North gym border, including the east side of the last palm
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
