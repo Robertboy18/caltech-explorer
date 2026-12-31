@@ -1,5 +1,6 @@
 import { fieldStair } from './world/fieldStair'
 import { driveFacing, driveGrade, driveSolids } from './world/parkingDrive'
+import { parkingCrossing } from './world/parkingCrossing'
 
 const clamp = x => Math.max(0, Math.min(1, x))
 export function fieldGrade(x, z, h) {
@@ -19,6 +20,7 @@ export function garageFront(b, ground) {
   driveSolids((x,z,w,d,angle,lo,hi,color)=>
     color && b.beam(x,(lo+hi)/2,z,w,hi-lo,d,color,angle))
   driveFacing(b)
+  parkingCrossing(b,ground)
   const concrete = '#b4ab9b'
   // The field-side fascia and the recessed ventilation openings beneath it.
   for (let z=309; z<390; z+=3) {

@@ -26,6 +26,7 @@ import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
 import { driveSolids } from './world/parkingDrive'
+import { islandLevel } from './world/parkingCrossing'
 import { descend, stairPanels } from './world/fieldStairPlan'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
@@ -330,7 +331,7 @@ export function walkingSurface(survey, ground, steps) {
   const height = (x, z) =>
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
-      : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
+      : terraceHeight(x,z) ?? pondDeck(x,z) ?? islandLevel(x,z) ?? steps.height(x, z, ground(x, z))
   height.terrain = ground
   height.northDeck = steps.northDeck
   height.westDeck = steps.westDeck
