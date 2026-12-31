@@ -42,6 +42,7 @@ import { onFieldStair } from './world/fieldStairPlan'
 import { plantCourtVerge, athleticsWalk, courtCanopy } from './world/athleticsWalk'
 import { trackBarn } from './world/trackBarn'
 import { brownBays } from './brownBays'
+import { brownName } from './world/brownName'
 import { powellTree, displacedTree } from './powellLawn'
 import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
 import { laneCanopy, plantMooreLane } from './mooreLane'
@@ -530,7 +531,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o, approaches)) return
-  if (o.code === '001') brownBays(b,o,ground)
+  if (o.code === '001') {
+    brownBays(b,o,ground)
+    brownName(b,o.base)
+  }
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]

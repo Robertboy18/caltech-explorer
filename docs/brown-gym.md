@@ -91,3 +91,17 @@ The finish and lamp dimensions are approximate.
 panels. Check `tests/fieldStair.test.js`, `tests/fieldPavilion.test.js`
 and `tests/hillPaint.test.js`. A change in grade or rail position needs
 the outdoor motion bake and matching room tests.
+
+## Name wall
+
+Look south from `#at=-73.99,413.3,-2.74,0.305,0,0,first`.
+The September 2024 walk (47:20–47:22) shows two rows of raised
+letters over the racks, directly east of the recessed slider.
+The name spans the corner between the deep recess and the service
+wing. The backing is fitted to the two bays. The width, letter heights,
+finish and projection are estimates. LA B23 confirms the continuous
+roof edge and the height of the fascia.
+
+`src/world/brownName.js` shares both the face and the projecting
+coping with the flight survey. `tests/brownName.test.js` checks the
+approach from the racks, both adjoining entrances and roof clearance.

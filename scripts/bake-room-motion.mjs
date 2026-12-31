@@ -149,7 +149,7 @@ try {
         [358, -24, 362, -2], [378, -24, 383, -2], // Hill crossing posts
         [-47, 189, -40, 191], [-58, 206, -57, 208], [-34, 206, -33, 208],
         [-40, 365, -33, 381], [-40, 391, -36, 399], // Tennis rail, crossing and verge
-        [-126, 401, -112, 411], [-110, 410, -74, 416], // Pavilion, hedge and gym piers
+        [-126, 401, -112, 411], [-110, 410, -72, 416], // Pavilion, hedge and gym piers
         [117, -28, 124, -23], [121, -19, 126, -18], // West steps and name board
         [125, -33, 148, -23], // Jorgensen porch and inclined rails
         [-221, -267, -219, -259], // Wilson posts across Broad Walk

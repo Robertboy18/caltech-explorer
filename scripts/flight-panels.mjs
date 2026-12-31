@@ -23,6 +23,7 @@ import { keckSeats } from '../src/keckSeats.js'
 import { labApproaches } from '../src/labStoops.js'
 import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
+import { nameWall } from '../src/world/brownName.js'
 import { stopSolids } from '../src/tennisVerge.js'
 import { fieldVerge } from '../src/fieldGarden.js'
 import { crossingPosts } from '../src/crossingSignals.js'
@@ -191,6 +192,7 @@ export function flightPanels(buildings, ground, refine) {
   if (gym) {
     crossingRails(ground,box)
     brownSolids(gym.base,panel)
+    nameWall(gym.base,panel)
     fieldVerge(probe,ground)
     courtSolids(ground,box)
     stairPanels(box)
