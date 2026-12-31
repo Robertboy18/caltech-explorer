@@ -1,7 +1,7 @@
 import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
-import { knownRoom } from './playfield.js'
+import { indoorArrival, knownRoom } from './playfield.js'
 import { tickMatch, endMatch } from './match.js'
 import { tourTick } from './tours.js'
 import { phoneView } from './phone.js'
@@ -149,6 +149,8 @@ export class CampusRoom extends DurableObject {
       buildingSpaces: true,
       // All three landings must exist in this Worker's collision survey.
       librarySpaces: libraryRooms.every(knownRoom),
+      // A 057 key alone can also mean just the original dining room.
+      extendedVisits: indoorArrival('057', 0, 16),
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,

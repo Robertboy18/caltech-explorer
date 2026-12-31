@@ -8,5 +8,5 @@ export function flemingExit(x, z) {
     (Math.abs(x) > hallWidth - .57 && Math.abs(z - (x < 0 ? gardenExit : lawnExit)) < .93)
 }
 
-// Last usable row in the original room, including its wall clearance.
-export const diningLimit = hallDepth - .32
+// Last usable row in the original room, in the same precision as packPose.
+export const diningLimit = Math.round((hallDepth - .32) * 100) / 100

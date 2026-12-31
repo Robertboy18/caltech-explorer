@@ -3,6 +3,7 @@ import { createWorld, releaseWorld, worldCommand, disembark } from './world.js'
 import { releaseBuddy } from './buddies.js'
 import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
+import { diningLimit } from '../src/world/flemingPlan.js'
 import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
 import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
@@ -370,7 +371,8 @@ export function handle(s, p, msg, now) {
       // An older visitor may have selected this teammate before they
       // entered a floor that the visitor's copy of campus cannot load.
       const room = target?.pose?.room
-      const unavailable = libraryRooms.includes(room) && msg.librarySpaces !== true
+      const unavailable = (libraryRooms.includes(room) && msg.librarySpaces !== true) ||
+        (room === '057' && target.pose.z > diningLimit && msg.extendedVisits !== true)
       // A round's players neither jump nor are jumped to.
       const pose =
         unavailable || playing(s, p.id) || playing(s, target?.id) ? null : teammateLanding(s, p, target, t)

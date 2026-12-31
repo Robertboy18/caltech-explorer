@@ -237,3 +237,17 @@ test.each([
   expect(messages.at(-1).librarySpaces).toBe(supported)
   expect(messages.at(-1)).not.toHaveProperty('token')
 })
+
+test.each([
+  [{buildingSpaces:true, librarySpaces:true}, false],
+  [{buildingSpaces:true, extendedVisits:1}, false],
+  [{extendedVisits:true}, false],
+  [{buildingSpaces:true, extendedVisits:true}, true],
+])('the matching survey is required for extended visits (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).extendedVisits).toBe(supported)
+})

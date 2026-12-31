@@ -1,5 +1,6 @@
 import { atRoomExit } from './roomBoundary'
 import { atAveryLibrary } from './world/averyThreshold'
+import { diningLimit } from './world/flemingPlan'
 import { buildingSpaces, registerSpaces, spaceAt, spaceKey } from './buildingSpaces'
 import { spacePicker } from './spacePicker'
 import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
@@ -107,7 +108,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const building = roomKeys.get(code)
     if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
   }
-  let spacesEnabled = true, librariesEnabled = true
+  let spacesEnabled = true, librariesEnabled = true, extendedVisits = true
   const canVisitSpaces = code => spacesEnabled && (librariesEnabled || (code !== '040' && code !== '099'))
   let activeItem, entry, activeKey, picker, returnToCafe
   let previousView, room, cached, origin, lastX, lastZ, closest, exterior
@@ -579,11 +580,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reconstruction,
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
-    setSpaceAccess(enabled, libraries = false) {
+    setSpaceAccess(enabled, libraries = false, extended = false) {
       spacesEnabled = enabled
       librariesEnabled = libraries
+      extendedVisits = extended
       const allowed = canVisitSpaces(activeItem?.code)
-      if (!allowed && inside && spaceAt(activeKey)?.index) open(activeItem, entry)
+      if (inside && ((!allowed && spaceAt(activeKey)?.index) ||
+          (!extendedVisits && activeKey === '057' && here.z > diningLimit)))
+        open(activeItem, entry)
       if (picker) picker.disabled = !allowed
       if (!allowed && $('#spaceList') && dialog.open) dialog.close()
     },
@@ -643,6 +647,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.
       if (current.blocked(view.x, view.z) || atRoomExit(current, view)) return
+      if (!extendedVisits && view.room === '057' && view.z > diningLimit) return
       here = { x: view.x, z: view.z }
       if (!roomObjects) restoreSeat(current.seating, here, view.seat)
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
@@ -704,7 +709,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     walk(dx, dz) {
       const current = room || court
       if (dx || dz) current.seating?.stand()
-      return move(here, dx, dz, current.blocked, true, current.maxStride)
+      const blocked = !extendedVisits && activeKey === '057'
+        ? (x, z) => z > diningLimit || current.blocked(x, z)
+        : current.blocked
+      return move(here, dx, dz, blocked, true, current.maxStride)
     },
     invalidate() { previousView = null },
     draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0, weatherFrame=Infinity) {

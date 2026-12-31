@@ -36,6 +36,23 @@ function walkIn(pose) {
   return visitor
 }
 
+test('a legacy room never restores, retains or walks into the unseen Fleming extension', () => {
+  const {rooms} = campus(door)
+  const saved = {room:'057', entry:'main', x:4.05, z:13.6, yaw:0, pitch:0}
+  rooms.restorePose(saved)
+  expect(rooms.reportPose()).toMatchObject(saved)
+  rooms.setSpaceAccess(true, true)
+  expect(rooms.reportPose().z).toBeLessThan(10.88)
+  rooms.restorePose(saved)
+  expect(rooms.reportPose().z).toBeLessThan(10.88)
+  rooms.restorePose({...saved,z:10.44})
+  rooms.walk(0, 2)
+  expect(rooms.reportPose().z).toBeLessThanOrEqual(10.88)
+  rooms.setSpaceAccess(true, true, true)
+  rooms.walk(0, 2)
+  expect(rooms.reportPose().z).toBeGreaterThan(11.6)
+})
+
 function reload(view) {
   const items = new Map()
   const storage = {

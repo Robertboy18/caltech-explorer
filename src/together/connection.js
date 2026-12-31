@@ -139,6 +139,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
           football: message.football, tours: message.tours, phones: message.phones,
           headings: message.headings, races: message.races, hideseek: message.hideseek,
           buildingSpaces, librarySpaces: buildingSpaces && message.librarySpaces === true,
+          extendedVisits: buildingSpaces && message.extendedVisits === true,
         })
       } else receive(message)
     }

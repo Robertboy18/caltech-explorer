@@ -11,6 +11,7 @@ import {
   flightBlock,
 } from './playfield.js'
 import { validTurns } from '../src/together/protocol.js'
+import { diningLimit, flemingExit } from '../src/world/flemingPlan.js'
 import { cannonHeight } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/braunSteps.js'
@@ -240,6 +241,16 @@ function impact(s, hit, bike, now, target) {
 const exits = {
   '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55,
   '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
+  '057': flemingExit,
+}
+
+// An old 057 client knows only the dining side of the new arches. Resolve
+// a crowded arrival on its requested side, even in the wider chair search.
+export function sameArrivalArea(from, z) {
+  if (from.room !== '057') return true
+  // 10.876 m is legal at the old wall, but rounds to 10.88 m on the
+  // wire. Accept that origin without ever substituting a point on it.
+  return from.z > diningLimit ? z > diningLimit : z < diningLimit
 }
 
 // Bikes need two wheel contacts as well as room for the handlebars. Use
@@ -366,7 +377,7 @@ export function freeInterior(s, p, pose, radius = 4, fits) {
     for (let i = -cells; i <= cells; i++) {
       const u = x + i / 4, v = z + j / 4
       const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
-      if (d > limit || !indoorArrival(pose.room, u, v)) continue
+      if (d > limit || !sameArrivalArea(pose, v) || !indoorArrival(pose.room, u, v)) continue
       const at = { ...pose, x: centimetre(u), z: centimetre(v) }
       at.y = indoorHeight(at.room, at.x, at.z)
       if (crowding(s, p, at) || exiting(at) || (fits && !fits(at))) continue
@@ -424,7 +435,7 @@ function arrival(s, p, pose, deck, exact) {
         if (stairs===ground.westDeck && crossesGallery(pose,at)) continue
       }
       if (
-        (pose.room ? indoorArrival(pose.room, at.x, at.z) : !blocked(at)) &&
+        (pose.room ? sameArrivalArea(pose, at.z) && indoorArrival(pose.room, at.x, at.z) : !blocked(at)) &&
         !exiting(at) &&
         !occupied(at) &&
         (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5) &&

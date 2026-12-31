@@ -30,6 +30,27 @@ function setup() {
   return { s, a, b, pose, move, m: s.world.motion }
 }
 
+test.each([[-4.05,10.64], [4.05,10.64], [-4.05,10.88], [4.05,10.88]])(
+  'an occupied arrival under the arch at %s, %s stays in the original Fleming hall', (x,z) => {
+  const {a,b,move,pose} = setup()
+  const from = {...pose(x, z),room:'057',y:0}
+  expect(move(b,from,0,true).pose).toMatchObject(from)
+  const result = move(a,from,50,true)
+  expect(result.correct).toBe(true)
+  expect(result.pose.z).toBeLessThan(10.88)
+  expect(Math.hypot(result.pose.x-x, result.pose.z-from.z)).toBeGreaterThanOrEqual(.58)
+})
+
+test.each([[0,10.74],[-5.48,15.46],[5.48,13.76]])('a requested doorway landing at %s, %s stays indoors', (x,z) => {
+  const {a,move,pose} = setup()
+  const from = {...pose(x,z),room:'057',y:0}
+  const result = move(a,from,0,true)
+  expect(result.correct).toBe(true)
+  expect(result.pose.room).toBe('057')
+  expect(result.pose.z < 10.67 || result.pose.z > 11.4 || Math.abs(result.pose.x) >= 1.2).toBe(true)
+  expect(Math.abs(result.pose.x) <= 5.33 || Math.abs(result.pose.z-z) >= .93).toBe(true)
+})
+
 test('server sweeps moving vehicles and the same knockdown clock drives both visitors', () => {
   const { s, m, a, b, move, pose } = setup()
   move(a, pose(-26, -28, 2), 0)

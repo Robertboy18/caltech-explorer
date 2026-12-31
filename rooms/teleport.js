@@ -3,7 +3,7 @@ import { ground, staticBlock, nearDetail, westBlock, indoorBlock, indoorArrival,
 import { indoorHeight } from './indoorHeight.js'
 import { front } from '../src/braunSteps.js'
 import { cannonOnSpine } from './objects.js'
-import { acceptLanding, freeInterior } from './motion.js'
+import { acceptLanding, freeInterior, sameArrivalArea } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
 
 // A map pin is only an identity. Resolve it against the room's latest pose,
@@ -65,7 +65,7 @@ export function teammateLanding(s, p, target, now) {
         yaw: theta,
         pitch: -0.12,
       })
-      if (!at || blocked(at.x, at.z) || cannonOnSpine(at) != null) continue
+      if (!at || !sameArrivalArea(target.pose, at.z) || blocked(at.x, at.z) || cannonOnSpine(at) != null) continue
       // The server mask is quantized. Leave a little extra clearance so
       // the detailed browser geometry doesn't place a visitor inside a wall.
       if (

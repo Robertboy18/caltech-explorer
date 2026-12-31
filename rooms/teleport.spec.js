@@ -203,6 +203,22 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
       await expect(a.locator('#spacePicker')).toContainText(title)
       await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
     }
+    // The lounge shares the dining-room key. A successful map jump has
+    // to arrive beyond the arches, not at the dining-room spawn.
+    await a.locator('#exitGym').click()
+    await go(b, 'room=057,main,0,16,0,0')
+    await expect.poll(() => a.evaluate(() => window.lastMove)).toMatchObject({
+      room:'057', x:0, z:16,
+    })
+    await a.keyboard.press('m')
+    await pin.click()
+    await button(a, 'Teleport to Comet')
+    await expect(a.locator('#atlas')).toBeHidden()
+    await expect.poll(() => a.evaluate(() => {
+      const pose = window.localMove
+      return pose?.room === '057' && Math.hypot(pose.x, pose.z - 16) < 2
+    })).toBe(true)
+    await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
     // This approach used to pick the near corner of a rotated chair.
     // The receiving client silently kept the visitor at the café door.
     await a.locator('#exitGym').click()

@@ -20,10 +20,61 @@ function setup() {
   a.pose = { room: '', x: -11, z: 103, mode: 0, yaw: 0, pitch: 0, y: ground(-11, 103) }
   b.pose = { ...a.pose, x: -24, z: -33, y: ground(-24, -33) }
   let seq = 0
-  const jump = (id = b.id) =>
-    handle(s, a, { type: 'teleport', id, seq: ++seq, pose: { x: 480, z: 423 } }, now)
+  const jump = (id = b.id, capabilities = {}) =>
+    handle(s, a, { type: 'teleport', id, seq: ++seq, ...capabilities, pose: { x: 480, z: 423 } }, now)
   return { a, b, s, jump }
 }
+
+test.each([-4.05, 4.05])('a guest with the original Fleming hall cannot cross the old wall at %s', x => {
+  const { s, a, b, jump } = setup()
+  const initial = { ...a.pose }
+  Object.assign(b.pose, {room:'057', x, z:14.51, yaw:0, y:0})
+  expect(jump()).toMatchObject({ event:{type:'teleportError', seq:1}, to:[a.id] })
+  expect(jump(b.id, {librarySpaces:true}).event.type).toBe('teleportError')
+  expect(a.pose).toEqual(initial)
+  b.pose.z = 10.47
+  expect(jump().event.type).toBe('move')
+  expect(a.pose.z).toBeLessThanOrEqual(10.88)
+  // At the dining wall 10.876 m is legal and travels as 10.88 m.
+  b.pose.z = 10.88
+  expect(jump().event.type).toBe('move')
+  expect(a.pose.z).toBeLessThan(10.88)
+  b.pose.z = 14.51
+  const result = jump(b.id,{extendedVisits:true})
+  expect(result.event.type).toBe('move')
+  expect(a.pose.z).toBeGreaterThan(11.4)
+})
+
+test('both Fleming arches accept seven more visitors beside every occupied chair', () => {
+  stubRoomCanvas()
+  const model = campusRoom('057')
+  try {
+    const chairs = positions['057']
+    expect(chairs).toHaveLength(86)
+    for (const [i, [xx,zz]] of chairs.entries()) {
+      const {s,a,b} = setup()
+      const chair = model.seating.seats[i]
+      Object.assign(b.pose,{room:'057',x:xx/1000,z:zz/1000,sitting:true,y:.44,yaw:chair.yaw})
+      for (let j=0;j<7;j++) {
+        const visitor = j ? enter(s,s.key,null,now) : a
+        visitor.pose = {...a.pose,room:'',x:-11,z:103,y:ground(-11,103)}
+        const result = handle(s,visitor,{type:'teleport',id:b.id,extendedVisits:true,seq:1},now)
+        const prompt = 'Fleming chair '+i+' guest '+j
+        expect(result?.event?.type,prompt).toBe('move')
+        const at = visitor.pose
+        expect(at.room).toBe('057')
+        expect(at.z > 10.88,prompt).toBe(i >= 80)
+        expect(model.leaveAt(at),prompt).toBe(false)
+        expect(model.blocked(at.x, at.z),prompt).toBe(false)
+        for (const other of s.players) if (other!==visitor)
+          expect(Math.hypot(other.pose.x-at.x,other.pose.z-at.z),prompt).toBeGreaterThanOrEqual(.58)
+      }
+    }
+  } finally {
+    model.dispose()
+    vi.unstubAllGlobals()
+  }
+})
 
 test('teammate jump uses the latest position, clears relay progress and rejects replays', () => {
   const { a, b, s, jump } = setup()
@@ -128,12 +179,19 @@ test.each([
   for (const [x, z] of positions[room]) {
     const { a, b, jump } = setup()
     Object.assign(b.pose, { room, x: x / 1000, z: z / 1000, sitting: true, y })
-    const { event } = jump()
+    const { event } = jump(b.id, room === '057' && z > 10880 ? { extendedVisits:true } : {})
     expect(event).toMatchObject({ type: 'move', id: a.id, jump: true })
     expect(a.pose.room).toBe(room)
     expect(a.pose.y).toBe(0)
     expect(indoorBlock(room, a.pose.x, a.pose.z)).toBe(false)
   }
+})
+
+test('only boolean clients opt into the extended survey', () => {
+  const request = {type:'teleport', seq:1, id:2}
+  for (const extendedVisits of [1, 'true', null, {}, []])
+    expect(validCommand({...request, extendedVisits})).toBe(false)
+  expect(validCommand({...request, extendedVisits:true})).toBe(true)
 })
 
 test.each(['003', '017', '046', '072', '074', '076', '077', '091', '096', 'ramo'])(
