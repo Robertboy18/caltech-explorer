@@ -80,4 +80,4 @@ Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof n
 
 ### Pasadena background, December 29, 2026
 
-The unnamed blocks outside the core use the existing footprint and height estimates. Paired lights and transoms replace one sheet of glazing and a detached strip with the same two rectangular faces per bay. The window types illustrate neighborhood variation, with no claim about an individual property. Compare the east side of Hill at `#at=399.2,43.8,0,0.12,0,0,first`. Named landmarks, playable boundaries and collision surfaces are unchanged.
+The unnamed blocks outside the core use the existing footprint and height estimates. Paired lights and transoms replace one sheet of glazing and a detached strip with the same two rectangular faces per bay. The window types illustrate neighborhood variation, with no claim about an individual property. Compare the east side of Hill at `#at=399.2,43.8,0,0.12,0,0,first`. Named landmarks, playable boundaries and collision surfaces were unchanged in that pass. See the [December 31 district survey](pasadena.md) for the later South Lake and City Hall models.

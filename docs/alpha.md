@@ -471,6 +471,20 @@ A seat beside a partition can restrict which side offers the prompt. The shared 
 
 After an indoor layout change, `node scripts/bake-room-motion.mjs --interiors` updates both indoor masks without replacing outdoor measurements. Check the new arrivals, seat positions and room keys with `npx vitest run tests/{diningArrivals,roomMasks,roomMotion,seatManifest,teleport}.test.js`. The room server and client should use the same survey revision.
 
+### Optional interiors in shared rooms
+
+The Worker advertises its available spaces when you join. A v2 server with `buildingSpaces` can offer the original Bechtel and Hameetman rooms. Later spaces require an additional match. For example, the CAST lobby can be unavailable while the Von Kármán lecture hall still works.
+
+| Feature | Destinations |
+| --- | --- |
+| `librarySpaces` | Both Dabney Library levels and Avery Library |
+| `techHub` | Caltech Hall first floor |
+| `castGallery` | CAST Aerodrome lobby |
+| `lloydDining` | Lloyd dining hall |
+| `extendedVisits` | Fleming beyond the dining arches, using the existing room key |
+
+The client includes mutually supported flags when asking to catch up to another player. The server refuses an unsupported Catch up request. Keep the capability list in `src/together/protocol.js` aligned with the baked arrivals and check `tests/visitSurvey.test.js`, `tests/teleport.test.js` and `rooms/teleport.spec.js`. The current Worker has 71 indoor keys, counting the [68 indexed visits](campus-coverage.md) and three additional Fairchild levels.
+
 ### Hosted rooms on Pages
 
 GitHub Pages stays solo. Only the exact HTTPS origins `caltech.world`, `www.caltech.world` and `caltech-world.pages.dev` can show **Play together** on a hosted build. The site checks `/_room/status` in parallel with loading. A missing binding, offline connection, redirect, HTML fallback or protocol mismatch keeps the button hidden. The room client loads after a successful response. The offline installer stays available.
@@ -625,7 +639,7 @@ Open `#south-field` or walk up to the front row on the north apron. The three se
 
 - The [2026 aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider), [Athletics overview](https://gocaltech.com/sports/2023/4/13/fox-stanton-track-south-field.aspx) and [USGS Los Angeles B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) locate the bends, aprons, net, pads and tree clusters. The three north masts reach roughly 15 m above the track, the three southern clusters about 14 m. The western net reaches about 6.3 m. The fit of the camera, lamp spread and brightness, gate locations, plank supports, tree species and trunk positions are estimates. The simulation retains the soccer layout. Movable equipment, dry turf and the paint seen on a particular date can differ.
 - `VISUAL_ONLY=1 SCENES=stadium node scripts/realism.mjs field` includes a desktop view fitted to both visible pole tops and bases in the Athletics photo. Compare the white lines after dusk and the runway at Low. Thin markings and runways share a terrain-aligned decal. All six lights are baked into the existing night map. The fence and net use the same mesh as the court nets. No additional dynamic lights are required.
-- The navigation grid includes the new equipment. Its only changes away from the field are 20 cells at two palms on Wilson. Those palms now use the same narrow trunk test as the rest of the palms, in place of a branching broadleaf collider.
+- In the original field comparison, the navigation grid added the equipment. Its only changes away from the field were 20 cells at two palms on Wilson. Those palms use the same narrow trunk test as the rest of the palms, in place of a branching broadleaf collider.
 - The [pool deck photos](https://gocaltech.com/sports/2023/4/13/pools.aspx) and 2026 roof outlines separate the short white service wing from the main gym. Along the drive, B23 roof samples cluster around elevations 230.5–231.1 m, compared with about 237.3 m for the adjoining roof. A shallow plane fits the low wing and also sets flight clearance. Cladding, seams and the gate crossing remain estimates. The map still uses the same ground footprint.
 
 ### Michelson lab

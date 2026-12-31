@@ -11,7 +11,7 @@
 
 Use Node 24. Run `npm ci` in a new worktree and `npm run dev` for a local preview. Start with the [developer map](ARCHITECTURE.md) for the relevant code, tests and reference notes.
 
-- [Buildings and interiors](ARCHITECTURE.md#buildings-and-interiors) covers the exterior survey, Red Door and Bechtel.
+- [Buildings and interiors](ARCHITECTURE.md#buildings-and-interiors) covers the exterior survey and room models. For another floor or a new visit, follow [multiple spaces in one building](ARCHITECTURE.md#multiple-spaces-in-one-building).
 - [Simulation and sound](ARCHITECTURE.md#simulation-and-sound) covers movement, directions and audio.
 - [Multiplayer](ARCHITECTURE.md#multiplayer) traces a room action from the browser to the Worker.
 - [Performance and release](ARCHITECTURE.md#performance-and-release) covers matched benchmarks, offline builds and browser checks.

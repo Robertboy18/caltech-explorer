@@ -16,9 +16,13 @@ The simulator builds a campus in metres from map polygons, terrain samples and h
 | `#inside-051` and `#inside-052` | Compare the Red Door espresso island and an earlier Browne serving area. |
 | `#olive-bench` | Press E to sit. Press E again or start moving to stand up. |
 | `#mall` | Walk up to a student and press T. Ride into a pedestrian at speed to see the recovery. |
+| `#north-field` | Walk past the Wilson entrance and the stands. Check that the rails stop both walkers and cyclists. |
+| `#north-field-air` | Compare the courts, pool, diamonds and roofs from above. Turn southwest to see Tournament Park beyond the walking boundary. |
 | `#stargazing` | Look north over campus. Use the clock to change the observing time or switch to Pasadena skyglow. |
 
-The bike samples both tire positions and the rider in steps of at most 12 cm. The tuning allows 24 cm rises and short open drops up to 65 cm. Larger ledges and rails block travel. Individual wheels settle under gravity. Above 6 m/s, direct bike impacts knock down a student for a four-second fall and recovery. The shared seat list includes 49 outdoor bench positions. Indoor chairs have separate, room-specific positions. These are gameplay choices. The terrain correction keeps the surveyed endpoints and estimates the intervening pavement.
+Try directions to Braun Gym in a cart from either side of North Field. Park before the bike racks and check that the remaining walking segment still leads to the selected door. A clear direct approach can take a nearby cart closer. This check is independent of the race gates.
+
+The bike samples both tire positions and the rider in steps of at most 12 cm. The tuning allows 24 cm rises and short open drops up to 65 cm. Larger ledges and rails block travel. Individual wheels settle under gravity. Above 6 m/s, direct bike impacts knock down a student for a four-second fall and recovery. The shared seat list includes 132 outdoor positions on benches, chairs and stands. Indoor chairs have separate, room-specific positions. These are gameplay choices. The terrain correction keeps the surveyed endpoints and estimates the intervening pavement.
 
 ## Exterior coverage
 
@@ -31,7 +35,7 @@ The [2026 directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_
 - The Facilities index links 124 of 151 codes to 98 distinct photos. All 21 Catalina numbers share a reference. Photos can depict a parent property, show an interior or predate the current building. The capture year is often unknown. Before and after renders use matching cameras. Reference photos have their own angles and occlusions.
 - The review marks 57 outlines for targeted changes, including 52 changes to the model wall height parameter. Other outlines keep existing geometry and benefit from shared material, lighting, roof and visibility corrections. The gallery records which details remain estimates. It does not certify all four faces of each building.
 - The survey processed 5,346,073 [USGS LA B23 LiDAR points](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) from 183 tiles. Of the 201 outlines, 198 had enough data to estimate a dominant high return. The method samples inside an inset polygon, rejects returns within two metres of nearby classified ground, and measures the concentration in a band around the peak. This can pick up trees, solar arrays or mechanical equipment. We compared sectional samples before adjusting heights. The gallery expresses returns relative to each model base and the scene datum of 231.98 m.
-- Run `uv run scripts/facade_references.py` and `uv run scripts/roof_survey.py` from the repository root to refresh the source tables and photo sheets. These optional offline preparation tools use OpenCV, Pillow, laspy, NumPy and Shapely. The original comparisons are snapshots of this checkout. Refreshing reference data does not replace the renders.
+- Run `uv run scripts/facade_references.py` and `uv run scripts/roof_survey.py` from the repository root to refresh the source tables and photo sheets. These optional preparation tools download uncached public data and use OpenCV, Pillow, laspy, NumPy and Shapely. The original comparisons are snapshots of this checkout. Refreshing reference data does not replace the renders.
 
 | Area | Evidence and decision |
 | --- | --- |
@@ -45,6 +49,10 @@ The [2026 directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_
 | Sports and parking | Brown Gym has a low wing and a curved hall. Braun has five glazed arches. Wilson and Holliston have separate deck and photovoltaic heights. Portal positions use mapped driveways. Garages remain exterior models. |
 | Research and service | Corrections include Parsons–Gates, both Bridge wings, South Mudd, Braun Labs, Morrisroe’s split roof and folded cladding, central plant service runs and low utility enclosures. The [Ginsburg project](https://fpdc.caltech.edu/capital-projects/current-projects/ginsburg-cqpm) is newer than B23, so its project-specific facade takes precedence. |
 | Street signs | The paired perpendicular blades follow the mapped road axes and [Pasadena’s post-extension detail](https://www.cityofpasadena.net/public-works/wp-content/uploads/sites/29/S-718-STOP-SIGN-POST-EXTENSION-FOR-STREET-NAME-SIGNS-INSTALLATION.pdf). Dimensions, green finish and post offsets are estimates. |
+
+## Beyond the campus edge
+
+The [Pasadena survey](pasadena.md) separates individually modeled landmarks on South Lake and at City Hall from estimated distant roofs and trees. This scenery adds no campus entrances, destinations or route data.
 
 ## Tools and reference choices
 

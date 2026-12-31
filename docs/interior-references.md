@@ -11,9 +11,14 @@ Select the room name at the top of the screen to change rooms. Use **Exit** to l
 | Building | Entry and other rooms | Missing evidence |
 | --- | --- | --- |
 | [Bechtel Residence](bechtel-residence.md) | `#inside-014` opens the pavilion. Views 1–3 cover common facilities and 4–8 cover a single and four suite types. | A continuous walk from the courtyard to each landing and the common areas. |
+| [Caltech Hall](techhub.md) | `#inside-032-1` opens the TechHub. Take either lift back to the ninth floor. | Intermediate floors and screened staff areas. |
+| [Dabney Hall](dabney-library.md) | `#inside-040-1` opens the library. Use the southwest stair to reach the basement, `#inside-040-2`. | Exact stair geometry and staff areas. |
+| [Von Kármán](cast.md) | `#inside-046-1` looks into the CAST Aerodrome from the lobby. | A continuous path from the lecture hall. |
 | [Hameetman Center](hameetman-center.md) | `#inside-051` opens Red Door. Walk to the glass storefront to enter the shop or select views 1–9. | Reverse views from pickup, the upper landing and the club rooms. |
+| [Lloyd House](lloyd.md#dining) | `#inside-054-1` opens dining. The simulator offers 48 seats in one arrangement. | The passage from billiards and the everyday table layout. |
+| [Avery House](avery-library.md) | `#inside-099-1` opens the library on the courtyard's east side. | Precise dimensions and an unobstructed view of each wall. |
 
-Shared sessions show secondary spaces when the connected room server supports those destinations. An older server keeps the pavilion and café available.
+In [shared sessions](alpha.md#optional-interiors-in-shared-rooms) the picker offers the spaces supported by the connected server. The three additional Sherman Fairchild Library levels use separate floor links.
 
 ## Moore Laboratory
 

@@ -39,7 +39,7 @@ The review file is a JSON array. For example, a reviewer might mark a first inte
 ]
 ```
 
-Include `sha256` from the index to reject a review after its source changes. Additional fields may record a feature ID, source timestamp, camera, confidence, observed details and unresolved questions. Assign each interval one status from `identified`, `uncertain`, `duplicate`, `irrelevant`, `private` or `unreadable`. Use `samples` for sheets and `playback` only for time actually viewed continuously. Split a row when only part of the interval has been watched.
+Copy `sha256` from the index into each row. The checker rejects a changed source only when the row supplies a hash. Additional fields may record a feature ID, source timestamp, camera, confidence, observed details and unresolved questions. Assign each interval one status from `identified`, `uncertain`, `duplicate`, `irrelevant`, `private` or `unreadable`. Use `samples` for sheets and `playback` only for time actually viewed continuously. Split a row when only part of the interval has been watched.
 
 Keep neighboring context outside the credited interval. A window marked `contextOnly` has no frame inside it. This can occur when audio outlasts the video. Check playback or mark it `unreadable` with an explanatory `note`. The checker rejects invalid or overlapping records and reports total seconds, classified seconds, playback seconds and remaining gaps. Gaps cause a nonzero exit. Complete classification alone does not establish complete playback.
 

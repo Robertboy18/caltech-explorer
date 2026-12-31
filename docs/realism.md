@@ -81,6 +81,10 @@ On December 18, 2026, we compared the mesh with classified ground points in the 
 - The Gates Annex approach now meets the stair center. At Avery the centerline turns after the arcade and between the tables. The north Hameetman route skirts the raised landing. A rounded receptacle beside the garden replaces the row across the Browne junction, based on the supplied walk at 21:25.
 - Run `AUDIT=1 SCENES=grades node scripts/realism.mjs approaches` to reproduce the scan and views. The 1,052 imported paths include background streets, stairs, walls, and spurs to buildings. Sampling every 25 cm distinguishes a rider collision from a wheel or grade failure. `walking` and `crossings` in paths.json test the same straight approach and departure in each direction, by foot and bike respectively. Lateral offsets are in metres. This checks local clearance, without assuming turns are possible or that an entire route is open.
 
+### Beyond the terrain grid, December 31, 2026
+
+A strip follows the detailed grid perimeter and meets the 200 m valley mesh. The [Pasadena survey](pasadena.md) documents the 4 m land classes, distant silhouettes, night lighting and a correction to the Rio Hondo plain. Test with and without the optional classification image. A delayed download should leave the coarser valley visible.
+
 ## Lee F. Browne Dining Hall
 
 The [June 2, 2026 issue of The California Tech](https://tech.caltech.edu/issues/2026-06-02.pdf#page=1), the [2022 north exterior](https://commons.wikimedia.org/wiki/File:Browne_Dining_Hall_Caltech_2022.jpg) and [Facilities sign survey, page 9](https://fpdc.caltech.edu/documents/27670/2024_Caltech_Wayfinding_-_Exterior_Signage.pdf#page=9) show the high stucco portal, side entrance, wall letters, tile slope, glazing and smaller wing. The [May 28, 2024 courtyard view](https://www.restaurantji.com/ca/pasadena/chandler-cafe-/photos/) shows a low flat fascia, recessed windows, timber tables, orange umbrellas and planted bank. In the supplied walking video at 21:25–21:30 the receptacle has two openings, a curved rim behind it and a hedge by the tables.
@@ -308,7 +312,7 @@ Reviewed December 18, 2026. [Caltech’s January 19, 2023 article](https://www.c
 
 ### Repeating the comparisons
 
-Run `SCENES=service VISUAL_ONLY=1 node scripts/realism.mjs service-views`. The four fitted aerial views use the outer roof corners and the end wells. Landmark errors are about 2–6 pixels at a 694–960 pixel reference width. Camera positions, yaw, pitch, field of view and the displacement after simulator collision are recorded in `service-views.json`. The rest of the street and rooftop views are inspection positions. Use `SERVICE_RIDES=1` for three bike and walking sweeps, two gym railing stops and flight checks from above, below and beside the roof. Use `SERVICE_MOTION=1` to capture every third simulation frame during two 99-frame passes. The readbacks in that run invalidate performance timings.
+Run `SCENES=service VISUAL_ONLY=1 node scripts/realism.mjs service-views`. The four fitted aerial views use the outer roof corners and the end wells. Landmark errors are about 2–6 pixels at a 694–960 pixel reference width. Camera positions, yaw, pitch, field of view and the displacement after simulator collision are recorded in `service-views.json`. The rest of the street and rooftop views are inspection positions. Use `SERVICE_RIDES=1` for three bike and walking sweeps, four stops at the two north handrails by Braun Gym (each on foot and by bike) and flight checks from above, below and beside the roof. Use `SERVICE_MOTION=1` to capture every third simulation frame during two 99-frame passes. The readbacks in that run invalidate performance timings.
 
 ## Holliston workshops and parking garage · December 18, 2026
 
@@ -353,13 +357,13 @@ The sustained run repeats warm startup, biking, turning, fast flight, the café,
 
 ### Repeated visits
 
-Run `ROOM_TRIALS=returns TIMING_ONLY=1 node scripts/realism.mjs room-returns`. It makes eleven visits to each of six interiors, then alternates buildings and spaces across three batches. The first visit is cold for that room. Compare the next ten separately. Each batch records time spent entering, time to the first draw, the following animation callback, exit time, instance reuse and resource counts. The script checks that each tracked geometry is disposed once after a distant jump. Repeat with `COLLECT_GC=1` and a different output name to inspect retained heap outside timing runs.
+Run `ROOM_TRIALS=returns TIMING_ONLY=1 node scripts/realism.mjs room-returns`. It makes eleven visits to each of six interiors, then alternates buildings and spaces across three batches. The first visit is cold for that room. Compare the next ten separately. Each batch records time spent entering, time to the first draw, the following animation callback, exit time, instance reuse and resource counts. Read `returns` in `.cache/realism/<run>/metrics.json`. The script checks that each tracked geometry is disposed once after a distant jump. Repeat with `COLLECT_GC=1` and a different output name to inspect retained heap outside timing runs.
 
 The last visited interior with a known footprint can stay furnished for a nearby return. It clears on entering a different room or moving more than 82 m from its bounds on either axis. No background builders run for this slot. Spaces with their own approach cache keep their existing rules.
 
 ## Local walkthrough review, December 2026
 
-Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. FFmpeg, ffprobe and ImageMagick are required. Twelve samples per clip provide a first pass. Check the original at full size before using a detail. The script skips temporary downloads and unchanged files and stages a complete replacement in `.cache/realism/video/`. Keep the source recordings, stills and comparisons private. Only original procedural geometry and materials ship.
+Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. FFmpeg, ffprobe and ImageMagick are required. Twelve samples per clip provide a first pass. Use the [deep survey and coverage check](video-survey.md) to inspect cuts and account for gaps. Check the original at full size before using a detail. The script skips temporary downloads and unchanged files and stages a complete replacement in `.cache/realism/video/`. Keep the source recordings, stills and comparisons private. Only original procedural geometry and materials ship.
 
 | Walk and position | Decision | Confidence and limits |
 | --- | --- | --- |
@@ -370,4 +374,4 @@ Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. 
 | [University Walk Tour part 2, 16:58](https://www.youtube.com/watch?v=eEnDLCdxopk&t=1018s) · uploaded March 29, 2024 | Correct the donor line on Keck’s north return and keep transparent margins clear of contact shading. | Lettering is legible. Wall tone and letter sizes are estimates. |
 | [University Walk Tour part 1, 22:38–22:54](https://www.youtube.com/watch?v=h0VQHSMOjwg&t=1358s) · uploaded December 22, 2023 | Carry the pale walk through Merkin’s west arcade, with a brick crossband and apron beside two slatted benches. Keep the low planting curb, hedge and waste station behind the walking line. | The walk and April 2026 Facilities imagery agree on paving and bench locations. Seat dimensions, station openings, tree height and planting widths are estimates. The layer date does not establish the date of the flight. |
 
-The clips establish exterior details. For the rooms use the [Bechtel source table](bechtel-residence.md) and [Hameetman source table](hameetman-center.md). Keep photographic checks separate from measurements. Compare on the same device with the same viewport, clock, weather and graphics preset. Pause local model jobs during timing runs.
+For additional room views start with the [interior reference index](interior-references.md), including the [Bechtel](bechtel-residence.md) and [Hameetman](hameetman-center.md) source tables. Keep photographic checks separate from measurements. Compare on the same device with the same viewport, clock, weather and graphics preset. Pause local model jobs during timing runs.
