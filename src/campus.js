@@ -13,6 +13,7 @@ import { hallLighting } from './hallLighting'
 import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
+import { braunLabels } from './world/braunLabels'
 import { signPier } from './brownePlan'
 import { biologyApproach, mallSigns } from './mallAccess'
 import { ramoSigns, pondSculpture } from './ramoFront'
@@ -448,7 +449,9 @@ export function details(scene, b, ground, data, deck) {
   sign(ax,az,ground(133,-217)+ay-ground(ax,az),width,
     'WALTER AND LEONORE ANNENBERG CENTER FOR INFORMATION SCIENCE AND TECHNOLOGY',
     PI,null,'#24252a',height)
-  gymPlaza(scene,b,ground,data.buildings.find(o => o.code === '003').base - .057)
+  const gym=data.buildings.find(o => o.code === '003')
+  gymPlaza(scene,b,ground,gym.base - .057)
+  braunLabels(scene,b,ground,gym)
   sign(
     -201.4,
     -270.95,

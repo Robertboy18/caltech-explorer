@@ -1,4 +1,5 @@
 import { brownWire } from './world/brownScreen'
+import { diamondScreens } from './world/diamondSeats'
 import { fields, goals } from './fields'
 import { fieldEquipment } from './southField'
 import * as T from 'three'
@@ -11,7 +12,7 @@ export function tennis(scene, b, ground) {
   // A single alpha-blended mesh for the net cords and chain link.
   const wire = [],
     uv = []
-  function panel(x, z, X, Z, lo, hi, endHi = hi, scale = 12) {
+  function panel(x, z, X, Z, lo, hi, endHi = hi, scale = 12, endLo = lo) {
     const a = ground(x, z),
       A = ground(X, Z),
       w = Math.hypot(x - X, z - Z) * scale
@@ -20,7 +21,7 @@ export function tennis(scene, b, ground) {
       a + lo,
       z,
       X,
-      A + lo,
+      A + endLo,
       Z,
       X,
       A + endHi,
@@ -41,11 +42,11 @@ export function tennis(scene, b, ground) {
       w,
       0,
       w,
-      (endHi - lo) * scale,
+      (endHi - endLo) * scale,
       0,
       0,
       w,
-      (endHi - lo) * scale,
+      (endHi - endLo) * scale,
       0,
       (hi - lo) * scale,
     )
@@ -196,6 +197,7 @@ export function tennis(scene, b, ground) {
     uv.push(0,front,w,front,w,back,0,front,w,back,0,back)
   }
   fieldEquipment(b, ground, panel)
+  diamondScreens(ground,panel)
   tennisCrossing(b,ground)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64

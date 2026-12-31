@@ -7,7 +7,7 @@ import { sites } from '../tennis'
 const seats = [[-35.43,260.76],[-35.58,335.48]]
 const zinc = '#c2c5c3', rail = '#8b908f', orange = '#c9472a'
 const entrance = { x:-36.75, z:216.18, w:.918, h:2.34, d:.099 }
-const principles = ['Develop','Collaborate','Compete','Excel','Transform']
+export const principles = ['Develop','Collaborate','Compete','Excel','Transform']
 
 // Reuse the spacing of the actual fence posts. Each flag extends into
 // the court above the windscreen line, leaving the walk and gates clear.

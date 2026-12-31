@@ -6,6 +6,9 @@ import { Batch } from '../src/build'
 import { details, signSize } from '../src/campus'
 
 const data = JSON.parse(readFileSync('public/data/campus.json'))
+// This fixture uses a flat surface. Supply the same floor datum to
+// the flag sheet and porch that placeBuilding provides in the game.
+data.buildings.find(o=>o.code==='003').base=0
 const painted = []
 beforeAll(() => {
   vi.stubGlobal('document', {
@@ -43,6 +46,10 @@ function signs(atlas = false) {
     blooms: [],
   }
   details(scene, new Batch(steps, []), () => 0, data, new Batch(steps, []))
+  for(const mesh of scene.children) {
+    const sphere=mesh.geometry?.boundingSphere
+    if(sphere) expect(Number.isFinite(sphere.radius),mesh.name).toBe(true)
+  }
   if (atlas) return scene.getObjectByName('Entrance lettering')
   const theirs = new Set(painted.filter((p) => elsewhere.test(p.args[0])).map((p) => p.canvas))
   const drawn = new Set(painted.map((p) => p.canvas).filter((c) => !theirs.has(c)))

@@ -4,6 +4,8 @@ import { entranceLabels } from './world/athleticsWalk'
 import { windowGlow } from './lighting'
 import {
   gymYaw,
+  northDoor,
+  northPitch,
   gymPoint,
   gymPitch,
   reveal,
@@ -336,8 +338,8 @@ export function gymPlaza(scene, b, ground, y) {
 
 // The 2023 tower photographs show the gym's plain north and west walls.
 // Estimated stations along the north wall increase toward Wilson.
-export function gymSide(b, o, edge, len, pos, put) {
-  const north = edge === 24
+export function gymSide(b, o, sideIndex, len, pos, put) {
+  const north = sideIndex === 24
   const box = (u, v, s, w, h, d, c) => put(u, v, w, h, s, d, c)
   const lamp = {
     b,
@@ -350,44 +352,71 @@ export function gymSide(b, o, edge, len, pos, put) {
     const u = 14.12
     box(u, 1.89, 0.036, 2.53, 4.15, 0.11, stone)
     for (const s of [-1, 1]) {
-      box(u + s * 0.514, 1.24, 0.097, 0.994, 2.67, 0.114, '#c7c3b8')
+      box(u + s * 0.514, 1.18, 0.097, 0.994, 2.52, 0.114, '#ce5625')
       box(u + s * 0.114, 1.12, 0.175, 0.037, 0.48, 0.051, iron)
       fixture(lamp, u + s * 1.76, 3.31)
     }
-    box(u, 3.17, 0.094, 2.11, 1.08, 0.108, iron)
-    for (let i = 0; i < 6; i++) box(u, 2.77 + i * 0.15, 0.16, 2.03, 0.066, 0.079, '#524c45')
+    box(u, 3.23, 0.094, 2.11, 1.39, 0.108, iron)
+    for (let i = 0; i < 8; i++) box(u, 2.69 + i * 0.15, 0.16, 2.03, 0.066, 0.079, '#524c45')
     return
   }
-  // Dark return windows and red leaf seen from the outfield.
-  const door = 22.06
+  // The 2023 tower view locates the glazed door at x=-212.18.
+  // The September 2024 walk resolves the other two leaves and five
+  // projecting banners. Bay spacing, trim and guard lengths are fits.
+  // None of the three side doors is the public plaza entrance.
+  const door = northDoor, pitch = northPitch
   for (let i = 0; i < 6; i++) {
-    const u = door - 3.49 * i
-    for (const y of i ? [1.86, 5.84] : [5.84]) {
-      box(u, y, 0.037, 1.38, 2.06, 0.097, stone)
-      box(u, y, 0.103, 1.18, 1.82, 0.059, glass)
-      box(u, y, 0.147, 0.063, 1.82, 0.05, iron)
-      for (const s of [-1, 1]) box(u, y + s * 0.304, 0.148, 1.18, 0.049, 0.053, iron)
+    const u = door - pitch * i
+    const leaf = i === 0 || i === 3 || i === 4
+    for (const y of leaf ? [5.54] : [1.93, 5.54]) {
+      box(u, y, .037, 1.68, 2.25, .097, stone)
+      box(u, y-1.073, .124, 1.72, .1, .149, edge)
+      box(u, y, .103, 1.39, 1.968, .059, glass)
+      box(u, y, .147, .066, 1.97, .05, iron)
+      for (const s of [-1, 1]) box(u, y + s * .328, .148, 1.39, .049, .053, iron)
     }
+    if (!leaf) continue
+    // Inset orange steel with two concentric returns. Keep the lower
+    // ends in the pavement as the grade falls towards Wilson.
+    box(u,1.176,.037,2.08,2.742,.104,recess)
+    for (const [w,s,d,t] of [[2.43,.119,.209,stone],[1.72,.103,.155,edge]]) {
+      const height=w===2.43 ? 2.831 : 2.532
+      for (const side of [-1,1]) box(u+side*(w-.221)/2,(height-.31)/2,s,.221,height+.09,d,t)
+      box(u,height-.11,s,w,.22,d,t)
+    }
+    box(u,1.055,.111,1.196,2.438,.044,iron)
+    box(u,1.041,.151,1.091,2.374,.057,'#ce5625')
+    const hinge=i===3 ? -1 : 1
+    for (const y of [.255,1.02,1.954]) box(u+hinge*.532,y,.189,.052,.163,.042,iron)
+    if (!i) box(u-.25,1.505,.186,.242,.69,.034,glass)
+    box(u-hinge*.418,1.019,.207,.083,.211,.076,iron)
   }
-  box(door, 1.28, 0.066, 1.51, 2.71, 0.15, stone)
-  box(door, 1.22, 0.149, 1.13, 2.51, 0.081, '#ac412a')
-  box(door - 0.296, 1.61, 0.194, 0.236, 0.69, 0.037, glass)
-  box(door - 0.425, 1.03, 0.218, 0.074, 0.217, 0.076, iron)
-  for (const u of [20.55, 27.94, 35.68]) fixture(lamp, u, 2.42)
-  // The two hanging flags are visible edge-on. Their lettering is unresolved.
-  for (const u of [door, door - 3.49]) {
-    for (const y of [3.28, 3.96]) box(u, y, 0.36, 0.051, 0.052, 0.759, iron)
-    box(u, 3.62, 0.37, 0.038, 0.632, 0.586, '#9e3825')
-    box(u, 3.827, 0.37, 0.043, 0.037, 0.578, '#edd4ab')
+  for (const u of [6.907,door-2.5*pitch,20.48,27.94,35.68]) fixture(lamp,u,2.79)
+  box(door-1.5*pitch,4.33,.09,.214,9.2,.203,stone)
+  const [x,,z]=pos(0,0,0), [X,,Z]=pos(1,0,0)
+  const angle=Math.atan2(z-Z,X-x)
+  for (let i=0;i<5;i++) {
+    const u=door-i*pitch
+    for (const y of [3.242,4.042]) box(u,y,.44,.042,.046,.894,iron)
+    box(u,3.642,.471,.038,.776,.67,'#ad422b')
+    const [a,,r]=pos(u,0,.446)
+    b.contacts?.box(a,r,.048,.89,angle,o.base+3.219,o.base+4.065)
   }
-  const railY = 0.92
+  // Surveyed low returns at (-213.3,392.5) agree with the short
+  // western return. Match collision to the rotation of this edge.
+  const railY = .881
   function barrier(u, v, w, d) {
     const [x, , z] = pos(u, 0, v)
-    box(u, railY, v, w, 0.054, d, rail)
-    b.contacts?.box(x, z, w, d, 0, o.base - 0.32, o.base + railY + 0.038)
+    box(u,railY,v,w,.046,d,rail)
+    b.contacts?.box(x,z,w,d,angle,o.base-.32,o.base+railY+.023)
   }
-  barrier(19.84, 1.77, 6.56, 0.052)
-  barrier(23.12, 0.934, 0.052, 1.69)
-  for (const u of [16.56, 18.2, 19.84, 21.48, 23.12]) box(u, 0.317, 1.77, 0.053, 1.23, 0.053, rail)
-  box(23.12, 0.317, 0.106, 0.053, 1.23, 0.053, rail)
+  for (const u of [door,door-3*pitch]) {
+    barrier(u-.765,1.31,3.82,.047)
+    barrier(u+1.12,.707,.047,1.21)
+    barrier(u-1.944,.241,1.495,.047)
+    for (const station of [1.12,-.017,-1.177,-2.65]) {
+      for(const offset of station< -1||station>1?[1.31,.241]:[1.31])
+        box(u+station,.358,offset,.047,1.055,.047,rail)
+    }
+  }
 }

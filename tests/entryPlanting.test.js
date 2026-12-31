@@ -23,6 +23,44 @@ test('the map reaches the Guggenheim door between its two planting strips', () =
   expect(at(69.45, 108.8)?.w).toBeLessThan(4.5)
 })
 
+test('the third-base aisle is paved up to the backstop on both maps',()=>{
+  for(const atlas of [true,false]) {
+    // The 250 m campus fill has the same colour as the concrete.
+    // Include the Facilities polygons that paint over it before
+    // checking the strip on top of the field and planting bed.
+    const plots=[]
+    let rings
+    const ctx=new Proxy({
+      beginPath(){ rings=[] },
+      moveTo(x,z){ rings.push([[x,z]]) },
+      lineTo(x,z){ rings?.at(-1)?.push([x,z]) },
+      fill(rule){
+        if ((rule==='evenodd'||rule===undefined)&&rings?.length)
+          plots.push({color:this.fillStyle,rings})
+      },
+      fillRect(x,z,w,h){
+        plots.push({color:this.fillStyle,rings:[[[x,z],[x+w,z],[x+w,z+h],[x,z+h]]]})
+      },
+    },{get:(o,k)=>o[k]??(()=>{})})
+    surfaces(ctx,data,atlas)
+    if (!atlas) entrySurfaces(ctx,false,data)
+    const at=(x,z)=>plots.findLast(p=>p.rings.filter(r=>inside(r,x,z)).length%2)
+    const slab=atlas?'#fff9e9':'#e1d1bb'
+    for(const z of [371.68,375.5,379.14]) {
+      for(const x of [-203.73,-202.51]) expect(at(x,z)?.color).toBe(slab)
+      expect(at(-201.67,z)?.color).not.toBe(slab)
+      expect(at(-201.67,z)?.color).toBe('#76a34e')
+    }
+    expect(at(-203.23,383)?.color).not.toBe(slab)
+    expect(at(-203.23,383)?.color).toBe('#648048')
+    for(const u of [2.71,4.9,6.97]) {
+      const x=-202.26+.70612*u, z=379.22+.70809*u
+      for(const v of [1.23,2.19,3.11])
+        expect(at(x-.70809*v,z+.70612*v)?.color).toBe(slab)
+    }
+  }
+})
+
 test('the two Alumni beds leave the pool gates and the west plaza paved',()=>{
   const path=(x,z)=>data.surfaces.some(([kind,ring,...holes])=>
     kind==='Path'&&inside(ring,x,z)&&!holes.some(h=>inside(h,x,z)))

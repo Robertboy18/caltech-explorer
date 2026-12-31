@@ -1,4 +1,5 @@
 import { terraceStone } from './diningPatio'
+import { diamondWalk } from './world/diamondGarden'
 import { apronEdge } from './jorgensenPlan'
 import { annexPaving } from './annexGarden'
 import { laneSurface } from './mooreLane'
@@ -45,6 +46,10 @@ export function entrySurfaces(c, atlas = false, data) {
   // Concrete across the northeast P3 stair recess and its east approach.
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-60.73,276.89,10.56,10.39)
+  // Continue the paved aisle under the front planks to the curb at home
+  // plate. Stop short of the triangular bed beside the two cypresses.
+  c.fillRect(-205.6,369.82,3.34,9.5)
+  diamondWalk(c,atlas)
   // Two shade trees and the tongue of paving beneath the parasol,
   // across the service lane from the West Bridge plaque.
   c.fillStyle=atlas?'#ab835d':'#90684d'

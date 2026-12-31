@@ -1,6 +1,8 @@
 // The Facilities footprint wraps both the gym and its lower service wing
 // at the pool. Split along the two edges visible on the 2026 aerial.
 export const poolCorner = [-173.47, 446.02]
+// North wall stations from the east end of the gym.
+export const northDoor = 22.06, northPitch = 3.35
 export const gymOutline = (p) => [...p.slice(0, 6), poolCorner, ...p.slice(11)]
 export const poolOutline = (p) => [...p.slice(5, 12), poolCorner]
 // B23 returns rise about half a metre from the drive to the pool.

@@ -3,6 +3,7 @@ import { strapLeaves } from './world/strapLeaves'
 import { hedge } from './screenHedge'
 import { tube } from './tennisCrossing'
 import { tennisVerge } from './tennisVerge'
+import { diamondSprig } from './world/diamondGarden'
 
 // Tennis approach in A98, then the west turn beside Brown in A99.
 // LA B23 low returns locate the stems. Fork angles and species are estimates.
@@ -34,6 +35,8 @@ export function plantBrownFront(trees,shade) {
 }
 
 export function fieldSprig(x, z, h) {
+  if(x> -191 && x< -183 && z>393 && z<399.44)return 0
+  if(x> -236 && x< -228 && z>391 && z<409.37)return Math.min(.32,h)
   if (x>=-64.78 && x< -40 && z>413.54 && z<418.49)
     return z<414.36 ? Math.min(.42,h) : Math.min(.26,h)
   if (x>=-99.6 && x<=-51.36 && z>395.24 && z<410.48) return 0
@@ -43,7 +46,7 @@ export function fieldSprig(x, z, h) {
     if (x >= -99.1 && x < -51) return z > 410.48 ? Math.min(0.46, h) : 0
   }
   if (z > 365 && z < 369.86 && x > -33.34 && x < -30.54) return Math.min(0.48, h)
-  return h
+  return diamondSprig(x,z,h)
 }
 
 // Tall blades beneath the recessed bays. Reuse the existing rosette mesh.
