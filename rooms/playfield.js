@@ -1,6 +1,7 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
 import { tyreRadius } from '../src/motion.js'
+import { crossesExit } from '../src/roomBoundary.js'
 import { hallContact } from '../src/arcadeClearance.js'
 import { pavilionContact } from '../src/northFieldPlan.js'
 import { serviceLevel } from '../src/mooreLinkPlan.js'
@@ -282,6 +283,5 @@ export function flightBlock({ x, y, z }) {
 
 // A walkable arrival point can still be inside a doorway that triggers an exit.
 export function roomExit(key, x, z) {
-  const zone = field.roomExits[key]
-  return !!zone && z > zone[1] && Math.abs(x - zone[0]) < zone[2]
+  return crossesExit(field.roomExits[key],x,z)
 }

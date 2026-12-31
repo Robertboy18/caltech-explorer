@@ -1,4 +1,5 @@
 import { painted } from '../roomKit'
+import { doorExit } from '../roomBoundary'
 import { chandelier, clerestory } from '../roomFurniture'
 import { stacks } from './bookcases'
 import { libraryDesk, loungeGroup, referenceCases, studyTable } from './dabneyFittings'
@@ -161,8 +162,7 @@ function reading(k) {
     spawn:{x:0,z:d-1.215},
     northSpawn:{x:0,z:1.215-d,yaw:Math.PI},
     stair:{x:-5.88,z:3.72,to:2,title:'Basement stacks'},
-    leaveAt:({x,z})=>Math.abs(x)<.822 && Math.abs(z)>d-.613,
-    exitZone:[0,d-.613,.822],
+    ...doorExit(0,d-.613,.822,'north-south'),
     customDoor:true,
     floor:{resolution:[1024,768]},
     paint(c) {
@@ -249,8 +249,7 @@ function lower(k) {
     customDoor:true, windowless:true,
     spawn:{x:-5.741,z:2.176,yaw:1.5},
     stair:{x:-5.741,z:2.176,to:1,title:'Reading room',isExit:true},
-    leaveAt:({x,z})=>Math.abs(x+5.71)<.69 && z>2.989,
-    exitZone:[-5.71,2.989,.69],
+    ...doorExit(-5.71,2.989,.69),
     outside:(x,z)=>Math.abs(x)>w-.35 || Math.abs(z)>d-.32 ||
       (z>3.64 && x<0) || (z>3.965 && x<1.81),
   }

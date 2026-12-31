@@ -1,3 +1,16 @@
+// Room surveys historically stored [centreX, edgeZ, halfWidth] for
+// south-facing exits. Preserve those tuples and tag other orientations.
+export function crossesExit(zone, x, z) {
+  if (!zone) return false
+  const [u,v,half,edge]=zone
+  if (edge==='west') return x<u && Math.abs(z-v)<half
+  return (edge==='north-south' ? Math.abs(z) : z)>v && Math.abs(x-u)<half
+}
+
+export function doorExit(...exitZone) {
+  return { exitZone, leaveAt:({x,z})=>crossesExit(exitZone,x,z) }
+}
+
 // Both a saved camera and a substitute multiplayer arrival should stay in
 // the room until the visitor deliberately crosses a threshold.
 export function atRoomExit(room, p) {
