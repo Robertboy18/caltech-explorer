@@ -9,13 +9,11 @@ export function faceRuns(g) {
   return g.attributes.finish ? indexedRuns(g) : undefined
 }
 
-export function indexedRuns(g) {
+export function indexedRuns(g, nearStart = 0, farEnd = 0) {
   const index = g.index?.array
   if (!index || index.length < 4 * stride) return
   const p = g.attributes.position.array
-  const runs = []
-  for (let start = 0; start < index.length; start += stride) {
-    const stop = Math.min(start + stride, index.length)
+  function bounds(start, stop) {
     const box = new Box3()
     const { min, max } = box
     for (let i = start; i < stop; i++) {
@@ -27,8 +25,17 @@ export function indexedRuns(g) {
       max.y = Math.max(max.y, p[k + 1])
       max.z = Math.max(max.z, p[k + 2])
     }
-    runs.push(box)
+    return box
   }
+  const runs = []
+  for (let start = 0; start < index.length; start += stride)
+    runs.push(bounds(start, Math.min(start + stride, index.length)))
+
+  // A coarse fan at the south edge can share a run with the first fine
+  // patch at the north edge. Give each level its own partial end box.
+  const head = nearStart % stride && bounds(nearStart,
+    Math.min(Math.ceil(nearStart / stride) * stride, index.length))
+  const tail = farEnd % stride && bounds(Math.floor(farEnd / stride) * stride, farEnd)
   return function clip(view, start, count) {
     if (!view) {
       g.setDrawRange(start, count)
@@ -37,6 +44,8 @@ export function indexedRuns(g) {
     const end = Math.min(index.length, start + count)
     let first = Math.floor(start / stride),
       last = Math.ceil(end / stride) - 1
+    if (head && start === nearStart && !view.intersectsBox(head)) first++
+    if (tail && end === farEnd && !view.intersectsBox(tail)) last--
     while (first <= last && !view.intersectsBox(runs[first])) first++
     if (first > last) return false
     while (last > first && !view.intersectsBox(runs[last])) last--
