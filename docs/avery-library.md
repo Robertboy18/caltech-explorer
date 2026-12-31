@@ -34,6 +34,12 @@ original dining level.
   The library glazing layers the near pots and columns, tables and umbrellas,
   and the opposite side of the court at different depths. The layers are
   drawn in code and shift with the visitor.
+- From the landing, the same four panes show the mantel, shelving, exhibits,
+  two rows of tables and three bowl lights. Perspective follows the visitor,
+  but the scene behind the glass stays still.
+  People walking inside the library will not appear through the glass.
+  A dimmer version reflects in the glass from inside. The evening lights
+  and their spill onto the deck are illustrative.
 - The north shelving, mantel, portrait frame, inset lights, high windows,
   carpet and pendant bowls follow the two interior views. Display panels and
   the mantel silhouette are illustrative. The portrait is not a likeness,
@@ -42,7 +48,11 @@ original dining level.
   or public hours are implied by being able to visit a room in the simulator.
 
 See `src/world/averyLibrary.js`, `src/world/averyThreshold.js`,
-`src/world/averyPortico.js` and `src/world/averyView.js`.
+`src/world/averyPortico.js`, `src/world/averyView.js` and
+`src/world/averyOptics.js`. The projection fades from 21 to 37 m and when
+viewed at a grazing angle. Its
+eight triangles use their own material so other buildings pay no extra
+per-pixel cost. The room shares its procedural texture with the exterior.
 `tests/averyEntry.test.js` checks both the original eave template and the
 recessed pair. `tests/averyPortico.test.js` checks the grade, clearance,
 supports, roof and walking and riding approaches. `tests/averyLibrary.test.js`
