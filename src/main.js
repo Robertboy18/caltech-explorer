@@ -204,7 +204,7 @@ const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loa
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
-mountains(scene, terrain)
+mountains(scene, terrain, ground.edge)
 await fields.finish()
 await shaders
 shaders = undefined

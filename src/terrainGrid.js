@@ -134,6 +134,25 @@ export function surveyNormals(mesh) {
   else mesh.setAttribute('normal', new BufferAttribute(n, 3))
 }
 
+// The horizon is built after ground tiling. Copy the four edges in clockwise
+// order, preserving the original Float32 samples, without retaining tile data.
+export function terrainEdge({ xs, zs, stride, p }) {
+  const cols = xs.length - 1, rows = zs.length - 1
+  const xyz = new Float32Array(6 * (cols + rows))
+  let k = 0
+  for (const [n,start,step] of [
+    [cols,0,1], [rows,cols,stride],
+    [cols,stride*rows+cols,-1], [rows,stride*rows,-stride],
+  ]) {
+    for (let j = 0, i = start; j < n; j++, i += step) {
+      xyz[k++] = p.getX(i)
+      xyz[k++] = p.getY(i)
+      xyz[k++] = p.getZ(i)
+    }
+  }
+  return { cols, rows, xyz }
+}
+
 export function terrainGrid(terrain) {
   const p = terrain.getAttribute('position'),
     index = terrain.index.array
