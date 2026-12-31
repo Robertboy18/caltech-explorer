@@ -59,10 +59,17 @@ export function* terrainRows(xs, zs, ground, inset) {
     // Every height callback can read the original survey, including a
     // neighboring terrace. Defer writes to shared vertices until then.
     const elevations = []
+    let used = regular
     for (let i = 0; i < patches.length; i++) {
-      next = fillPatch(mesh, grid, patches[i], areas[i], next, elevations)
+      next = fillPatch(mesh, grid, patches[i], areas[i], next, elevations, used)
+      used += patches[i].vertices
     }
     for (let k = 0; k < elevations.length; k += 2) positions[elevations[k]] = elevations[k+1]
+    // Expose only the retained geometry to Three, including normal and
+    // bounds calculations. The upper-bound buffers need no second copy.
+    mesh.setAttribute('position', new BufferAttribute(positions.subarray(0, used*3), 3))
+    mesh.setAttribute('uv', new BufferAttribute(uv.subarray(0, used*2), 2))
+    mesh.setIndex(new BufferAttribute(faces.subarray(0, next), 1))
     mesh.parameters.insets = patches
   }
   surveyNormals(mesh)
@@ -233,17 +240,60 @@ function patchGrid(x, z, area, start) {
   return { start, xs, zs, x0, x1, z0, z1, vertices, added, slots, ranges: [], seam: [] }
 }
 
+// A stair cut needn't continue through a whole courtyard. Fold only
+// across an inserted line where all three parallel profiles agree.
+// Both strips meeting at the vertex then have zero slope along the
+// fold, so every original triangle still lies on the same plane. Keep
+// the perimeter and never allow two fold directions on one triangle.
+function flatRuns(patch, h) {
+  const { slots, xs, zs, start } = patch
+  const w = xs.length
+  const offset = new Uint32Array(slots.length)
+  function flat(k, step, across) {
+    for (let n = k - across; n <= k + across; n += across) {
+      if (h[n-step] !== h[n] || h[n+step] !== h[n]) return false
+      if (step === w &&
+          (offset[n-step] === 1 || offset[n] === 1 || offset[n+step] === 1)) return false
+    }
+    return true
+  }
+  // Along the first row and column, a new slot identifies a new
+  // coordinate. Leave all original survey lines in place.
+  for (let i = 1; i < w-1; i++) if (slots[i] >= start)
+    for (let k = i+w; k < slots.length-w; k += w)
+      if (flat(k,1,w)) offset[k] = 1
+  for (let j = 1; j < zs.length-1; j++) if (slots[j*w] >= start)
+    for (let k = j*w+1; k < j*w+w-1; k++)
+      if (flat(k,w,1)) offset[k] = w
+  return offset
+}
+
 // Replace the first triangle pair of each covered cell in place, appending
 // its remaining pairs to the shared index. The perimeter interpolates the
 // original edges, even where the terrain has a non-uniform sample spacing.
-function fillPatch(mesh, grid, patch, area, next, elevations) {
+function fillPatch(mesh, grid, patch, area, next, elevations, start) {
   const { p, index, stride, xs, zs, elevation, cell } = grid
   const uv = mesh.attributes.uv
   const columns = patch.xs.length
   const {slots} = patch
+  const h = new Float32Array(slots.length)
   let pos = 0
   for (const z of patch.zs) for (const x of patch.xs) {
-    const k = slots[pos++]
+    const edge = x === xs[patch.x0] || x === xs[patch.x1] ||
+      z === zs[patch.z0] || z === zs[patch.z1]
+    h[pos++] = edge ? elevation(x,z) : area.height(x,z,elevation)
+  }
+  const offset = flatRuns(patch, h)
+  pos = 0
+  let used = start
+  for (const z of patch.zs) for (const x of patch.xs) {
+    const at = pos++
+    if (offset[at]) {
+      slots[at] = slots[at-offset[at]]
+      continue
+    }
+    if (slots[at] >= patch.start) slots[at] = used++
+    const k = slots[at]
     const vertical = x === xs[patch.x0] || x === xs[patch.x1]
     const edge = vertical || z === zs[patch.z0] || z === zs[patch.z1]
     if (edge) {
@@ -252,7 +302,7 @@ function fillPatch(mesh, grid, patch, area, next, elevations) {
       const a = vertical ? i * stride + (x === xs[patch.x0] ? patch.x0 : patch.x1)
         : (z === zs[patch.z0] ? patch.z0 : patch.z1) * stride + i
       const seam = { at: 3*k, a: 3*a, b: 3*(a + (vertical ? stride : 1)), t }
-      if (k < patch.start) {
+      if (k < start) {
         const l = x === xs[0] ? k : k-1, r = x === xs.at(-1) ? k : k+1
         const n = z === zs[0] ? k : k-stride, s = z === zs.at(-1) ? k : k+stride
         const dx = (p.getY(l)-p.getY(r))/(p.getX(r)-p.getX(l))
@@ -262,26 +312,38 @@ function fillPatch(mesh, grid, patch, area, next, elevations) {
       }
       patch.seam.push(seam)
     }
-    if (k < patch.start) {
-      if (!edge) elevations.push(3*k + 1, area.height(x,z,elevation))
+    if (k < start) {
+      if (!edge) elevations.push(3*k + 1, h[at])
     } else {
-      p.setXYZ(k, x, edge ? elevation(x,z) : area.height(x,z,elevation), z)
+      p.setXYZ(k, x, h[at], z)
       uv.setXY(k, .5 + x / 2000, .5 - z / 2000)
     }
   }
+  patch.start = start
+  patch.vertices = used - start
+  const firstExtra = next
   for (let j = patch.z0; j < patch.z1; j++) for (let i = patch.x0; i < patch.x1; i++) {
     const u0 = patch.xs.indexOf(xs[i]), u1 = patch.xs.indexOf(xs[i+1])
     const v0 = patch.zs.indexOf(zs[j]), v1 = patch.zs.indexOf(zs[j+1])
-    const start = next
+    const extra = next
+    const base = 6 * (j * (stride-1) + i)
+    let count = 0
+    function triangle(a,b,c) {
+      if (a === b || a === c || b === c) return
+      const at = count < 6 ? base + count : next
+      index[at] = a
+      index[at+1] = b
+      index[at+2] = c
+      if (count >= 6) next += 3
+      count += 3
+    }
     for (let v = v0; v < v1; v++) for (let u = u0; u < u1; u++) {
       const at = v * columns + u
-      const first = u === u0 && v === v0
-      const pos = first ? 6 * (j * (stride-1) + i) : next
-      index.set([slots[at],slots[at+columns],slots[at+1],
-        slots[at+columns],slots[at+columns+1],slots[at+1]], pos)
-      if (!first) next += 6
+      triangle(slots[at],slots[at+columns],slots[at+1])
+      triangle(slots[at+columns],slots[at+columns+1],slots[at+1])
     }
-    if (next > start) patch.ranges.push({ i, j, start, end: next })
+    if (next > extra) patch.ranges.push({ i, j, start: extra, end: next })
   }
+  patch.added = (next - firstExtra)/6
   return next
 }
