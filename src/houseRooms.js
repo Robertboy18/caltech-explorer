@@ -2,7 +2,7 @@ import { chairRail, flemingDoors } from './world/flemingDoors'
 import { courtGlass } from './world/courtGlass'
 import { endWall, flemingDining, flemingLights } from './flemingDining'
 import { lloydCabinet, lloydLounge } from './lloydCabinet'
-import { table, chair, foosball } from './roomFurniture'
+import { table, chair, foosball, poolTable } from './roomFurniture'
 import { painted } from './roomKit'
 import { pageLandings } from './northPorch'
 import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
@@ -87,22 +87,7 @@ export function lloyd(k) {
   for (const u of [-0.684, 0.684]) piano.box(u, 0.364, 0.756, 0.083, 0.725, 0.084, walnut, 'wood')
   piano.box(0.32, 0.364, -0.644, 0.09, 0.725, 0.09, walnut, 'wood')
   // A narrow bright edge separates the dark cloth and black cabinet.
-  const z = -2.93
-  k.solid(0, z, 2.87, 1.58, true, 0, .9)
-  for (const s of sides)
-    for (const a of sides) k.drum(s * 1.1, 0.37, z + a * 0.51, 0.196, 0.74, 0.196, '#242329')
-  box(0, 0.691, z, 2.87, 0.26, 1.56, '#232329')
-  box(0, 0.833, z, 2.64, 0.024, 1.33, '#473b39')
-  for (const s of sides) {
-    box(0, 0.844, z + s * 0.719, 2.87, 0.126, 0.146, '#382e2e')
-    box(s * 1.37, 0.844, z, 0.146, 0.126, 1.36, '#382e2e')
-    box(0, 0.863, z + s * 0.793, 2.88, 0.028, 0.017, '#d5cfc2', 'metal')
-    box(s * 1.444, 0.863, z, 0.017, 0.028, 1.59, '#d5cfc2', 'metal')
-    for (let i = -4; i <= 4; i++) {
-      if (i % 4 === 0) k.drum(i * 0.326, 0.905, z + s * 0.658, 0.142, 0.016, 0.142, '#1d1816')
-      else box(i * 0.326, 0.912, z + s * 0.72, 0.036, 0.009, 0.036, cream, 'matte', pi / 4)
-    }
-  }
+  poolTable(k, 0, -2.93, '#473b39')
   box(0, 2.37, -2.72, 2.32, 0.51, 0.589, '#31271e')
   box(0, 2.096, -2.72, 2.23, 0.05, 0.55, '#fff2b9', 'light')
   k.panel(
@@ -343,8 +328,10 @@ export function fleming(k) {
       gardenWindow(k, s * (w - 0.137), z, (-s * pi) / 2, 2.44, 0.08, 4.21, 2, cream, 1, view)
       for (const y of [1, 3.4]) box(s * (w - 0.17), y, z, 0.06, 0.05, 2.44, cream)
       k.drum(s * (w - 0.24), 4.48, z, 0.035, 3.4, 0.035, rod, 'metal', 0, pi / 2)
-      for (const a of sides)
+      for (const a of sides) {
+        box(s * (w - .12), 4.48, z + a * 1.62, .24, .032, .028, rod, 'metal')
         k.oval(s * (w - 0.24), 4.48, z + a * 1.7, 0.08, 0.08, 0.08, rod, 'metal')
+      }
       for (const a of sides)
         for (let j = 0; j < 6; j++)
           k.drum(

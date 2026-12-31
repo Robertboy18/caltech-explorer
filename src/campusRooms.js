@@ -7,6 +7,7 @@ import { mooreLab } from './mooreLab'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { galleryFinishes } from './world/galcitGallery'
+import { flemingLounge } from './world/flemingLounge'
 import { dabneySpaces } from './world/dabneyLibrary'
 import { averySpaces } from './world/averyLibrary'
 import { libraryFinishes } from './world/dabneyFittings'
@@ -44,7 +45,7 @@ const plans = {
   '053': ['Page House entry hall · Illustration', 1.9, 5, 2.9, pageHall, '#4a4440'],
   '054': ['Lloyd billiards room', 4.85, 5.8, 3.46, lloyd, '#545050'],
   '055': ['Venerable House hallway', 1.68, 10, 2.7, venerable, '#49505d'],
-  '057': ['Fleming dining room', 5.9, 11.2, 5.7, fleming, '#978271'],
+  '057': ['Fleming dining room', 5.9, 11.2, 5.7, k => flemingLounge(k, fleming(k)), '#978271'],
   '060': ['Blacker House hallway', 1.53, 10.4, 2.69, blacker, '#39383a'],
   '061': ['Athenaeum dining room', 7.8, 10.5, 6.85, athenaeum, '#702b37'],
   '076': ['BBB lecture hall', 7.5, lectureTiers['076'].d, 6.2, auditorium, '#898786'],
@@ -113,7 +114,9 @@ export function campusRoom(code,level,staged) {
     code === '001' ? '#d1dce9' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   // Hameetman's upper landing supplies a return around a glazed opening.
-  if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
+  // Fleming supplies the pierced wall shared with its lounge.
+  if (!(code === '051' && level === 9) && code !== '057')
+    box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open && !pavilion && (code !== '099' || detail)) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.

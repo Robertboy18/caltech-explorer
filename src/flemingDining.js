@@ -105,10 +105,10 @@ export function endWall({ box, w, d, h }) {
   stroke(0.012, 0, 0.483, 0.217)
 }
 
+const iron = '#46362c', brass = '#ad7b45'
+
 // Estimated dimensions. Two rings of iron arms around a suspended stem.
 export function flemingLights({ box, drum, oval, h, w, d }) {
-  const iron = '#46362c',
-    brass = '#ad7b45'
   for (let j = 0; j < 7; j++)
     for (let i = 0; i < 4; i++) {
       const x = w * ((i + 0.5) / 2 - 1),
@@ -116,46 +116,48 @@ export function flemingLights({ box, drum, oval, h, w, d }) {
       drum(x, h - 0.117, z, 0.208, 0.024, 0.208, brass, 'metal')
       drum(x, h - 0.133, z, 0.14, 0.014, 0.14, '#fff4ce', 'light')
     }
-  for (const z of [-6, 0, 6]) {
-    drum(0, (h + 3.515) / 2, z, 0.041, h - 3.515, 0.041, iron, 'metal')
-    oval(0, 3.555, z, 0.231, 0.26, 0.231, brass, 'metal')
-    for (const [y, r, n] of [
-      [3.72, 0.74, 8],
-      [4.11, 0.405, 4],
-    ]) {
-      drum(0, y - 0.026, z, 0.192, 0.156, 0.192, iron, 'metal')
-      for (let i = 0; i < n; i++) {
-        const t = ((i + 0.5) * pi * 2) / n,
-          x = Math.sin(t),
-          v = Math.cos(t)
-        // A shallow elbow turns up into the cup.
-        box(
-          x * r * 0.32,
-          y - 0.083,
-          z + v * r * 0.32,
-          0.039,
-          0.038,
-          Math.hypot(0.64 * r, 0.164),
-          iron,
-          'metal',
-          t,
-          Math.atan2(0.164, 0.64 * r),
-        )
-        box(
-          x * r * 0.82,
-          y - 0.071,
-          z + v * r * 0.82,
-          0.039,
-          0.038,
-          Math.hypot(0.36 * r, 0.186),
-          iron,
-          'metal',
-          t,
-          -Math.atan2(0.186, 0.36 * r),
-        )
-        drum(x * r, y + 0.047, z + v * r, 0.091, 0.08, 0.091, brass, 'metal')
-        oval(x * r, y + 0.17, z + v * r, 0.104, 0.18, 0.104, '#ffefbd', 'light')
-      }
+  for (const z of [-6, 0, 6]) houseLamp({ box, drum, oval }, h, z)
+}
+
+export function houseLamp({ box, drum, oval }, h, z, drop = 0) {
+  drum(0, (h + 3.515 - drop) / 2, z, 0.041, h - 3.515 + drop, 0.041, iron, 'metal')
+  oval(0, 3.555 - drop, z, 0.231, 0.26, 0.231, brass, 'metal')
+  for (const [y, r, n] of [
+    [3.72 - drop, 0.74, 8],
+    [4.11 - drop, 0.405, 4],
+  ]) {
+    drum(0, y - 0.026, z, 0.192, 0.156, 0.192, iron, 'metal')
+    for (let i = 0; i < n; i++) {
+      const t = ((i + 0.5) * pi * 2) / n,
+        x = Math.sin(t),
+        v = Math.cos(t)
+      // A shallow elbow turns up into the cup.
+      box(
+        x * r * 0.32,
+        y - 0.083,
+        z + v * r * 0.32,
+        0.039,
+        0.038,
+        Math.hypot(0.64 * r, 0.164),
+        iron,
+        'metal',
+        t,
+        Math.atan2(0.164, 0.64 * r),
+      )
+      box(
+        x * r * 0.82,
+        y - 0.071,
+        z + v * r * 0.82,
+        0.039,
+        0.038,
+        Math.hypot(0.36 * r, 0.186),
+        iron,
+        'metal',
+        t,
+        -Math.atan2(0.186, 0.36 * r),
+      )
+      drum(x * r, y + 0.047, z + v * r, 0.091, 0.08, 0.091, brass, 'metal')
+      oval(x * r, y + 0.17, z + v * r, 0.104, 0.18, 0.104, '#ffefbd', 'light')
     }
   }
 }
