@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { poolView } from '../src/poolView'
+import { pondLevel } from '../src/garden'
 
 const tile = (x, y, z) => {
   const g = new T.BoxGeometry(1, 1, 1).translate(x, y, z)
@@ -145,4 +146,48 @@ test('the bridge view keeps the visible strip of water across the eye plane', ()
     expect(target.scissor.w).toBeGreaterThan(215)
     expect(target.scissor.w).toBeLessThan(240)
   }, target)
+})
+
+test('a stepped stream keeps both basins and clips below the local mirror', () => {
+  const cam = camera(), target = new T.WebGLRenderTarget(768, 480)
+  const box = new T.Box3(new T.Vector3(-1, -1.18, -21), new T.Vector3(21, 1.34, -9))
+  const clip = poolView(box, pondLevel)
+  const scene = new T.Scene()
+  // A low rock on the far edge of the eastern basin. A midpoint mirror
+  // would discard it even when standing right next to the water.
+  const rock = block(20, -.74, -14)
+  rock.scale.y = .16
+  scene.add(rock)
+  for (const x of [20, 10, 0]) {
+    cam.position.set(x, 2, 0)
+    cam.updateMatrixWorld()
+    clip(scene, cam, () => {
+      const rect = target.scissor
+      expect(rock.visible).toBe(x === 20)
+      for (const u of [-1, 10, 21]) {
+        const p = new T.Vector3(u, pondLevel(u), -12).project(cam)
+        if (Math.abs(p.x)>1) continue
+        const v = (1+p.y)*240
+        expect(v).toBeGreaterThan(rect.y + 5)
+        expect(v).toBeLessThan(rect.y + rect.w - 5)
+      }
+    }, target)
+    expect(rock.visible).toBe(true)
+  }
+})
+
+test('reusing the last water texture keeps the drawn sample rectangle across camera turns', () => {
+  const scene = new T.Scene(), cam = camera(), target = new T.WebGLRenderTarget(768,480)
+  const view = narrow()
+  view(scene, cam, () => {
+    const {x,y,z,w} = target.scissor
+    expect(view.sampleBounds.toArray()).toEqual([x/768,y/480,(x+z)/768,(y+w)/480])
+  }, target)
+  const before = view.sampleBounds.clone()
+  cam.rotateY(.1)
+  cam.updateMatrixWorld()
+  view.reflectedFrustum(cam)
+  expect(view.sampleBounds.equals(before)).toBe(true)
+  view(scene, cam, () => {}, undefined)
+  expect(view.sampleBounds.toArray()).toEqual([0,0,1,1])
 })

@@ -6,6 +6,7 @@ import { houses } from './housePortals'
 import { dabneyLettering } from './dabneyEntrance'
 import { kerckhoffEntryZ } from './world/kerckhoffPlan'
 import { karmanInscription } from './world/karman'
+import { markerTitle } from './world/throopMarker'
 
 // Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
@@ -15,7 +16,7 @@ export function entranceLetters(scene, buildings, ground) {
   const ctx = map.getContext('2d')
   const vertices = [], uvs = [], indices = []
   function label(rect, point, width, height, yaw, rows, ink, align = 'center',
-    font = align === 'center' ? 'serif' : 'sans-serif', weight = '') {
+    font = align === 'center' ? 'serif' : 'sans-serif', weight = '', tilt = 0) {
     const [x, y, z] = point
     const [u, v, w, h] = rect
     const line = h / rows.length
@@ -27,8 +28,9 @@ export function entranceLetters(scene, buildings, ground) {
     rows.forEach((row, i) => ctx.fillText(row, u + w * offset, v + line * (i + .54), w * .94))
     const first = vertices.length / 3
     for (const [s, t] of [[0,0], [1,0], [1,1], [0,1]]) {
-      const dx = (s - .5) * width
-      vertices.push(x + dx * Math.cos(yaw), y + (t - .5) * height, z - dx * Math.sin(yaw))
+      const dx = (s - .5) * width, dy = (t - .5) * height
+      const c = Math.cos(yaw), a = Math.sin(yaw), inset = dy * Math.sin(tilt)
+      vertices.push(x + dx*c - inset*a, y + dy*Math.cos(tilt), z - dx*a - inset*c)
       uvs.push((u + s * w) / map.width, 1 - (v + (1 - t) * h) / map.height)
     }
     indices.push(first, first+1, first+2, first, first+2, first+3)
@@ -66,6 +68,7 @@ export function entranceLetters(scene, buildings, ground) {
   label([1366,8,386,143], [135.13,y,-33.019], 1.15,.425,0,
     ['LIQUID','SUNLIGHT','ALLIANCE'], '#f5f3ed', 'right')
   karmanInscription(base('046',38.15,141.265),label)
+  markerTitle(ground,label)
   // The mall entrance at Kerckhoff is separate from the Wilson sign.
   const mall = base('027',-130,77.75)
   label([8,256,816,76], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,

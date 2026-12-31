@@ -1,7 +1,6 @@
-import { pondDeck } from './pondBridges.js'
+import { shoreRocks } from './world/pondBanks'
 import * as T from 'three'
 import { inside } from './geo'
-import { grasses } from './commons'
 
 // Two quiet basins and the short channel between them, stepped to follow
 // the west-to-east drop in the Throop garden survey.
@@ -12,6 +11,29 @@ export function pondLevel(x) {
     0.66 * T.MathUtils.smoothstep(x, 13.12, 18.9)
   )
 }
+// One mirror follows the closest basin. The mesh stays in place for the
+// main view, only the reflection camera sees this temporary transform.
+export function pondMirror(water) {
+  const delta = water.material.uniforms.levelDelta = {value:0}
+  let captured = NaN
+  return {
+    reusable: x => Math.abs(pondLevel(x) - captured) < .025,
+    draw(x, render) {
+      const matrix = water.matrixWorld.elements
+      const old = matrix[13], level = pondLevel(x)
+      captured = NaN
+      delta.value = level - old
+      matrix[13] = level
+      try {
+        render()
+        captured = level
+      } finally {
+        matrix[13] = old
+      }
+    },
+  }
+}
+
 export function pondRing(data) {
   return data?.surfaces.find(
     ([k, p]) =>
@@ -34,97 +56,63 @@ export function bank(ring, x, z, h) {
     )
     d2 = Math.min(d2, (x - a - t * u) ** 2 + (z - b - t * v) ** 2)
   }
-  return T.MathUtils.lerp(
-    water + 0.074,
-    h,
-    T.MathUtils.smoothstep(Math.sqrt(d2), 0.4, 2.45),
-  )
+  // The survey uses metre cells here, with a two-metre span across
+  // the eastern turn. Ease the bed up under the aggregate rim. A full
+  // height step at the outline pokes dry triangles through the water.
+  const distance = Math.sqrt(d2)
+  const shore = T.MathUtils.lerp(water + .074, h, T.MathUtils.smoothstep(distance, .4, 2.45))
+  return shore - .18 * Math.max(0, 1 - distance / .95)
 }
 export function pondGeometry(ring) {
-  const g = new T.ShapeGeometry(
-    new T.Shape(ring.map(([x, z]) => new T.Vector2(x - 9, 94 - z))),
-  )
-  const pos = g.attributes.position
-  for (let i = 0; i < pos.count; i++)
-    pos.setZ(i, pondLevel(pos.getX(i) + 9) + 0.52)
+  // A triangle spanning either drop used to cut as much as half a
+  // metre below the bank. Slice the flat plan at common stations before
+  // draping it. Only triangles crossing a change of grade are divided.
+  const cuts = []
+  for (const [a,b,n] of [[-1,4.15,16],[13.12,18.9,12]]) {
+    for (let i=0;i<=n;i++) cuts.push(a+(b-a)*i/n)
+  }
+  const points = [], coords = [], indices = []
+  const contour = ring.map(([x,z])=>new T.Vector2(x,94-z))
+  function face(poly) {
+    const base = points.length/3
+    for (const {x,y} of poly) {
+      points.push(x-9,y,pondLevel(x)+.52)
+      coords.push(x-9,y)
+    }
+    for (let i=2;i<poly.length;i++) indices.push(base,base+i-1,base+i)
+  }
+  for (const triangle of T.ShapeUtils.triangulateShape(contour,[])) {
+    let poly = triangle.map(i=>contour[i])
+    const low = Math.min(...poly.map(p=>p.x)), high = Math.max(...poly.map(p=>p.x))
+    for (const x of cuts) {
+      if (x>=high) break
+      if (x<=low) continue
+      const west = [], east = []
+      let a = poly.at(-1)
+      for (const b of poly) {
+        if ((a.x-x)*(b.x-x)<0) {
+          const p = new T.Vector2(x,a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x))
+          west.push(p)
+          east.push(p)
+        }
+        if (b.x<=x) west.push(b)
+        if (b.x>=x) east.push(b)
+        a = b
+      }
+      face(west)
+      poly = east
+    }
+    face(poly)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+  g.setIndex(indices)
+  g.computeVertexNormals()
   return g
 }
 export function rockGarden(b, ring, ground) {
-  let seed = 10025
-  function rand() {
-    return (seed = (seed * 16807) % 2147483647) / 2147483647
-  }
-  const types = [
-    '#6f685d',
-    '#a69c84',
-    '#787369',
-    '#746659',
-    '#8d8575',
-    '#b0aaa2',
-    '#615e55',
-  ]
-  const shapes = []
-  for (let n = 0; n < 7; n++) {
-    const g = new T.IcosahedronGeometry(1, 1)
-    const a = g.attributes.position
-    for (let i = 0; i < a.count; i++) {
-      const x = a.getX(i),
-        y = a.getY(i),
-        z = a.getZ(i)
-      const j = 1 + 0.157 * Math.sin(17 * x + 31 * z + y * 14 + 12.2 * n)
-      a.setXYZ(i, x * j, Math.min(0.77 + x * 0.21, y * j), z * j)
-    }
-    shapes.push(g)
-  }
-  for (let i = 0; i < ring.length; i++) {
-    let [x, z] = ring[i],
-      [X, Z] = ring[(i + 1) % ring.length]
-    const len = Math.hypot(X - x, Z - z)
-    for (let a = 0; a < len; a += 0.43 + rand() * 0.43) {
-      const u = x + ((X - x) * a) / len,
-        v = z + ((Z - z) * a) / len
-      const r = 0.32 + rand() ** 2 * 0.75,
-        h = pondLevel(u)
-      if (pondDeck(u,v,Math.max(1.05,r*1.17)) !== undefined) continue
-      b.shape(
-        shapes[Math.floor(rand() * 7)],
-        u,
-        h + 0.045,
-        v,
-        r,
-        0.21 + r * 0.66,
-        r * 0.86,
-        types[Math.floor(rand() * 7)],
-        rand() * 6.28,
-      )
-      let dx = (Z - z) / len,
-        dz = (x - X) / len
-      if (inside(ring, u + 0.34 * dx, v + 0.34 * dz)) {
-        dx *= -1
-        dz *= -1
-      }
-      // Keep the west concrete promenade and bridge landing free of tufts.
-      if (rand() < 0.62 && !(u<0 && v<94))
-        grasses(b, ground, u + dx * 0.84, v + dz * 0.84, 0.85, 0.83, 5)
-      for (let k = 0; k < 4; k++) {
-        const s = 0.07 + rand() * 0.21
-        b.shape(
-          shapes[k],
-          u + dx * (rand() - 0.48) * 1.45,
-          h + 0.01,
-          v + dz * (rand() - 0.48) * 1.45,
-          s,
-          s * 0.69,
-          s * 0.78,
-          types[k],
-          rand() * 6,
-        )
-      }
-    }
-  }
-  for(const [x,z] of basking){
-    b.shape(shapes[2], x, pondLevel(x) + 0.035, z, 0.61, 0.226, 0.48, '#605848')
-  }
+  shoreRocks(b, ring, ground, pondLevel, basking)
 }
 
 // Shared rock locations and basking directions in both basins.
