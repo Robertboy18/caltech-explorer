@@ -7,7 +7,7 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
   await page.goto('/#inside-014')
   await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
   const button = page.locator('#spacePicker')
-  for (const [code,count,title] of [['014',9,'Bechtel'],['040',3,'Dabney Hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
+  for (const [code,count,title] of [['014',9,'Bechtel'],['032',2,'9th floor'],['040',3,'Dabney Hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
     if (code !== '014') await page.evaluate(code => location.hash = 'inside-'+code,code)
     await expect(button).toContainText(title)
     for (let i=1;i<=count;i++) {
@@ -49,6 +49,30 @@ test('Avery Library opens from the courtyard and returns to its own doorway', as
   await page.keyboard.down('s')
   try { await expect(picker).toHaveCount(0) }
   finally { await page.keyboard.up('s') }
+  expect(errors).toEqual([])
+})
+
+test('Caltech Hall connects the Lookout and TechHub and opens onto both arcades', async ({page}) => {
+  const errors = []
+  page.on('pageerror',e=>errors.push(e.message))
+  const picker = page.locator('#spacePicker'), act = page.locator('#interact')
+  await page.goto('/#inside-032')
+  await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
+  await expect(act).toContainText('TechHub')
+  await act.click()
+  await expect(picker).toHaveText('TechHub · First floor')
+  await expect(act).toContainText('9th floor')
+  await act.click()
+  await expect(picker).toHaveText('Caltech Hall · 9th floor')
+  for (const side of [-1,1]) {
+    await page.evaluate(side=>location.hash='room=032-1,main,-7.75,'+(5.46*side)+',0,0',side)
+    await expect(picker).toHaveText('TechHub · First floor')
+    const key = side === 1 ? 's' : 'w'
+    await page.keyboard.down(key)
+    try { await expect(picker).toHaveCount(0) }
+    finally { await page.keyboard.up(key) }
+    await expect(act).toContainText('Enter Caltech Hall')
+  }
   expect(errors).toEqual([])
 })
 

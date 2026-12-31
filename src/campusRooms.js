@@ -11,6 +11,8 @@ import { flemingLounge } from './world/flemingLounge'
 import { hallWidth, hallDepth } from './world/flemingPlan'
 import { dabneySpaces } from './world/dabneyLibrary'
 import { averySpaces } from './world/averyLibrary'
+import { techSpaces } from './world/techHub'
+import { libraryScreens } from './windowScreens'
 import { libraryFinishes } from './world/dabneyFittings'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
@@ -97,9 +99,11 @@ function threshold({ box, panel, d }, base) {
   )
 }
 
-const extraRooms = { '014': bechtelSpaces, '040': dabneySpaces, '051': hameetmanSpaces, '099': averySpaces }
+const extraRooms = {
+  '014': bechtelSpaces, '032': techSpaces, '040': dabneySpaces, '051': hameetmanSpaces, '099': averySpaces,
+}
 
-export function campusRoom(code,level,staged) {
+export function campusRoom(code,level,staged,footprints) {
   if (code === '043') return fairchildRoom(level,staged)
   const detail = extraRooms[code]?.[level]
   const [title, w, d, h, build, color] = detail ?? plans[code]
@@ -110,28 +114,33 @@ export function campusRoom(code,level,staged) {
   const open = code === '016' || code === '019'
   const pavilion = code === '014' && !detail
   const dayPanes = []
-  const props = { ...kit, code, w, d, h, dayPanes }
+  const props = { ...kit, code, w, d, h, dayPanes, footprints }
   const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' :
     code === '001' ? '#d1dce9' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   // Hameetman's upper landing supplies a return around a glazed opening.
   // Fleming supplies the pierced wall shared with its lounge.
-  if (!(code === '051' && level === 9) && code !== '057')
+  const tower = code === '032' // a through lobby, glazed on both faces
+  if (!(code === '051' && level === 9) && code !== '057' && !tower)
     box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
-  if (!open && !pavilion && (code !== '099' || detail)) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
+  if (!open && !pavilion && !tower && (code !== '099' || detail)) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.
-    if (pavilion || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
+    if (pavilion || tower || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
     // Guggenheim supplies its own recessed observation bay on the right.
     if (!(s === 1 && code === '045')) box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
   // Annenberg builds a stairwell opening in its ceiling.
-  if (code !== '016') box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
+  if (code !== '016' && !tower) box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
   const features = build(props) ?? {}
   if (!features.customDoor) threshold(props, features.rise?.(d) ?? 0)
   const windows = dayPanes.map(({ position: p, geometry: g, rotation: r }) =>
     [p.x, p.y, p.z, g.parameters.width, g.parameters.height, r.y])
+  for (const {min, max} of features.panes ?? []) {
+    windows.push([(min.x+max.x)/2, (min.y+max.y)/2, (min.z+max.z)/2,
+      max.x-min.x, max.y-min.y, 0])
+  }
   if (open) windows.push([0, h / 2, -d, w * 2, h, 0])
   if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
   if (features.eastBay) windows.push([w, h / 2, features.eastBay / 2 - d, features.eastBay, h, -Math.PI / 2])
@@ -206,11 +215,12 @@ export function campusRoom(code,level,staged) {
     cam: new T.PerspectiveCamera(68, 1, 0.035, 75),
     fieldOfView: (aspect) => 68 + 14 * (1 - T.MathUtils.smoothstep(aspect, 0.42, 1.05)),
     exhibit: features.exhibit,
-    windows: open ? { w, d, h, eastBay: features.eastBay } : undefined,
+    windows: features.panes ? { panes: features.panes, screens: libraryScreens(kit.assembly) }
+      : open ? { w, d, h, eastBay: features.eastBay } : undefined,
     seating: seating(seats),
     start: d - 1.2,
     exit: d - 0.53,
-    exitZone: features.exitZone ?? [0, d - 0.53, 1.2],
+    exitZone: features.exitTo ? undefined : features.exitZone ?? [0, d - 0.53, 1.2],
     // A room with more than one door says which one is being walked out of.
     exitTo: features.exitTo,
     leaveAt: features.leaveAt,

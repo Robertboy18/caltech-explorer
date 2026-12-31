@@ -122,6 +122,7 @@ export function interior(room, staged = false) {
   if (!hasInterior(room)) return
   const key = roomKey(room)
   if (namedRoom(key) || (key === '051' && room.level > 0)) return campusRoom(key,room.level,staged)
+  if (key === '032' && room.level === 1) return campusRoom(key,1,staged,room.footprints)
   if (room.code === '051' || room.code === '052') {
     const draft = room.code === '051' ? redDoor(room.base) : diningRoom()
     return staged ? draft : finishRoom(draft)

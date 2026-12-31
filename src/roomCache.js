@@ -98,11 +98,11 @@ export function deferredRoom(build, schedule = idle) {
 
 // Keep a furnished room only while nearby. A chair selection belongs to
 // one visit, even when the geometry survives a return to the plaza.
-export function roomCache(bounds, build, schedule) {
+export function roomCache(bounds, build, schedule, home = 1) {
   const [left, north, right, south] = bounds
   // Buildings with several floors still own only one slot. Approach from
-  // outside on floor one, keep repeat visits warm, reset on a distant jump.
-  let floor = 1,
+  // outside at the primary stop, keep repeat visits warm, reset on a distant jump.
+  let floor = home,
     previous
   const slot = deferredRoom(() => build(floor), schedule)
   function release() {
@@ -112,13 +112,13 @@ export function roomCache(bounds, build, schedule) {
   function clear() {
     release()
     slot.clear()
-    floor = 1
+    floor = home
   }
   return {
     clear,
     release,
     stop: slot.stop,
-    enter(level = 1) {
+    enter(level = home) {
       if (level !== floor) {
         // Release the previous floor after the new one acquires the common
         // lighting programs. Releasing the last user earlier forces a relink.

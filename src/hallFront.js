@@ -1,6 +1,7 @@
 import { CanvasTexture, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace }
   from 'three'
-import { hall, datedCorner, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
+import { hall, datedCorner, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot,
+  techDoor, techSouthPanes, northPane }
   from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
@@ -34,9 +35,9 @@ const sides = [-1, 1]
 const foliage = new IcosahedronGeometry(1, 1)
 const glassFrom = 5.4
 
-export function hallEnd(b, face, west) {
+export function hallEnd(b, face, west, walk = face) {
   const span = west ? westPierSpan : pierSpan
-  hallWings(b, face, span, west ? 4 : 5)
+  hallWings(b, face, span, west ? 4 : 5, walk)
   hallPier(b, face, span, west)
   pierScreens(b, face, span, west)
   if (west) {
@@ -45,7 +46,7 @@ export function hallEnd(b, face, west) {
   } else bracketLamps(b, face)
 }
 
-function hallWings(b, { box, pt }, span, columns) {
+function hallWings(b, { box, pt }, span, columns, walk) {
   const half = hall.width / 2,
     edge = half - 0.65,
     top = hall.parapet - 0.4,
@@ -82,7 +83,7 @@ function hallWings(b, { box, pt }, span, columns) {
     box(middle, (hall.roof + top) / 2, depth - 0.12, width, top - hall.roof, 0.1, '#b9b8b1')
     // A concrete band carries the glass. The dark wall below is recessed
     // behind the corner column.
-    box((s * (span / 2 + half)) / 2, endBand.v, endBand.r,
+    walk.box((s * (span / 2 + half)) / 2, endBand.v, endBand.r,
       half - span / 2, endBand.height, endBand.depth, cast)
     // Under the east wings the wall runs on to the mapped outline, past
     // which the walk under each long face opens (2010 view). It starts
@@ -260,11 +261,12 @@ function pierScreens(b, { pt }, span, west) {
 function northWindows(box, u) {
   box(0, 2.29, 6.68, 20.25, 4.66, 0.15, steel)
   for (let i = 0; i < 13; i++) {
-    const x = (i - 6) * 1.55
-    if (Math.abs(x - u) < 1.5) continue
-    box(x, 2.2, 6.79, 1.49, 4.41, 0.08, pane)
-    box(x, 1.35, 6.84, 1.53, 0.045, 0.066, steel)
-    if (i % 3 === 1) box(x, 3.31, 6.842, 1.41, 1.92, 0.022, '#bab4a6')
+    const column = (i - 6) * 1.55
+    if (Math.abs(column - u) < 1.5) continue
+    const [x, w] = northPane(-column)
+    box(-x, 2.2, 6.79, w, 4.41, 0.08, pane)
+    box(-x, 1.35, 6.84, w+.04, 0.045, 0.066, steel)
+    if (i % 3 === 1) box(-x, 3.31, 6.842, w-.08, 1.92, 0.022, '#bab4a6')
   }
 }
 
@@ -289,9 +291,7 @@ function southWindows(b, { box, pt }, west) {
   box(0, 1.8, 6.68, 20.25, 5.1, 0.15, granite)
   for (const y of [1.12, 2.47, 3.82]) box(0, y, 6.76, 20.2, 0.016, 0.012, '#47484a')
   for (const [x, width, sill, lower] of [
-    [-5.58, 1.48, 0.18, pane],
-    [-2.42, 2.12, 0.18, '#829b92'],
-    [0.38, 2.12, 0.08, '#829b92'],
+    ...techSouthPanes.map((span, i) => [...span, i ? '#829b92' : pane]),
     [7.55, 2.22, -0.26, pane],
   ]) {
     const bar = sill + 1.03
@@ -328,10 +328,10 @@ function southWindows(b, { box, pt }, west) {
 // The Library's TechHub perspective puts a pair of leaves at the west
 // end of each glazed wall. The 2021 pumpkin-drop photograph shows dark
 // hardware and a hooded orange box, likely the southwest book return.
-export function techHub(b, face, south) {
+export function techHub(b, face, south, walk = face) {
   const { box } = face,
     s = south ? 1 : -1,
-    u = (hall.doorX + 77.5) * s
+    u = techDoor * s
   if (south) southWindows(b, face, u)
   else northWindows(box, u)
   box(u, 1.48, 6.87, 2.33, 3.04, 0.12, '#333338')
@@ -346,6 +346,7 @@ export function techHub(b, face, south) {
   box(u, 2.63, 6.975, 2.14, 0.24, 0.06, '#bbb8b0')
   box(u, 2.63, 7.016, 2.06, 0.17, 0.032, '#4c4b48')
   if (south) {
+    const { box } = walk
     box(u + 1.92, 0.74, 7.32, 0.23, 1.48, 0.25, steel)
     box(u + 1.92, 1.21, 7.46, 0.135, 0.35, 0.03, '#bab4aa')
     box(u + 1.92, 1.3, 7.49, 0.09, 0.075, 0.02, '#433e39')

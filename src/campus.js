@@ -59,7 +59,7 @@ export function signSize(w, height) {
   return { width, height: Math.round((full * width) / 1536) }
 }
 
-function tower(b, y, pool = y) {
+function tower(b, y, pool = y, outside = b) {
   const x = -77.5,
     z = 92,
     deep = 2 * screenDepth,
@@ -68,8 +68,8 @@ function tower(b, y, pool = y) {
   // through it from a few hundred metres.
   b.box(x, y + 21.9, z, 21.8, 34.72, deep - 0.2, '#242f47')
   // The upper floors overhang a recessed ground floor on the long faces.
-  b.box(x, y + hall.soffit + 0.1, z, 22, 0.2, deep, '#cfcdc5')
-  hallLighting(b, y)
+  outside.box(x, y + hall.soffit + 0.1, z, 22, 0.2, deep, '#cfcdc5')
+  hallLighting(outside, y)
   b.box(x, y + 1.8, z, 20, 5.1, 13.2, '#243440')
   // The mapped outline gives a 3 m link between the pier and the rotunda.
   // No photo shows it above the rotunda's glazing, so it stays a low dark
@@ -84,19 +84,20 @@ function tower(b, y, pool = y) {
   hallRotunda(b, pool, facade)
   for (let i = 0; i < 4; i++) {
     const face = facade(b, x, y, z, (i * PI) / 2)
-    if (i % 2) hallEnd(b, face, i === 3)
+    const walk = facade(outside, x, y, z, (i * PI) / 2)
+    if (i % 2) hallEnd(b, face, i === 3, walk)
     else {
-      hallScreen(b, face)
-      techHub(b, face, i === 0)
+      hallScreen(b, face, outside, walk)
+      techHub(outside, face, i === 0, walk)
     }
   }
   // Arcade piers and corner columns, as solid as they look. The lawn falls
   // about 60 cm below the terrace here, so they start 1 m down.
   for (const [w, n, e, s] of hallColumns) {
     const top = e - w > 0.8 ? 3 : 2.5
-    b.box((w + e) / 2, y + (top - 1) / 2, (n + s) / 2, e - w, top + 1, s - n, silver)
+    outside.box((w + e) / 2, y + (top - 1) / 2, (n + s) / 2, e - w, top + 1, s - n, silver)
   }
-  hallPlanters(b, y)
+  hallPlanters(outside, y)
   b.box(x, y + hall.roof - 0.07, z, 21.8, 0.14, deep, '#878988')
   b.box(x, y + 40.89, z, 21.8, 3.29, 8.04, '#8d8c88')
   b.box(x, y + 42.57, z, 21.8, 0.14, 8.21, '#cecdc6')
@@ -291,14 +292,14 @@ function auditorium(b, base) {
   })
   auditoriumCrown(b,x,y+peak,z)
 }
-export function landmark(b, o) {
+export function landmark(b, o, approaches) {
   let y = o.base
   switch (o.code) {
     case '091':
       auditorium(b, y)
       return true
     case '032':
-      tower(b, y, o.poolBase)
+      tower(b, y, o.poolBase, approaches)
       return true
     case '003':
       gymFacade(b, y - .057)

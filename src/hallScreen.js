@@ -14,7 +14,7 @@ const white = '#f1f0e9',
 const wall = 5.4
 const crown = { sill: 40, spring: 42.45, r: 0.4 }
 
-export function hallScreen(b, face) {
+export function hallScreen(b, face, outside = b, walk = face) {
   const { pt, box } = face,
     depth = screenDepth,
     height = hall.parapet - wall,
@@ -34,7 +34,7 @@ export function hallScreen(b, face) {
   }
   box(0, hall.parapet - 0.43, depth + 0.23, 22, 0.86, 0.45, white)
   box(0, hall.parapet + 0.02, depth + 0.2, 22.1, 0.1, 0.6, '#cfcdc4')
-  hallArcade(b, face)
+  hallArcade(outside, walk)
 }
 
 // Narrow textured panels between floors, no wider than the window.

@@ -3,12 +3,12 @@ import * as T from 'three'
 import { furniture } from './hallFurniture'
 import { painted, roomKit } from './roomKit'
 import { seating } from './seating'
+import { hallLifts as elevators } from './hallPlan'
 
 const pi = Math.PI,
   ivory = '#ebe9de',
   paper = '#f5f3eb',
   graphite = '#333539'
-const elevators = [-1.65, 1.53]
 const liftLane = (z) => elevators.some((center) => Math.abs(z - center) < 0.5)
 
 function opening(x, y, w, h, r, path = new T.Path()) {

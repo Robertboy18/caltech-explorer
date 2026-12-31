@@ -29,6 +29,27 @@ landmark({
 }, tower)
 afterAll(() => vi.unstubAllGlobals())
 
+test('hiding the opaque tower preserves its arcade, return box and entry mats in the campus pass', () => {
+  function batch() {
+    const parts = [], surfaces = []
+    return {parts,surfaces,box:(...p)=>parts.push(p),quad:(...q)=>surfaces.push(q),
+      cyl(){},shape(){},uplight(){},count:0}
+  }
+  const shell = batch(), approach = batch()
+  landmark(shell,tower,approach)
+  expect(approach.parts.filter(([,,,,h,d])=>h===3.5 && Math.abs(d-.55)<.01)).toHaveLength(8)
+  // The four corner columns meet the end bands at 3 m, below the soffit.
+  expect(approach.parts.filter(([,y,,,h,d])=>h===2.4 && d===1.5 &&
+    Math.abs(y-h/2-base-3)<.01)).toHaveLength(4)
+  expect(approach.parts.some(([,y,,,h])=>Math.abs(y-h/2-base-hall.soffit)<.01)).toBe(true)
+  expect(approach.parts.filter(p=>p[6]==='#d94b10')).toHaveLength(1)
+  expect(shell.parts.filter(p=>p[6]==='#d94b10')).toHaveLength(0)
+  expect(approach.surfaces.filter(q=>q[4]==='#34363b')).toHaveLength(8)
+  expect(approach.surfaces.filter(q=>q[4]==='#e2e0d8').length).toBeGreaterThan(60)
+  expect(shell.parts.length+approach.parts.length).toBe(boxes.length)
+  expect(shell.surfaces.length+approach.surfaces.length).toBe(quads.length)
+})
+
 // World bounds of a box turned about the vertical axis.
 function bounds({ x, y, z, w, h, d, ry, color }) {
   const c = Math.abs(Math.cos(ry)),
