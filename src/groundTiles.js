@@ -1,4 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, Mesh, Sphere } from 'three'
+import { indexedRuns } from './faceRuns'
 
 // The survey is a rectangular grid with extra samples at grade breaks. Keep
 // high-density tiles small enough to cull, even in the narrow courtyard views.
@@ -136,8 +137,12 @@ export function groundTiles(scene, mesh, grid) {
       m.userData.staticTile = true
       m.receiveShadow = mesh.receiveShadow
       m.matrixAutoUpdate = false
+      // The frustum can change between detail updates. Always trim from the
+      // full range for the selected level, never from a previous camera.
+      const clip = indexedRuns(tile, prefix, reduced)
+      let near = true
+      if (clip) m.userData.clip = view => clip(view, near ? prefix : 0, near ? full : reduced)
       if (prefix) {
-        let near = true
         m.userData.range = (eye, low, maximum) => {
           near = maximum || bounds.distanceToPoint(eye) < (low ? 95 : 150) + (near ? 9 : -9)
           tile.setDrawRange(near ? prefix : 0, near ? full : reduced)
