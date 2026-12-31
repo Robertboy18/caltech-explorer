@@ -8,6 +8,14 @@ export function windowFilter(shader) {
   shader.uniforms.sharpWindows = sharpWindows
   return `
   uniform bool sharpWindows;
+  // Difference of the integrated periodic mask at the two pixel edges.
+  // Differentiate before wrapping, including across negative coordinates.
+  float stripeCoverage(float phase, float edge) {
+    float w=max(fwidth(phase),.0005);
+    vec2 ends=fract(phase)+vec2(-.5,.5)*w;
+    vec2 area=floor(ends)*(1.-edge)+max(fract(ends)-edge,0.);
+    return clamp((area.y-area.x)/w,0.,1.);
+  }
   vec3 reflectedWindow(vec2 coord, float detail) {
     #ifndef DISTANT_SURFACE
       if (sharpWindows) {

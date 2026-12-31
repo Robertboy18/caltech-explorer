@@ -135,7 +135,9 @@ export function entranceLetters(scene, buildings, ground) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
   const letters = new T.Mesh(geometry, new T.MeshBasicMaterial({
-    map: sheet, transparent: true, alphaTest: .23,
+    // Preserve partial stroke coverage as mip levels shrink. Transparent
+    // atlas gutters must never write a rectangle into the depth buffer.
+    map: sheet, transparent: true, alphaTest: 1 / 255, depthWrite: false,
   }))
   letters.name = 'Entrance lettering'
   scene.add(letters)

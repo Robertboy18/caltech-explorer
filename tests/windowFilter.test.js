@@ -25,3 +25,10 @@ test('near glass wraps only the panoramic axis before mip selection and retains 
     expect(Math.abs(wrapped)).toBeCloseTo(.002)
   }
 })
+
+test('the glazing filter integrates full periods before wrapping the mullion coordinate', () => {
+  const code = windowFilter({uniforms:{}})
+  expect(code).toContain('float stripeCoverage(')
+  expect(code).toContain('fwidth(phase)')
+  expect(code).not.toContain('fwidth(fract(')
+})

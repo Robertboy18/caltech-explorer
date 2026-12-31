@@ -290,3 +290,11 @@ test('the real approach rises to the north and leaves full rider clearance below
     }
   }
 })
+
+test('street lettering keeps filtered edge coverage over the backing',()=>{
+  const {scene}=drawLights()
+  const sheet=scene.children[0].material
+  expect(sheet.alphaTest).toBeLessThan(.02)
+  expect(sheet.transparent).toBe(true)
+  expect(sheet.depthWrite).toBe(false)
+})

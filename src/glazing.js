@@ -309,10 +309,12 @@ export function glazing(shader, centerGrade) {
    outgoingLight*=1.+detail*(.63*(tiny.r-.5)+.72*(tiny.a-.5)+.52*(weather.r-.5));
  }else if(pane>14.5){
    vec2 cell=wall/vec2(.211,.089);
+   vec2 footprint=fwidth(cell);
+   float brickDetail=1.-smoothstep(.35,.85,max(footprint.x,footprint.y));
    cell.x+=.5*mod(floor(cell.y),2.);
    float tint=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
    float joints=grout(cell,.052);
-   outgoingLight*=1.+.384*tint+.28*(tiny.a-.5);
+   outgoingLight*=1.+.384*tint*brickDetail+.28*(tiny.a-.5);
    outgoingLight=mix(outgoingLight*brickTone,outgoingLight*vec3(1.5,2.29,3.36),joints*.57*detail);
  }else if(pane>13.5){
    vec3 ray=reflect(eyeRay,bumpedWorld);
@@ -366,15 +368,15 @@ export function glazing(shader, centerGrade) {
    vec2 room=wall+roomRay*(1.85+.7*variation.b);
    float ceiling=fract(room.y*.256);
    float interior=smoothstep(.04,.24,ceiling)*(1.-smoothstep(.815,.96,ceiling));
-   float blind=step(.72,variation.b)*step(.27+variation.g*.44,fract(wall.y*.26));
+   float blind=step(.72,variation.b)*stripeCoverage(wall.y*.26,.27+variation.g*.44);
    // Window blinds are only resolvable at sidewalk distances. Fade to
    // their average coverage before the pitch drops below two pixels.
    float slats=.5+.5*cos(93.*wall.y)*(1.-smoothstep(.016,.034,fwidth(wall.y)));
    vec3 insideRoom=outgoingLight*(.25+.42*interior);
    insideRoom+=(1.-lamps)*vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
-   float vertical=step(.977,fract(room.x*.296));
+   float vertical=stripeCoverage(room.x*.296,.977);
    insideRoom*=1.-.66*vertical*detail;
-   float lightstrip=step(.953,fract(room.y*.26))*step(.32,fract(room.x*.37));
+   float lightstrip=stripeCoverage(room.y*.26,.953)*stripeCoverage(room.x*.37,.32);
    insideRoom+=(1.-lamps)*vec3(.154,.139,.114)*lightstrip*step(.51,variation.b)*detail;
    float strength=.22+.054*variation.b+.53*pow(fresnel,2.);
    if(opacity<.8)strength+=.22;

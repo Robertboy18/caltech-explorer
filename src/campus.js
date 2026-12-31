@@ -420,10 +420,10 @@ export function details(scene, b, ground, data, deck) {
   chenGarden(b,ground)
   gardenRail(scene,b,ground)
   const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'
-  sign(-64.98,216.81,-1.115-ground(-64.98,216.81),14.98,cahillTitle,PI,null,'#343d42',.54).material.alphaTest=.32
+  sign(-64.98,216.81,-1.115-ground(-64.98,216.81),14.98,cahillTitle,PI,null,'#343d42',.54).material.alphaTest=1/255
   for(const [x,z,t] of [[-160.31,225.43,PI/2],[-212.74,224.27,-PI/2]])
     for(const [i,line] of ['Keith Spalding','Administration Building','Spitzer Science Center'].entries())
-      sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=.35
+      sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=1/255
   for(const [j,text] of ["POWELL-BOOTH","LABORATORY","for Computational Science"].entries())
     sign(103.38,-33.89,4.02-j*.24-ground(103.38,-33.89),1.85,text,0,null,"#ead9b4",j===2?.18:.26)
   for(const [v,text] of [[2.22,"ARTHUR AMOS NOYES"],[1.86,"L A B O R A T O R Y   O F"],[1.59,"C H E M I C A L   P H Y S I C S"]])
@@ -499,7 +499,7 @@ export function details(scene, b, ground, data, deck) {
     null,
     '#363638',
     0.51,
-  ).material.alphaTest=.25
+  ).material.alphaTest=1/255
   // Sign planes stand 81 mm forward of the origin. Bed both lines
   // 17 mm off their wall so they stay attached at a grazing angle.
   for (const [x,z,w,h] of [[(signPier.left+signPier.right)/2,-7.31,2.06,.38], [190.125,-7.97,1.68,.31]]) {

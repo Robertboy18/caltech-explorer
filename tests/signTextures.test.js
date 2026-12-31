@@ -379,6 +379,8 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   const atlas = signs(true)
   const texture = atlas.material.map.image
   expect(atlas.material.alphaTest).toBeGreaterThan(0)
+  expect(atlas.material.alphaTest).toBeLessThan(.02)
+  expect(atlas.material.depthWrite).toBe(false)
   expect(atlas.material.transparent).toBe(true)
   const rows = painted.filter(p => p.canvas === texture)
   expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
@@ -437,4 +439,10 @@ test('Keck east lettering spans the black band and fits between its edges', () =
   expect(capHeight).toBeGreaterThan(.18)
   expect(capHeight).toBeLessThan(.27)
   expect(face.material.depthWrite).toBe(false)
+})
+
+test('standalone lettering can fade to subpixel coverage in flight', () => {
+  const plates = signs()
+  for (const mesh of plates.filter(m=>m.material.transparent))
+    expect(mesh.material.alphaTest).toBeLessThan(.02)
 })

@@ -300,7 +300,7 @@ export function streetLights(scene, ground) {
   scene.add(
     new T.Mesh(
       g,
-      new T.MeshBasicMaterial({ map, alphaTest: 0.45 }),
+      new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 1 / 255, depthWrite: false }),
     ),
   )
   const bulbs = new T.InstancedMesh(

@@ -263,7 +263,7 @@ export function libraryLettering(sign, ground) {
       null,
       '#5a4634',
       0.319,
-    ).material.alphaTest = 0.24
+    )
   }
   for (const [v, w, text, drop] of [
     [4.327, 2.546, 'SHERMAN FAIRCHILD', 0.269],
@@ -274,7 +274,6 @@ export function libraryLettering(sign, ground) {
     const points = mesh.geometry.attributes.position
     for (let i = 0; i < points.count; i++)
       points.setY(i, points.getY(i) - drop * ((2 * points.getX(i)) / w) ** 2)
-    mesh.material.alphaTest = 0.23
   }
 }
 

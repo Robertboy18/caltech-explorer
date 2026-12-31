@@ -44,6 +44,15 @@ export function scarf(avatar) {
   }
 }
 
+// Keep the original exit bounds. A name returning from an arrow needs
+// a little more space, so tiny camera corrections cannot alternate them.
+export function inTagView(screen, r, retained) {
+  const margin = retained ? 0 : .02
+  return r >= .6 && r <= (retained ? 36 : 35) &&
+    Math.abs(screen.x) <= .94-margin && Math.abs(screen.y) <= .91-margin &&
+    Math.abs(screen.z) <= 1
+}
+
 /** A visitor's figure and name tag. Practice draws its computer players too. */
 export function peer() {
   const root = new T.Group()
@@ -80,16 +89,16 @@ export function peer() {
   function label(player, cam, blocked, reaction, blocksRay) {
     if (!root.visible) return
     const r = cam.position.distanceTo(point)
-    tag.hidden = true
-    if (r > 36 || r < 0.6) return
+    const retained = !tag.hidden
+    if (r > 36 || r < 0.6) return unlabel()
     const screen = point.clone().project(cam)
-    if (Math.abs(screen.x) > 0.94 || Math.abs(screen.y) > 0.91 || Math.abs(screen.z) > 1) return
+    if (!inTagView(screen, r, retained)) return unlabel()
     // Reject labels behind walls. Do the ray checks only in view and in range.
-    if (blocksRay?.(cam.position, point)) return
+    if (blocksRay?.(cam.position, point)) return unlabel()
     if (blocked)
       for (let i = 1; i < r - 0.6; i += 0.85) {
         const v = cam.position.clone().lerp(point, i / r)
-        if (blocked(v.x, v.z, v.y)) return
+        if (blocked(v.x, v.z, v.y)) return unlabel()
       }
     const caption = (reaction ? reaction + ' ' : '') + displayName(player)
     if (caption !== tag.textContent) tag.textContent = caption
