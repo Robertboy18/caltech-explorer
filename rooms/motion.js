@@ -12,6 +12,7 @@ import {
 } from './playfield.js'
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/flemingPlan.js'
+import { hallLifts, techDoor } from '../src/hallPlan.js'
 import { cannonHeight } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/braunSteps.js'
@@ -239,7 +240,8 @@ function impact(s, hit, bike, now, target) {
 // The lift on Caltech Hall's reading floor is right beside its arrival point.
 // Never set anyone down where walking out begins.
 const exits = {
-  '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55,
+  '032': (x, z) => x > -4.35 && x < -3.8 && hallLifts.some(lift => Math.abs(z-lift) < .55),
+  '032-1': (x, z) => Math.abs(x-techDoor) <= 1 && Math.abs(z) >= 6.04,
   '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
   '057': flemingExit,
 }

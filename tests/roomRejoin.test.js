@@ -251,3 +251,17 @@ test.each([
   sockets[0].joined(caps)
   expect(messages.at(-1).extendedVisits).toBe(supported)
 })
+
+test.each([
+  [{buildingSpaces:true, librarySpaces:true, extendedVisits:true}, false],
+  [{buildingSpaces:true, techHub:'yes'}, false],
+  [{techHub:true}, false],
+  [{buildingSpaces:true, techHub:true}, true],
+])('the TechHub needs its own shared survey (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).techHub).toBe(supported)
+})

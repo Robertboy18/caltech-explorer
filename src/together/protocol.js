@@ -236,6 +236,7 @@ export function validCommand(m) {
   if (m.type === 'teleport')
     return positive(m.seq) && positive(m.id) &&
       (m.librarySpaces === undefined || typeof m.librarySpaces === 'boolean') &&
+      (m.techHub === undefined || typeof m.techHub === 'boolean') &&
       (m.extendedVisits === undefined || typeof m.extendedVisits === 'boolean')
   if (m.type === 'match') return validMatch(m)
   if (m.type === 'tour') return validTour(m)

@@ -50,6 +50,7 @@ export function together(api) {
     seekable,
     librarySurvey = false,
     extendedVisits = false,
+    techHub = false,
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -310,6 +311,7 @@ export function together(api) {
     const travel = { type: 'teleport', id: target, seq: token }
     if (librarySurvey) travel.librarySpaces = true
     if (extendedVisits) travel.extendedVisits = true
+    if (techHub) travel.techHub = true
     if (!wire.send(travel)) return report('Room unavailable.')
     function cancel(error) {
       if (pendingTravel?.token !== token) return
@@ -582,7 +584,8 @@ export function together(api) {
       seekable = msg.hideseek
       librarySurvey = msg.librarySpaces
       extendedVisits = msg.extendedVisits
-      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces, extendedVisits)
+      techHub = msg.techHub
+      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces, extendedVisits, techHub)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -704,7 +707,8 @@ export function together(api) {
     }
     librarySurvey = false
     extendedVisits = false
-    rooms.setSpaceAccess(true, true, true)
+    techHub = false
+    rooms.setSpaceAccess(true, true, true, true)
     finishTravel()
     if (active) {
       active = false

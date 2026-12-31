@@ -6,6 +6,8 @@ import { gymPlan } from '../src/braunCourt'
 import { expect, test, vi } from 'vitest'
 import { enter, handle, leave, lobby } from '../rooms/state'
 import { ground, indoorBlock, staticBlock } from '../rooms/playfield'
+import { acceptLanding } from '../rooms/motion'
+import { atRoomExit } from '../src/roomBoundary'
 import positions from '../rooms/seatPositions.json'
 import { clusters } from '../src/together/markers'
 import { libraryRooms, validCommand } from '../src/together/protocol'
@@ -140,7 +142,32 @@ test.each([
   expect(indoorBlock(room,a.pose.x,a.pose.z)).toBe(false)
 })
 
-test.each([['040',1],['040',2],['099',1]])('seven friends can join every seated visitor in %s-%d',(code,level)=>{
+test('TechHub supports older visitors without pulling them into the workshop',()=>{
+  const {a,b,jump}=setup()
+  const initial={...a.pose}
+  Object.assign(b.pose,{room:'032-1',x:-7.75,z:5.42,y:0})
+  for (const techHub of [1,'true',[],null,{}]) {
+    expect(validCommand({type:'teleport', id:b.id, seq:1, techHub})).toBe(false)
+  }
+  expect(jump(b.id,{librarySpaces:true,extendedVisits:true})).toMatchObject({
+    event:{type:'teleportError',seq:1},to:[a.id],
+  })
+  expect(a.pose).toEqual(initial)
+  expect(jump(b.id,{techHub:true}).event.type).toBe('move')
+  expect(a.pose.room).toBe('032-1')
+})
+
+test.each([
+  ['032',-4.16,-1.65],['032',-4.16,1.53],
+  ['032-1',-7.75,-6.15],['032-1',-7.75,6.15],
+])('a teammate cannot land on the active exit for %s at %d,%d', (room,x,z)=>{
+  const {s,a}=setup()
+  const at={...a.pose,room,x,z,y:0}
+  expect(acceptLanding(s,a,at,now)).toBe(false)
+  expect(acceptLanding(s,a,{...at,x:room==='032'?-4.84:x,z:room==='032'?z:z*.89},now)).toBe(true)
+})
+
+test.each([['032',1],['040',1],['040',2],['099',1]])('seven friends can join every seated visitor in %s-%d',(code,level)=>{
   stubRoomCanvas()
   const model=campusRoom(code,level)
   const room=code+'-'+level
@@ -153,7 +180,8 @@ test.each([['040',1],['040',2],['099',1]])('seven friends can join every seated 
       for (let j=0;j<7;j++) {
         const visitor=j ? enter(s,s.key,null,now) : a
         visitor.pose={...a.pose,room:'',x:-11,z:103,y:ground(-11,103)}
-        const result=handle(s,visitor,{type:'teleport',id:b.id,librarySpaces:true,seq:1},now)
+        const support=room==='032-1'?{techHub:true}:{librarySpaces:true}
+        const result=handle(s,visitor,{type:'teleport',id:b.id,...support,seq:1},now)
         const prompt=room+' chair '+i+' guest '+j
         expect(result?.event?.type,prompt).toBe('move')
         const at=visitor.pose
@@ -161,6 +189,7 @@ test.each([['040',1],['040',2],['099',1]])('seven friends can join every seated 
         expect(at.y).toBe(0)
         expect(indoorBlock(room,at.x,at.z),prompt).toBe(false)
         expect(model.blocked(at.x,at.z),prompt).toBe(false)
+        expect(atRoomExit(model,at),prompt).toBe(false)
         for (const other of s.players) if (other!==visitor)
           expect(Math.hypot(other.pose.x-at.x,other.pose.z-at.z),prompt).toBeGreaterThanOrEqual(.58)
       }

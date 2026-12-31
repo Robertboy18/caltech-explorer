@@ -36,6 +36,22 @@ function walkIn(pose) {
   return visitor
 }
 
+test('even an earlier extended server cannot put a visitor in the unsurveyed TechHub', () => {
+  const {rooms} = campus(entrance('032'))
+  const pose = {room:'032-1', entry:'main', x:-4.78, z:1.53, yaw:-1.57, pitch:0}
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+  rooms.setSpaceAccess(true, true, true)
+  expect(rooms.reportPose().room).toBe('032')
+  rooms.restorePose(pose)
+  expect(rooms.reportPose().room).toBe('032')
+  rooms.update({running:false},0,false)
+  expect(ui.$('#interact').textContent).not.toContain('TechHub')
+  rooms.setSpaceAccess(true, true, true, true)
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+})
+
 test('a legacy room never restores, retains or walks into the unseen Fleming extension', () => {
   const {rooms} = campus(door)
   const saved = {room:'057', entry:'main', x:4.05, z:13.6, yaw:0, pitch:0}
