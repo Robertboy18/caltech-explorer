@@ -9,7 +9,7 @@ import { grid } from './terrainFixture'
 const ground = grid.elevation
 function poolScene(check) {
   const objects=[], signs=[]
-  const b=new Batch({contacts:createContacts()},[])
+  const b=new Batch({contacts:createContacts(), shrubs:[]},[])
   const ctx = new Proxy({}, { get: (o,k)=>o[k] ?? (()=>{}) })
   vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
   try {
@@ -173,6 +173,38 @@ test('both banner rails sit proud of the cloth without covering the letters',()=
         expect(Math.max(...corners)).toBeGreaterThan(.018)
         expect(Math.max(...corners)).toBeLessThan(.023)
       }
+    }
+  })
+})
+
+test('the green border wraps the pipe and turns back for both pool gates',()=>{
+  poolScene(b=>{
+    const g=(x,z)=>ground(x,z)
+    for(const [x,z,h] of [[-146.41,414.63,.52],[-131.3,414.25,.87],[-124.62,414.28,.76],[-167.42,414.21,1.13]]) {
+      const y=g(x,z)
+      expect(b.contacts.hits(x,z,.112,y+h-.08,y+h),String(x)).toBe(true)
+      expect(b.contacts.hits(x,z,.112,y+1.85,y+2.2)).toBe(false)
+    }
+    const leaves=[]
+    for(let j=0;j<b.count;j++) {
+      const [x,y,z]=b.p.subarray(j*3,j*3+3)
+      if (b.c[j*3+1]<b.c[j*3]*1.24 || b.c[j*3+1]<b.c[j*3+2]*1.31 ||
+          x< -168.8 || x> -109.35 || z<413.68 || z>414.89) continue
+      leaves.push([x,z,y-g(x,z)])
+    }
+    const low=leaves.filter(([x])=>x< -135&&x> -159)
+    const tall=leaves.filter(([x])=>x> -113.22&&x< -109.88)
+    for(const [x,w] of [[-131.3,1.08],[-124.62,.664]])
+      expect(leaves.filter(([u,z])=>Math.abs(x-u)<w/2+.014&&Math.abs(z-414.29)<.323)).toEqual([])
+    expect(low.length).toBeGreaterThan(770)
+    expect(low.length).toBeLessThan(4600)
+    expect(Math.max(...low.map(p=>p[2]))).toBeLessThan(.83)
+    expect(tall.length).toBeGreaterThan(220)
+    expect(Math.max(...tall.map(p=>p[2]))).toBeGreaterThan(1.51)
+    for(const x of [-170.7,-117.04])for(const offset of [-.4,0,.4]){
+      const y=g(x,414.51)
+      expect(b.contacts.hits(x+offset,414.51,.24,y,y+1.86)).toBe(false)
+      expect(leaves.find(([u])=>Math.abs(u-x)<.78)).toBeUndefined()
     }
   })
 })

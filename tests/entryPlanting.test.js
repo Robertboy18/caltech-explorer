@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import { surfaces, entrySurfaces } from '../src/surfaces'
 import data from '../public/data/campus.json'
+import { inside } from '../src/polygons'
 
 function rectangles(atlas, finished = false) {
   const fills = []
@@ -20,6 +21,33 @@ test('the map reaches the Guggenheim door between its two planting strips', () =
   expect(at(69.45, 108.8)?.color).toBe('#fff9e9')
   expect(at(69.45, 108.8)?.w).toBeGreaterThan(2)
   expect(at(69.45, 108.8)?.w).toBeLessThan(4.5)
+})
+
+test('the two Alumni beds leave the pool gates and the west plaza paved',()=>{
+  const path=(x,z)=>data.surfaces.some(([kind,ring,...holes])=>
+    kind==='Path'&&inside(ring,x,z)&&!holes.some(h=>inside(h,x,z)))
+  for(const atlas of [false,true]) {
+    const at=rectangles(atlas,true)
+    for(const x of [-110,-112.17,-115,-119.34,-126,-139,-151,-166.9]) {
+      expect(at(x,414.34)?.color,String(x)).toBe('#648048')
+      expect(path(x,413.54)).toBe(true)
+      expect(at(x,413.54)).toBeDefined()
+      expect(at(x,413.54).color).not.toBe('#648048')
+    }
+    for(const x of [-172.1,-170.7,-117.04,-108.72]) {
+      expect(at(x,414.34)).toBeDefined()
+      expect(at(x,414.34).color).not.toBe('#648048')
+    }
+    for(const x of [-117.04,-170.7]) {
+      expect(path(x,413.66)).toBe(true)
+      for (let z=413.77;z<=414.87;z+=.1) {
+        const p=at(x,z)
+        expect(p.color).toBe(atlas?'#fff9e9':'#e1d1bb')
+        expect(p.w).toBeGreaterThan(1.35)
+        expect(p.w).toBeLessThan(5)
+      }
+    }
+  }
 })
 
 test('P3 paving meets the east fence and both stair landings', () => {

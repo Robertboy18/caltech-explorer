@@ -643,6 +643,13 @@ export function surfaces(c, data, atlas = false) {
     if (kind === 'Path' && ring[0][0] === -37.03 && ring[0][1] === 474.53) fillRing(ring)
   track(c, false)
   if (atlas) track(c, true)
+  // The Facilities path reaches the Alumni wall. The planted margin
+  // inside its outline opens onto the walk at the two pool gates.
+  c.fillStyle=colors['Planting beds']
+  c.fillRect(-168.66,413.89,50.39,1.04)
+  c.fillRect(-115.84,413.89,6.34,1.13)
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  for(const x of [-170.7,-117.04]) c.fillRect(x-.94,413.62,1.88,1.47)
   // The circular bed has a brick apron and a narrow band across the walk.
   if (atlas) {
     c.save()
