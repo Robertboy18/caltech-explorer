@@ -36,7 +36,7 @@ import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
-import { plantTennisWalk, fieldVerge } from './fieldGarden'
+import { plantTennisWalk, plantBrownFront, fieldVerge } from './fieldGarden'
 import { onBarn } from './world/barnPlan'
 import { onFieldStair } from './world/fieldStairPlan'
 import { plantCourtVerge, athleticsWalk, courtCanopy } from './world/athleticsWalk'
@@ -158,7 +158,7 @@ import { profiles } from './profiles'
 import { averyTower } from './averyBay'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
+import { tree, bark, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
@@ -1356,6 +1356,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   studyTrees(trees,patioShade)
   crossingTree(trees,patioShade,ctx)
   plantTennisWalk(trees,patioShade)
+  plantBrownFront(trees,patioShade)
   plantCourtVerge(trees,patioShade)
   keckTrees(trees,patioShade)
   shelterTrees(trees,patioShade)
@@ -1440,7 +1441,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         } else if (forked === 'redwood') stemContacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') stemContacts.circle(x,z,.032*radius,base-.12,base+h*.79)
         else if (forked) leaningTrunk(stemContacts, obj, forked === 'olive' ? oliveStems : mallStems)
-        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(stemContacts, obj)
+        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(stemContacts, obj, k===1 ? palmShaft : undefined)
         else if (h > .5) stemContacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(

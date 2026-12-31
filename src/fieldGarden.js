@@ -17,6 +17,21 @@ export function plantTennisWalk(trees, shade) {
   }
 }
 
+// The four tall trunks in front of Brown lean in different directions.
+// B23 slices give the axes above the garden. Crown spread and the lowest
+// couple of metres, where the stems overlap the shrubs, are estimates.
+export function plantBrownFront(trees,shade) {
+  for (const stem of [
+    [-60.22,415.32,1,21.51, .218, .102,false,.45],
+    [-55.55,415.33,1,21.84,-.034, .009,false,.39],
+    [-42.09,415.32,1,21.19, .091,-.039,false,.42],
+    [-40.54,417.45,1,22.42,-.074,-.059,false,.4],
+  ]) {
+    trees.push(stem)
+    shade(stem[0],stem[1],1.33,'#281d1768','#2f241900')
+  }
+}
+
 export function fieldSprig(x, z, h) {
   if (x>=-99.6 && x<=-51.36 && z>395.24 && z<410.48) return 0
   if (x>=-59 && x<=-51 && z>389 && z<=395.24) return Math.min(.45,h)
