@@ -21,12 +21,20 @@ test('both P3 lanes meet the USGS ground profile, from the approach to the west 
 
 test('the mapped driveway is continuous across both lanes on foot and by bike', () => {
   const lines = [400.12,401.2,403,403.5,405.22,406.67]
+  // Both slabs follow one grade. Only the small, red-edged concrete
+  // refuge stands above that pavement at the mouth of the drive.
+  function pavement(x,z) {
+    const h=grid.elevation(x,z)
+    const u=x-Math.max(-53,Math.min(-51.47,x))
+    const raised=u*u+(z-403.37)**2 <= 1.02**2
+    expect(walk(x,z)).toBeCloseTo(raised ? -4.16+.029*(x+54) : h,5)
+    return h
+  }
   for (const z of lines) {
-    let last = walk(-98,z)
+    let last = pavement(-98,z)
     for (let x=-97.875;x<=-51;x+=.125) {
-      const y=walk(x,z)
-      expect(y).toBeCloseTo(grid.elevation(x,z),5)
-      expect(y).toBeCloseTo(walk(x,403.09),4)
+      const y=pavement(x,z)
+      expect(y).toBeCloseTo(pavement(x,403.09),4)
       expect(y-last).toBeGreaterThan(-.001)
       expect(y-last).toBeLessThan(.014)
       if (x>=-94 && x<=-61) expect((y-last)*8).toBeCloseTo(.101,3)
@@ -54,6 +62,7 @@ test('the stop, parapets and hanging clearance bar keep the underpass open', () 
   const hit = (x,z,y)=>!!flightBlocked(dry,dry,walk,x,z,y)
   for(const z of [400,401.7,403.5,405.1,406.91]){
     expect(hit(-59.6,z,-1.53)).toBe(true)
+    expect(hit(-59.8,z,-2.22)).toBe(true)
     expect(hit(-59.6,z,-2.97)).toBe(false)
     expect(hit(-59.6,z,.2)).toBe(false)
     expect(hit(-77,z,-3.1)).toBe(false)

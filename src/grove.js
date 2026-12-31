@@ -341,6 +341,12 @@ export function leafGeometry(kind, rand, fan = false, forked = false) {
 }
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.
+// A palm has no broadleaf fork. Reuse the rendered taper up to the
+// crown when fitting contacts to an inclined shaft.
+export const palmShaft = [
+  [[0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764'],
+  [[0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e'],
+]
 const trunkSegments = [
   [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021],
   [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019],
@@ -525,10 +531,7 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0, 0.17, 0], [0, 0.96, 0], 0.034, 0.03, '#574438', 12)
     stem([0, 0.86, 0], [0, 1, 0], 0.035, 0.018, '#503725', 12)
   } else if (kind === 1) {
-    continuousTrunk(b, [
-      [[0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764'],
-      [[0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e'],
-    ], 12)
+    continuousTrunk(b, palmShaft, 12)
     stem([0, 0.89, 0], [0, 0.982, 0], 0.013, 0.026, '#625339', 10)
     stem([0, 0.973, 0], [0, 1.012, 0], 0.027, 0.01, '#554528', 10)
   } else {
