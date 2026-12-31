@@ -2,6 +2,37 @@ import { expect, test } from 'vitest'
 import { arrivalBlock, arrivalLevel, flightBlock, ground, benchSpots, staticBlock } from '../rooms/playfield'
 import { walk } from './terrainFixture'
 
+test('the pool rail, piers and both closed gates block the shared site at the surveyed line',()=>{
+  for(let x=-173.75;x<=-114.8;x+=.125) {
+    expect(staticBlock(x,415.04),String(x)).toBe(true)
+    expect(arrivalBlock(x,415.04,true),String(x)).toBe(true)
+    expect(flightBlock({x,z:415.04,y:-2.38}),String(x)).toBe(true)
+  }
+  for(let x=-167;x< -110;x+=.125) {
+    expect(arrivalBlock(x,412.49,true),String(x)).toBe(false)
+    expect(flightBlock({x,z:412.49,y:-2.2}),String(x)).toBe(false)
+  }
+  for(const x of [-117.04,-170.7]){
+    expect(arrivalBlock(x,414)).toBe(false)
+    expect(arrivalBlock(x,414,true)).toBe(false)
+  }
+})
+
+test('shared flight respects the pool banners above the clear planting edge',()=>{
+  for(const x of [-113.42,-121.93,-135.21,-148.42,-161.58]) {
+    const y=ground(x,414.22)
+    expect(staticBlock(x,414.22),String(x)).toBe(true)
+    expect(flightBlock({x,z:414.22,y:y+1.36}),String(x)).toBe(true)
+    expect(flightBlock({x,z:413.72,y:y+2.76}),String(x)).toBe(true)
+    expect(flightBlock({x,z:413.72,y:y+1.45}),String(x)).toBe(false)
+    expect(flightBlock({x,z:414.22,y:y+4.67}),String(x)).toBe(false)
+  }
+  expect(arrivalBlock(-146.41,414.34)).toBe(true)
+  expect(arrivalBlock(-146.41,414.6)).toBe(true)
+  expect(arrivalBlock(-131.3,414.1)).toBe(true)
+  expect(arrivalBlock(-131.3,414.26)).toBe(true)
+})
+
 test('a shared arrival exactly on a P3 riser stands on its higher tread',()=>{
   for(const z of [283.8,285.5]) for(let i=0;i<=7;i++) {
     const x=-58+i*.375
