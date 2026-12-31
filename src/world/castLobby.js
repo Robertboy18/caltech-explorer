@@ -1,4 +1,5 @@
 import { painted } from '../roomKit'
+import { doorExit } from '../roomBoundary'
 import { castCourt } from './castCourt'
 import { courtGlass } from './courtGlass'
 
@@ -264,8 +265,7 @@ function lobby(k) {
   return {
     customDoor:true,
     spawn:{x:-3.49,z:4.245,yaw:1.083,pitch:-.055},
-    exitZone:[-4.383,4.167,.946],
-    leaveAt:({x,z})=>x < -4.276 && Math.abs(z-4.167)<.946,
+    ...doorExit(-4.276,4.167,.946,'west'),
   }
 }
 
