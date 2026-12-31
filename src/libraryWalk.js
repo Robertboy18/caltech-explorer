@@ -23,6 +23,22 @@ export function libraryGrade(x,z,h,lidar){
   const walk=level+(lawn-level)*step(x,58,64)
   return h+blend*(walk+(lawn-walk)*(1-step(d,9.25,11.25))-h)
 }
+// Estimated slopes fitted to the shoulders of the paved loop. Stay out of
+// the sunken lawn, and leave the separate landing and its slab recess intact.
+export function libraryPaths(x,z,h) {
+  function fit(edge, level) {
+    if (edge>0) h += (level-h)*step(edge,0,1)
+  }
+  fit(Math.min((x-79)/5,(100-x)/4,(z-25)/3,(33-z)/3),-1.47-.004*(x-85)+.024*(z-29))
+  // The walk bends toward the lawn at its south end. Follow the bend
+  // so the bank retains its full run alongside the deepest point.
+  const shoulder = 74 - step(z,38,43)
+  const east = -1.34+.032*Math.min(14,Math.max(0,z-39))
+  const bank = Math.max(h, east-.39*(shoulder-x))
+  fit(Math.min((82-x)/3,(z-32)/5,(55-z)/4), x>=shoulder ? east : bank)
+  fit(Math.min((x-50)/5,(73-x)/5,(z-17)/3,(25-z)/3),-.81-.036*Math.min(10,Math.max(0,x-57.9))+.045*(z-21))
+  return h
+}
 export function libraryRail(x,z,h,pad){
   if(x<56 || x>70 || z<27 || z>52 || h>5.65) return false
   return rails.some(([a,c,u,v])=>x>a-.23-pad && x<u+.23+pad && z>c-.23-pad && z<v+.23+pad)

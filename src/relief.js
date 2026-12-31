@@ -19,7 +19,7 @@ import { drivewayGrade } from './averyDrive'
 import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
-import { libraryGrade } from './libraryWalk'
+import { libraryGrade, libraryPaths } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
 import { westPatch, entryPatch } from './jorgensenRamp'
@@ -67,6 +67,8 @@ const pavingFloors = [
   [106, 152, -3.56], [112, 156, -3.74], [-170, 156, -2.16], [-98, 168, -1.31],
   [-426, 179, -1.16], [283, 188, -3.48],
   [-295, 349, -2.85],
+  // Shallow bowls in continuous service pavement and the Bechtel Mall path.
+  [-110, 192, -1.54], [-141, 192, -1.4], [-254, -180, 2.25], [-230, 91, .29],
 ]
 
 // The survey visits every grid point. Only a few rows intersect a repair.
@@ -293,10 +295,22 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,-.93,T.MathUtils.smoothstep(Math.min(x-27,42-x,9-Math.abs(z-39.27)),0,3))
     if (x > 68 && x < 107 && z > -184 && z < -141)
       h = blend(h,.98,T.MathUtils.smoothstep(Math.min(x-68,107-x,z+184,-141-z),0,5))
+    // Red Door's north sidewalk meets the level entrance. Let the rise
+    // toward the planted bed begin outside the usable width.
+    if (x>122 && x<140 && z>17 && z<25) {
+      const w = Math.min((x-122)/4, (140-x)/4, (z-17)/3, (25-z)/3)
+      h = blend(h, -1.404, T.MathUtils.smoothstep(w,0,1))
+    }
     h=libraryGrade(x,z,h,lidar)
+    if (x>50 && x<100 && z>17 && z<56) h=libraryPaths(x,z,h)
     // The library tread supplies the finished paving and walking surface.
     // Recess the terrain vertices under it so the lawn cannot fight the slab.
-    if (!deck && x >= 52 && x <= 57.9 && z >= 25 && z <= 54) h -= .025
+    if (!deck && x >= 52 && z >= 25 && z <= 54) {
+      // The extra 57.9 m retaining-wall column sits just 10 cm from the
+      // next grid line. Carry the recess past it at the two open ends.
+      if (x <= 57.9) h -= .025
+      else if (x < 59 && (z <= 27 || z >= 52)) h -= .025*(59-x)
+    }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.
     if (x > -151 && x < -131 && z > 223 && z < 240) {
