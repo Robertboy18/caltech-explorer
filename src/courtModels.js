@@ -1,4 +1,4 @@
-import { fields } from './fields'
+import { fields, goals } from './fields'
 import { fieldEquipment } from './southField'
 import * as T from 'three'
 import { tennisCrossing } from './tennisCrossing'
@@ -184,13 +184,24 @@ export function tennis(scene, b, ground) {
     }
   }
   fields(b, ground, panel)
+  // Continue the back panel over the top. The filtered weave replaces
+  // 43 separate white struts per goal, with no additional material.
+  for (const { a, b: end, c, d } of goals) {
+    for (const [x,z] of [a,end,c,a,c,d])
+      wire.push(x,ground(x,z)+2.44,z)
+    const w = Math.hypot(end[0]-a[0],end[1]-a[1])*6
+    const back = 2.44*6, front = back - Math.hypot(d[0]-a[0],d[1]-a[1])*6
+    uv.push(0,front,w,front,w,back,0,front,w,back,0,back)
+  }
   fieldEquipment(b, ground, panel)
   tennisCrossing(b,ground)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
   const ctx = canvas.getContext('2d')
   ctx.strokeStyle = '#132520'
-  ctx.lineWidth = 7.1
+  // At twelve repeats per metre a 64-pixel tile gives a ~4 mm wire.
+  // Keep the entire fence run in one filtered transparent draw.
+  ctx.lineWidth = 3.18
   ctx.beginPath()
   ctx.moveTo(0, 0)
   ctx.lineTo(64, 64)

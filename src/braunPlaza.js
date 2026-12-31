@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { gymGarden } from './braunGarden'
+import { entranceLabels } from './world/athleticsWalk'
 import { windowGlow } from './lighting'
 import {
   gymYaw,
@@ -226,7 +227,7 @@ export function gymFacade(b, y) {
   box(1.5 * gymPitch, 1.675, reveal + 0.052, 0.478, 0.332, 0.095, '#3d2b20')
 }
 
-function signs(scene, { pt }, plaque) {
+function signs(scene, { pt }, plaque, ground) {
   const canvas = document.createElement('canvas')
   canvas.width = 1536
   canvas.height = 256
@@ -277,6 +278,7 @@ function signs(scene, { pt }, plaque) {
     uv.push((i % 2 ? 405 : 257) / 1536, 1 - (i < 2 ? 250 : 136) / 256)
   }
   indices.push(start, start + 1, start + 3, start, start + 3, start + 2)
+  entranceLabels(g,ground,p,uv,indices)
   const planes = new T.BufferGeometry()
   planes.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   planes.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -316,7 +318,7 @@ export function gymPlaza(scene, b, ground, y) {
   }
   b.quad(corner(-1.13, 3.18), corner(1.13, 3.18), corner(1.13, 1.73), corner(-1.13, 1.73), '#51494a')
   const plaque = gymGarden(b, ground)
-  signs(scene, frame(b, y), plaque)
+  signs(scene, frame(b, y), plaque, ground)
   for (const { u, v, r, h, type } of atPiers) {
     const f = frame(b, ground(...gymPoint(u, v)))
     if (type === 'pot') {

@@ -1,3 +1,4 @@
+import { athleticMark, disc } from './world/athleticMark'
 import { InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { painted, polishedFloor } from './roomKit'
 import { court } from './braunCourt'
@@ -401,13 +402,6 @@ function poly(c, points, fill) {
   c.fillStyle = fill
   c.fill()
 }
-function disc(c, x, y, r, fill) {
-  c.beginPath()
-  c.arc(x, y, r, 0, 2 * PI)
-  c.fillStyle = fill
-  c.fill()
-}
-
 export function wordmark(name, fill = orange, border = chalk) {
   return painted(1024, 242, (c) => varsity(c, name, 512, 121, 987, 225, border, fill))
 }
@@ -474,21 +468,7 @@ export function torch() {
 // Small, original beaver insignia for the pads and side wall.
 export function beaver() {
   return painted(512, 415, (c) => {
-    for (const s of [-1, 1]) {
-      disc(c, 256 + 93 * s, 132, 55, black)
-      disc(c, 256 + 93 * s, 132, 41, '#914228')
-    }
-    disc(c, 256, 192, 141, black)
-    disc(c, 256, 192, 130, '#b64d26')
-    for (const s of [-1, 1]) {
-      disc(c, 256 + 43 * s, 177, 21, chalk)
-      disc(c, 256 + 43 * s, 178, 14, black)
-      disc(c, 256 + 37 * s, 238, 43, chalk)
-    }
-    disc(c, 256, 213, 24, black)
-    c.fillStyle = chalk
-    c.fillRect(229, 268, 24, 39)
-    c.fillRect(259, 268, 24, 39)
+    athleticMark(c)
     varsity(c, 'CALTECH', 256, 58, 488, 101, chalk, '#843421')
     varsity(c, 'BEAVERS', 256, 372, 355, 74, chalk, black)
   })

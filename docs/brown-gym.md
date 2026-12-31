@@ -45,3 +45,29 @@ are estimates. The terrain inset retains the lower garden and drive.
 
 Run `npm test -- tests/trackBarn.test.js` for the walk, flight, relief
 and equipment probes. The outdoor motion bake includes both doors.
+
+## Approach along the tennis courts
+
+From `#at=-34.58,211.7,-2.91,-0.13,0,0,first`, follow the path along
+the fence. Look east from each front row to sit. The closest gate to
+each seating bay is to the south. All four west gates remain open.
+
+The [court history](https://gocaltech.com/sports/2023/4/13/tennis-courts.aspx),
+[spring 2026 match photograph](https://gocaltech.com/images/2026/4/27/z-senior_uDGZy.JPG),
+and a campus walk published in September 2024 establish the tall welcome
+sign, banners, bare tree beds and open metal bleachers. Facilities
+paving and low B23 point clusters locate the bays and eleven trees.
+The heights, wording order beyond the first banner, foliage and
+printing widths are estimates. The athletic mark is the simulator's
+own drawing. The reverse is plain where the view was missing.
+The original paint spans the apron too. The actual exposed apron
+looks greyer in some of the photos.
+
+The [Fox Stanton gallery](https://gocaltech.com/sports/2023/4/13/fox-stanton-track-south-field.aspx)
+informs the infield and red jump apron at the ends of the track.
+The mesh across each soccer goal uses the same material as its sides.
+The wire gauges are approximations chosen for legibility from the seats.
+
+Check `tests/athleticsWalk.test.js`, `tests/courtyardSoil.test.js`,
+`tests/trackSurface.test.js` and the two bleacher links in
+`tests/roomLink.spec.js` after changing the approach.
