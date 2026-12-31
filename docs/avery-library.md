@@ -58,3 +58,10 @@ recessed pair. `tests/averyPortico.test.js` checks the grade, clearance,
 supports, roof and walking and riding approaches. `tests/averyLibrary.test.js`
 covers seating and glazing. `tests/buildingSpaces.spec.js` exercises entry
 and the courtyard return.
+
+For a cross-device check, the same projection shader and painted room
+rendered twelve fixed views at 384 × 120 on Apple M3 Max in Chrome WebGL 2
+and a Radeon integrated GPU in OpenGL ES 3.2. The 99th percentile difference
+per channel was at most 2 of 255. Four pixels out of 552,960 differed by
+more than 12 near shelf and ceiling edges. This checks the library projection
+in isolation. Measure full-scene performance separately.

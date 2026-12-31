@@ -42,6 +42,23 @@ Use `QUALITY=low`, `performance`, `balanced`, `high`, `maximum` or `auto` to sel
 
 For a longer flight, run `FLY_THROUGH=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs flyover`. The route flies 710 ticks north along x = 126 m at a starting altitude of 62 m, then turns for 210 ticks. Compare consecutive frame timestamps in `flight.json` including outliers. The fourth column counts submitted triangles across passes. The stills and geometry breakdown are captured after timing.
 
+### Maps and contact shadows
+
+Starting a walk in central campus can defer the Pasadena map until takeoff,
+an approach to the campus edge or an interior view that draws the city.
+An initial aerial view still requests the map during startup. When decoding
+finishes, the current view refreshes even if the camera has stopped. The
+offline service worker can still cache the same file in the background.
+See `tests/preload.spec.js` for cold entry and a delayed map response.
+
+Red Door bakes two single-channel light maps from the counter fixtures when
+the room opens. Their combined size is 336 KiB before mipmaps. Only the tops
+receive this shade. The existing instanced batches draw it without a decal
+pass. Bechtel uses the same support positions to paint chair and table feet
+into the room's floor texture. These approximations assume fixed furniture.
+Run `tests/fixtureShade.test.js` when changing furniture, appliance heights
+or counter layouts.
+
 ### Geometry and reflections
 
 Distant narrow panels retain the two broad faces with their original glass, color and night lighting. Small decorative parts drop out by distance to the tile bounds. The terrain and collision surfaces remain unchanged. The horizon is divided into independently culled sectors. Above 10 m, flying over Red Door or Cahill cancels queued interior work and hides cached furniture until descent.
