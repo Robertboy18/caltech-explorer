@@ -360,6 +360,7 @@ export function details(scene, b, ground, data, deck) {
     ink = ivory,
     height = 1.1,
     lit = false,
+    segments = 1,
   ) {
     const { pt, box } = facade(b, x, ground(x, z), z, t)
     if(bg) box(0, h, 0, w, height, 0.14, bg)
@@ -379,7 +380,8 @@ export function details(scene, b, ground, data, deck) {
     tex.anisotropy = 4
     const Material = lit ? T.MeshLambertMaterial : T.MeshBasicMaterial
     let mesh = new T.Mesh(
-      new T.PlaneGeometry(w, height,bg?1:48),
+      // Only lettering bent along an arch or a planter needs subdivisions.
+      new T.PlaneGeometry(w, height, segments),
       // A fully transparent margin writing depth casts a rectangular
       // occlusion halo on the wall behind the letters.
       new Material({ map: tex, transparent: true, depthWrite: false }),
@@ -478,7 +480,7 @@ export function details(scene, b, ground, data, deck) {
     0.56,
   )
   // Bend a single transparent lettering strip along the planter coping.
-  const label=sign(-228.5,-113.5,0,9,'RESNICK SUSTAINABILITY CENTER',PI,null,'#faf8ee',.7)
+  const label=sign(-228.5,-113.5,0,9,'RESNICK SUSTAINABILITY CENTER',PI,null,'#faf8ee',.7,false,48)
   label.position.set(0,0,0)
   label.rotation.y=0
   const positions=label.geometry.attributes.position
