@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { Raycaster, Vector3 } from 'three'
 import { valleyTexture } from '../src/valley'
 import { fringe } from '../src/valleyEdge'
 import { grid } from './terrainFixture'
@@ -101,5 +102,85 @@ test('the skyline preserves daylight and night in a single indexed unshadowed ba
   mesh.material.onBeforeCompile(s)
   expect(Object.values(s.uniforms)).toContain(night)
   g.dispose()
+  mesh.material.dispose()
+})
+
+test('City Hall presents the tall west dome, four cupolas and a low east arcade across a clear court', async () => {
+  const { skyline } = await import('../src/world/skyline')
+  const base = 26
+  const mesh = skyline(terrain.near,() => base,{ value:0 })
+  const g = mesh.geometry, p = g.attributes.position
+  const peaks = new Float32Array(4)
+  let tip = 0, tile = 0, court = 0
+  for (let i=0; i<p.count; i++) {
+    const x = p.getX(i)+1712.9, z = p.getZ(i)+1104.3
+    if (x < -13 || x > 68 || Math.abs(z)>54) continue
+    const y = p.getY(i)-base
+    const r = Math.hypot(x,z)
+    if (r<1.5) tip = Math.max(tip,y)
+    if (r<9 && y>42 && y<50.4 && g.attributes.color.getX(i)>2*g.attributes.color.getY(i)) tile++
+    if (Math.abs(z)<24 && x>17 && x<46 && y>3) court++
+    for (let corner=0;corner<4;corner++) {
+      if (Math.hypot(x-(corner%2?47.8:13.9),z-(corner<2?-34:34))<4)
+        peaks[corner] = Math.max(peaks[corner],y)
+    }
+  }
+  expect(tip).toBeCloseTo(206*.3048,1)
+  expect(tile).toBeGreaterThan(32)
+  // These locations are inside the roof faces. Check the rendered side
+  // of each surface, including its winding, and the empty court below.
+  const height = (x,z) => {
+    const ray = new Raycaster(new Vector3(x-1712.9,base+100,z-1104.3), new Vector3(0,-1,0))
+    return ray.intersectObject(mesh,false)[0]?.point.y-base
+  }
+  const east = height(54,0), north = height(30.6,-45.3)
+  expect(Number.isNaN(height(30,0))).toBe(true)
+  expect(height(30.6,45.3)).toBeCloseTo(18,0)
+  expect(height(.5,26)).toBeCloseTo(18,0)
+  expect(height(.5,-26)).toBeCloseTo(18,0)
+  expect(height(5.5,0)).toBeGreaterThan(47)
+  expect(east).toBeGreaterThan(6)
+  expect(east).toBeLessThan(9)
+  expect(north).toBeCloseTo(18,0)
+  expect(court).toBe(0)
+  for (const h of peaks) expect(h).toBeCloseTo(31.5,0)
+  expect(g.index.array).toBeInstanceOf(Uint16Array)
+  expect(p.count).toBeLessThan(65536)
+  g.dispose()
+  mesh.material.dispose()
+})
+
+test('night uplighting falls off up the drum, without tinting ordinary blocks or trees', async () => {
+  const { skyline } = await import('../src/world/skyline')
+  const mesh = skyline(terrain.near,() => 26,{ value:1 })
+  const { position:p, uv } = mesh.geometry.attributes
+  let washed = 0, fade = 0, spill = 0
+  for (let i=0; i<p.count; i++) {
+    if (uv.getY(i)>=0) continue
+    if (Math.hypot(p.getX(i)+1712.9,p.getZ(i)+1104.3)>15) spill++
+    if (uv.getY(i)<-.14) washed++
+    if (uv.getY(i)>-.045) fade++
+  }
+  expect(spill).toBe(0)
+  expect(washed).toBeGreaterThan(40)
+  expect(fade).toBeGreaterThan(40)
+  // Each lit face has its own four vertices. Dark tiles alone are no
+  // evidence that the light on a plaster pier weakens toward its top.
+  const first = Array.from(uv.array).findIndex((value,i)=>i%2 && value<0)
+  expect(first).toBeGreaterThan(0)
+  let piers = 0
+  for (let i=(first-1)/2; i<p.count; i+=4) {
+    const bottom = uv.getY(i)
+    if (bottom>=0) continue
+    expect(uv.getY(i+1)).toBe(bottom)
+    expect(uv.getY(i+2)).toBeCloseTo(bottom*.13,6)
+    expect(uv.getY(i+3)).toBeCloseTo(bottom*.13,6)
+    if (p.getY(i+3)-p.getY(i)>5 && bottom<-.14) piers++
+  }
+  expect(piers).toBeGreaterThanOrEqual(16)
+  const shader = { uniforms:{}, vertexShader:'#include <begin_vertex>', fragmentShader:'#include <opaque_fragment>' }
+  mesh.material.onBeforeCompile(shader)
+  expect(shader.fragmentShader).toContain('max(0.,-blockGrid.y)')
+  mesh.geometry.dispose()
   mesh.material.dispose()
 })

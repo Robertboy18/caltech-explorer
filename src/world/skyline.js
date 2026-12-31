@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial } fro
 import encoded from './skyline.bin?url&inline'
 import { sample } from '../geo'
 import { surveyNormals } from '../terrainGrid'
+import { civicHall } from './civicHall'
 
 // Compact district silhouettes from scripts/pasadena_skyline.py. A solid
 // rectangle starts at its NW corner. A tree is at the centre of its cell.
@@ -21,12 +22,14 @@ export function readSites(bytes) {
 }
 
 function geometry(rows, ground) {
-  const count = rows.reduce((n,row) => n + (row[2] ? 20 : 11), 0)
+  const landmark = civicHall(ground)
+  const count = rows.reduce((n,row) => n + (row[2] ? 20 : 11), 4*landmark.length)
+  if (count>65536) throw Error('District profile exceeds its 16-bit index')
   const position = new Float32Array(count*3)
   const color = new Uint8ClampedArray(count*3)
   const uv = new Float32Array(count*2)
   // Five faces per block, or a five-sided crown with a cap.
-  const index = new Uint16Array(rows.reduce((n,row) => n + (row[2] ? 30 : 45), 0))
+  const index = new Uint16Array(rows.reduce((n,row) => n + (row[2] ? 30 : 45), 6*landmark.length))
   let next = 0, k = 0
   const walls = ['#ded3bd','#baaea0','#e7e4d6','#d9baa1','#b5b4aa'].map(c => new Color(c))
   const leaves = ['#53643d','#566644','#627246','#455c43','#627250'].map(c => new Color(c))
@@ -94,6 +97,16 @@ function geometry(rows, ground) {
     }
   }
 
+  // Negative coordinates are free on unwindowed masonry. Fade the light
+  // toward the cornice without another texture or a dynamic point light.
+  for (const { points, tint, columns, levels, wash = 0 } of landmark) {
+    const base = k
+    vertex(...points[0], tint, .85, 0, -wash)
+    vertex(...points[1], tint, .85, columns, -wash)
+    vertex(...points[2], tint, 1, columns, levels-wash*.13)
+    vertex(...points[3], tint, 1, 0, levels-wash*.13)
+    quad(base,base+1,base+2,base+3)
+  }
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(position,3))
   g.setAttribute('color', new BufferAttribute(new Uint8Array(color.buffer),3,true))
@@ -109,6 +122,7 @@ function geometry(rows, ground) {
 // size approaches one pixel. The same shader handles the planted cells.
 const lighting = `
   vec2 pixel=fwidth(blockGrid);
+  outgoingLight+=vec3(1.,.47,.167)*max(0.,-blockGrid.y)*blockNight;
   if (blockGrid.y>0.) {
     vec2 spread=max(.52*pixel,vec2(.005));
     vec2 shape=vec2(.27,.29);
