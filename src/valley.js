@@ -71,8 +71,15 @@ export function valleyMaterial(shader, night) {
       vec3 roof=vec3(.30,.285,.25)*(.55+lots.b);
       vec3 town=mix(green,roof,hard);
       vec3 face=mix(town,rock,foothill)*mix(1.,.065,night);
-      float glow=smoothstep(.59,.81,lots.b+.19*(lots.r-.5));
-      face+=vec3(1.,.61,.32)*built*glow*night*.77;
+      // A land-cover cell is a neighbourhood, not a light. Separate
+      // individual fixtures at a much finer scale than the lot colours.
+      // Allow mipmaps to merge points into a faint glow at the horizon.
+      if(night>0.){
+        float lamp=texture2D(grain,P/3072.).b;
+        float parcel=smoothstep(.34,.72,lots.b+.19*(lots.r-.5));
+        float light=smoothstep(.56,.74,lamp)*(.27+.71*parcel);
+        face+=vec3(1.,.61,.32)*built*(light+.019*parcel)*night;
+      }
       vec3 air=fogColor*mix(vec3(.68,.74,.82),vec3(.4,.539,.751),foothill);
       float mist=.095+.63*smoothstep(1200.,22400.,d);
       outgoingLight=mix(face,air,mist+(1.-foothill)*.075);

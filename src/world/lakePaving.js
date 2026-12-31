@@ -2,9 +2,10 @@
 // graph, building index or room playfield. Local metres, x east, z south.
 // Tie the centre lines to campus.json at its three open west ends.
 export const lakeRoads = [
-  [[[-647,-411],[-646.4,-331],[-644.7,-46],[-644.9,-16],[-643,74],[-642.6,218]],21],
-  [[[-788,-412],[-787,-252],[-783.8,218]],12],
-  [[[-572.8,-413],[-569.7,-18]],6.5],
+  [[[-649.3,-550],[-649,-538],[-649,-496],[-647,-411],[-646.4,-331],[-644.7,-46],[-644.9,-16],[-643,74],[-642.6,218]],21],
+  [[[-789,-550],[-788,-412],[-787,-252],[-783.8,218]],12],
+  [[[-573.39,-539.24],[-572.8,-413],[-569.7,-18]],6.5],
+  [[[-799,-537],[-649,-538],[-573.39,-539.24]],13],
   [[[-562.45,-355.65],[-575,-354.5],[-615,-344],[-646.4,-331],
     [-686,-320],[-717,-311],[-739,-306],[-760,-302],[-802,-301]],16],
   [[[-569.67,-17.9],[-602.4,-16.5],[-644.9,-16],[-665,-13]],9],
@@ -70,11 +71,19 @@ export function allees(tree) {
 export function lakePaving(ctx, line, disk) {
   ctx.save()
   ctx.beginPath()
-  ctx.rect(-793,-405,296,616)
+  ctx.rect(-793,-546,296,757)
   ctx.clip()
   ctx.fillStyle = '#c4b9a5'
-  ctx.fillRect(-793,-405,296,616)
+  ctx.fillRect(-793,-546,296,757)
   // A cool grey keeps the lot out of the soil shader's grass/curb blend.
+  ctx.fillStyle = '#808489'
+  ctx.fillRect(-583,-531,68,127)
+  for (let z=-520; z<-416; z+=19) {
+    ctx.fillStyle = '#bfc0b3'
+    for (let x=-563; x<-522; x+=2.95) ctx.fillRect(x,z,.19,9.9)
+    ctx.fillStyle = '#4e6748'
+    ctx.fillRect(-566,z,2.6,9.9)
+  }
   ctx.fillStyle = '#808489'
   for (const lot of [[-576,-405,58,380],[-781,-402,110,565],[-646,102,123,87],[-603,-17,38,110]])
     ctx.fillRect(...lot)
@@ -99,7 +108,7 @@ export function lakePaving(ctx, line, disk) {
     line(p,'#c3b596',4.6)
     line(p,'#738955',3.8)
   }
-  for (const [x,z] of [[-646,-331],[-645,-16],[-643,201]]) {
+  for (const [x,z] of [[-649,-538],[-646,-331],[-645,-16],[-643,201]]) {
     for (const side of [-1,1])
       for(let u=-9;u<10;u+=1.68) {
         ctx.fillStyle = '#d7d4bf'

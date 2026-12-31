@@ -6,8 +6,12 @@ import { Box3 } from 'three'
 const stride = 3 * 256
 
 export function faceRuns(g) {
+  return g.attributes.finish ? indexedRuns(g) : undefined
+}
+
+export function indexedRuns(g) {
   const index = g.index?.array
-  if (!index || !g.attributes.finish || index.length < 4 * stride) return
+  if (!index || index.length < 4 * stride) return
   const p = g.attributes.position.array
   const runs = []
   for (let start = 0; start < index.length; start += stride) {
