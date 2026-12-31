@@ -20,6 +20,10 @@ Select the room name at the top of the screen to change rooms. Use **Exit** to l
 
 In [shared sessions](alpha.md#optional-interiors-in-shared-rooms) the picker offers the spaces supported by the connected server. The three additional Sherman Fairchild Library levels use separate floor links.
 
+## Feynman Lecture Hall
+
+Open `#inside-033E` to visit [East Bridge room 201](feynman-hall.md). Nine project views and two Caltech event photographs document the lecture hall after its 2011 renovation. The side aisles serve 26 usable chair positions. The exterior stop remains `#building-033e`. For the historical office, use `#inside-047`.
+
 ## Moore Laboratory
 
 At `#building-093`, look south along the tiled path from the arcade. The [courtyard photograph](https://caltech-prod.resources.caltech.edu/main/images/Moore_Lab.002438ce.fill-768x432-c100.jpg) and [Caltech’s courtyard gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards) show a level approach under a fanlight. Two staircases run along the wall to the upper landings. The south lawn faces a projecting arched porch. Its depth and the dimensions of the staircases are estimates.
@@ -110,7 +114,7 @@ The footprint and naming references are the [Facilities GIS](https://arcgis.faci
 
 ## Coverage and uncertainty
 
-The [photo index](../src/interiorPhotos.json) contains **172 unique image URLs from 52 source pages**. The **44 photographed destinations** have **104 room references**. Page House also has a short entry hall with no references, labelled as an illustration, so that its porch and courtyard doors lead somewhere. Another **63** images show nearby spaces. They contribute neither to the room counts nor to the search terms. Five images have uncertain attribution. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
+The [photo index](../src/interiorPhotos.json) contains **183 unique image URLs from 54 source pages**. The **45 photographed destinations** have **115 room references**. Page House also has a short entry hall with no references, labelled as an illustration, so that its porch and courtyard doors lead somewhere. Another **63** images show nearby spaces. They contribute neither to the room counts nor to the search terms. Five images have uncertain attribution. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
 
 The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. Captions and image content were checked for attribution. Links can change after review.
 
