@@ -46,7 +46,7 @@ For a longer flight, run `FLY_THROUGH=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts
 
 Starting a walk in central campus can defer the Pasadena map until takeoff,
 an approach to the campus edge or an interior view that draws the city.
-An initial aerial view still requests the map during startup. When decoding
+The default unsaved overview requests the map during startup. When decoding
 finishes, the current view refreshes even if the camera has stopped. The
 offline service worker can still cache the same file in the background.
 See `tests/preload.spec.js` for cold entry and a delayed map response.
@@ -64,6 +64,17 @@ or counter layouts.
 Distant narrow panels retain the two broad faces with their original glass, color and night lighting. Small decorative parts drop out by distance to the tile bounds. The terrain and collision surfaces remain unchanged. The horizon is divided into independently culled sectors. Above 10 m, flying over Red Door or Cahill cancels queued interior work and hides cached furniture until descent.
 
 `PROFILE=1` captures the geometry counters in place of a timing run. The byte totals cover unique array buffers attached to the scene at that point. They exclude inactive alternative indices, textures, render targets, the driver and other application memory. Static positions retain 32-bit precision. Signed normalized 16-bit face normals and half-precision linear colors and lamp intensities preserve gradients and highlights. Distant small cylinders reuse eight sides of the original 24, with intact caps. One draw range per tile selects these or the full mesh. The changeover has a distance margin to avoid switching back and forth near a boundary. Water visibility bounds also constrain which trees and terrain tiles are needed for reflections.
+
+Maximum resolves finer leaves and building edges in nearby reflected windows.
+The filter measures the shorter distance across the wrap in the sky texture
+and blends back to the usual blur with distance. The distant shader and other
+quality levels keep their previous sampling. Check Broad's curved wall in a
+slow pan, then switch quality without leaving the scene. The sky strip is
+an approximation. It cannot reproduce every tree across the path.
+
+On a low flight through the Mall, the chase camera checks the arcade beams
+and pulls clear of broadleaf crowns. These camera limits do not turn leaves
+into barriers for pilots. Check both directions past the Hale memorial.
 
 ### Hameetman windows
 
