@@ -8,6 +8,7 @@ export const buildingSpaces = {
   ],
   '032': ['Caltech Hall · 9th floor', 'TechHub · First floor'],
   '040': ['Dabney Hall east wing', 'Dabney Library · Reading room', 'Dabney Library · Basement stacks'],
+  '046': ['Von Kármán lecture hall', 'CAST · Aerodrome lobby'],
   '051': [
     'Red Door · Café', 'Caltech Store', 'Multipurpose room', 'Conference room',
     'Prayer and meditation', 'Club room 2', 'Club room 3', 'Club room 4',

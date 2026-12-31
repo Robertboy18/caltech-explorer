@@ -136,9 +136,10 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
       const source = code === '014' ? 'docs/bechtel-residence.md' :
         code === '032' ? 'docs/techhub.md' :
         code === '040' ? 'docs/dabney-library.md' :
+        code === '046' ? 'docs/cast.md' :
         code === '099' ? 'docs/avery-library.md' : 'docs/hameetman-center.md'
       rooms.push(item('room/' + key, source, 'Compare at eye height. Record estimated parts.',
-        { key, title, evidence, view, date: ['032','040','099'].includes(code) ? '2026-12-30' : '2026-12-26',
+        { key, title, evidence, view, date: ['032','040','046','099'].includes(code) ? '2026-12-30' : '2026-12-26',
           status: key === '051-4' ? 'unverified' : 'estimated' }))
       const threshold = thresholds[key]
       links.push(threshold

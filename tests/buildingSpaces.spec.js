@@ -7,7 +7,7 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
   await page.goto('/#inside-014')
   await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
   const button = page.locator('#spacePicker')
-  for (const [code,count,title] of [['014',9,'Bechtel'],['032',2,'9th floor'],['040',3,'Dabney Hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
+  for (const [code,count,title] of [['014',9,'Bechtel'],['032',2,'9th floor'],['040',3,'Dabney Hall'],['046',2,'lecture hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
     if (code !== '014') await page.evaluate(code => location.hash = 'inside-'+code,code)
     await expect(button).toContainText(title)
     for (let i=1;i<=count;i++) {
@@ -24,6 +24,30 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
     await page.locator('#exitGym').click()
     await expect(button).toBeHidden()
   }
+  expect(errors).toEqual([])
+})
+
+test('the CAST exhibit is a separate visit with usable stools and a return by the stair', async ({page})=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('/#inside-046')
+  await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
+  const picker=page.locator('#spacePicker'), act=page.locator('#interact')
+  await expect(picker).toContainText('lecture hall')
+  await picker.click()
+  await page.locator('#spaceList button').filter({hasText:'Aerodrome'}).click()
+  await expect(picker).toContainText('Aerodrome')
+  await page.evaluate(()=>location.hash='room=046-1,main,3.35,1.64,0,0')
+  await expect(act).toHaveText('Sit down')
+  await act.click()
+  await expect(act).toHaveText('Stand up')
+  await act.click()
+  await expect(act).toHaveText('Sit down')
+  await page.evaluate(()=>location.hash='room=046-1,main,-3.68,4.16,-1.57,0')
+  await expect(act).not.toHaveText('Sit down')
+  await page.keyboard.down('w')
+  try { await expect(picker).toHaveCount(0) }
+  finally { await page.keyboard.up('w') }
   expect(errors).toEqual([])
 })
 
