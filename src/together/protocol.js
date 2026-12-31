@@ -59,9 +59,32 @@ export const protocol = 'campus-room-v2'
 // Older campus-room-v2 tabs know the dining room and east hall but
 // cannot load these later interiors. Gate both join and Catch up.
 export const libraryRooms = ['040-1', '040-2', '099-1']
-// The room advertises only surveys it has baked. A jump echoes the ones
-// this client also understands so stale pins cannot bypass the picker.
-export const visitFlags = ['librarySpaces', 'extendedVisits', 'techHub', 'castGallery']
+// The Worker and client need one list of optional visits. A client
+// echoes the surveys it also understands when it requests Catch up.
+const surveys = Object.entries({
+  librarySpaces: libraryRooms,
+  techHub: ['032-1'],
+  castGallery: ['046-1'],
+  lloydDining: ['054-1'],
+})
+const flags = new Map(surveys.flatMap(([flag,keys])=>keys.map(key=>[key,flag])))
+export const visitFlags = [...surveys.map(([flag])=>flag), 'extendedVisits']
+export const surveyFor = room => flags.get(room)
+
+export function bakedVisits(known) {
+  return Object.fromEntries(surveys.map(([flag,keys])=>[flag,keys.every(key=>known(key))]))
+}
+
+// Each affected building has a single survey for its secondary rooms.
+// The base visit and the original Bechtel and Hameetman pickers still work.
+// Fleming shares one key for both sides of the arches.
+export function surveyAccess(features) {
+  const access = {}
+  for (const [room,flag] of flags)
+    access[room.split('-')[0]] = features[flag] === true
+  return { access, extendedVisits:features.extendedVisits === true }
+}
+
 export const validID = (value) =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)

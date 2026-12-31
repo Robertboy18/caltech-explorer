@@ -594,10 +594,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reconstruction,
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
-    setSpaceAccess(enabled, libraries = false, extended = false, workshop = false, gallery = false) {
+    setSpaceAccess(enabled, limits) {
       spacesEnabled = enabled
-      access = { '032':workshop, '040':libraries, '099':libraries, '046':gallery }
-      extendedVisits = extended
+      access = limits?.access ?? {}
+      extendedVisits = limits?.extendedVisits ?? enabled
       const allowed = canVisitSpaces(activeItem?.code)
       if (inside && ((!allowed && spaceAt(activeKey)?.index) ||
           (!extendedVisits && activeKey === '057' && here.z > diningLimit)))

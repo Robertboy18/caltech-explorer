@@ -1,5 +1,6 @@
 import { visits, data, ui } from './visitFixture'
 import { expect, test, vi } from 'vitest'
+import { surveyAccess } from '../src/together/protocol'
 import { places } from '../src/places'
 import { entryVisit } from '../src/interiors'
 import { approaches } from '../src/wayfinding/approaches'
@@ -36,16 +37,30 @@ function walkIn(pose) {
   return visitor
 }
 
+test('an older Worker still offers billiards when the dining room is unavailable',()=>{
+  const {rooms}=campus(entrance('054'))
+  const pose={room:'054-1',entry:'main',x:1.49,z:1.67,yaw:-1.57,pitch:0}
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+  rooms.setSpaceAccess(true,surveyAccess({librarySpaces:true,extendedVisits:true,techHub:true,castGallery:true}))
+  expect(rooms.reportPose().room).toBe('054')
+  rooms.restorePose(pose)
+  expect(rooms.reportPose().room).toBe('054')
+  rooms.setSpaceAccess(true)
+  rooms.restorePose(pose)
+  expect(rooms.reportPose()).toMatchObject(pose)
+})
+
 test('the CAST lobby closes on a legacy server without removing the lecture hall', () => {
   const {rooms}=campus(entrance('046'))
   const pose={room:'046-1',entry:'main',x:3.45,z:-2.9,yaw:1.21,pitch:0}
   rooms.restorePose(pose)
   expect(rooms.reportPose()).toMatchObject(pose)
-  rooms.setSpaceAccess(true,true,true,true)
+  rooms.setSpaceAccess(true,surveyAccess({librarySpaces:true,extendedVisits:true,techHub:true}))
   expect(rooms.reportPose().room).toBe('046')
   rooms.restorePose(pose)
   expect(rooms.reportPose().room).toBe('046')
-  rooms.setSpaceAccess(true,true,true,true,true)
+  rooms.setSpaceAccess(true,surveyAccess({librarySpaces:true,extendedVisits:true,techHub:true,castGallery:true}))
   rooms.restorePose(pose)
   expect(rooms.reportPose()).toMatchObject(pose)
 })
@@ -55,13 +70,13 @@ test('even an earlier extended server cannot put a visitor in the unsurveyed Tec
   const pose = {room:'032-1', entry:'main', x:-4.78, z:1.53, yaw:-1.57, pitch:0}
   rooms.restorePose(pose)
   expect(rooms.reportPose()).toMatchObject(pose)
-  rooms.setSpaceAccess(true, true, true)
+  rooms.setSpaceAccess(true, surveyAccess({librarySpaces:true,extendedVisits:true}))
   expect(rooms.reportPose().room).toBe('032')
   rooms.restorePose(pose)
   expect(rooms.reportPose().room).toBe('032')
   rooms.update({running:false},0,false)
   expect(ui.$('#interact').textContent).not.toContain('TechHub')
-  rooms.setSpaceAccess(true, true, true, true)
+  rooms.setSpaceAccess(true, surveyAccess({librarySpaces:true,extendedVisits:true,techHub:true}))
   rooms.restorePose(pose)
   expect(rooms.reportPose()).toMatchObject(pose)
 })
@@ -71,14 +86,14 @@ test('a legacy room never restores, retains or walks into the unseen Fleming ext
   const saved = {room:'057', entry:'main', x:4.05, z:13.6, yaw:0, pitch:0}
   rooms.restorePose(saved)
   expect(rooms.reportPose()).toMatchObject(saved)
-  rooms.setSpaceAccess(true, true)
+  rooms.setSpaceAccess(true, surveyAccess({librarySpaces:true}))
   expect(rooms.reportPose().z).toBeLessThan(10.88)
   rooms.restorePose(saved)
   expect(rooms.reportPose().z).toBeLessThan(10.88)
   rooms.restorePose({...saved,z:10.44})
   rooms.walk(0, 2)
   expect(rooms.reportPose().z).toBeLessThanOrEqual(10.88)
-  rooms.setSpaceAccess(true, true, true)
+  rooms.setSpaceAccess(true, surveyAccess({librarySpaces:true,extendedVisits:true}))
   rooms.walk(0, 2)
   expect(rooms.reportPose().z).toBeGreaterThan(11.6)
 })

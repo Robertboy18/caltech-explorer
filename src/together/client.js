@@ -4,7 +4,7 @@ import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, la
 import { flightTrace } from './flightTrace'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
-import { packPose, reactions, staleSnapshot, visitFlags } from './protocol'
+import { packPose, reactions, staleSnapshot, surveyAccess, visitFlags } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
 import { tourClient } from '../gameplay/tours/client'
@@ -579,8 +579,7 @@ export function together(api) {
       seekable = msg.hideseek
       surveys = {}
       for (const key of visitFlags) if (msg[key] === true) surveys[key] = true
-      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces, msg.extendedVisits,
-        msg.techHub, msg.castGallery)
+      rooms.setSpaceAccess(msg.buildingSpaces, surveyAccess(surveys))
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -701,7 +700,7 @@ export function together(api) {
       phoneScreen.with = null
     }
     surveys = {}
-    rooms.setSpaceAccess(true, true, true, true, true)
+    rooms.setSpaceAccess(true)
     finishTravel()
     if (active) {
       active = false

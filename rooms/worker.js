@@ -13,7 +13,7 @@ import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
 import {
   protocol,
-  libraryRooms,
+  bakedVisits,
   validID,
   validCommand,
   frameFits,
@@ -147,12 +147,9 @@ export class CampusRoom extends DurableObject {
       // And hide-and-seek.
       hideseek: 1,
       buildingSpaces: true,
-      // All three landings must exist in this Worker's collision survey.
-      librarySpaces: libraryRooms.every(knownRoom),
+      ...bakedVisits(knownRoom),
       // A 057 key alone can also mean just the original dining room.
       extendedVisits: indoorArrival('057', 0, 16),
-      techHub: knownRoom('032-1'),
-      castGallery: knownRoom('046-1'),
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,

@@ -5,7 +5,7 @@
  * What a room can do, told to each visitor as they join. An absent feature is
  * never offered or sent, so old and new builds can share a room.
  * @typedef {{moveFrames?:boolean, football?:1, buildingSpaces?:boolean,
- *   librarySpaces?:boolean, extendedVisits?:boolean, techHub?:boolean, castGallery?:boolean,
+ *   librarySpaces?:boolean, extendedVisits?:boolean, techHub?:boolean, castGallery?:boolean, lloydDining?:boolean,
  *   tours?:1, phones?:1, headings?:1, races?:1, hideseek?:1}} RoomFeatures
  */
 

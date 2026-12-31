@@ -253,6 +253,20 @@ test.each([
 })
 
 test.each([
+  [{buildingSpaces:true,techHub:true,librarySpaces:true,castGallery:true},false],
+  [{lloydDining:true},false],
+  [{buildingSpaces:true,lloydDining:1},false],
+  [{buildingSpaces:true,lloydDining:true},true],
+])('a separate dining survey is required at Lloyd (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).lloydDining).toBe(supported)
+})
+
+test.each([
   [{buildingSpaces:true, techHub:true, librarySpaces:true},false],
   [{castGallery:true},false],
   [{buildingSpaces:true,castGallery:'true'},false],

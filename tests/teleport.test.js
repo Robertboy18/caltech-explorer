@@ -165,6 +165,25 @@ test.each([
   }
 })
 
+test('visitors require the Lloyd survey to follow a diner and can retry at billiards',()=>{
+  const {a,b,jump}=setup()
+  const initial={...a.pose}
+  const guest={...b.pose,room:'054-1',x:1.61,z:4.5,y:0}
+  b.pose=guest
+  for(const lloydDining of [1,'true',[],null,{}])
+    expect(validCommand({type:'teleport',id:b.id,seq:1,lloydDining})).toBe(false)
+  expect(jump(b.id,{castGallery:true,librarySpaces:true,extendedVisits:true,techHub:true})).toMatchObject({
+    event:{type:'teleportError',seq:1},to:[a.id],
+  })
+  expect(a.pose).toEqual(initial)
+  b.pose={...guest,room:'054',x:.46,z:1.083}
+  expect(jump().event).toMatchObject({type:'move',teleport:2})
+  expect(a.pose.room).toBe('054')
+  b.pose=guest
+  expect(jump(b.id,{lloydDining:true}).event).toMatchObject({type:'move',teleport:3})
+  expect(a.pose.room).toBe('054-1')
+})
+
 test('older visitors can retry outside after attempting to join a CAST visitor',()=>{
   const {a,b,jump}=setup()
   const initial={...a.pose}, outside={...b.pose}
@@ -210,7 +229,7 @@ test.each([
   expect(acceptLanding(s,a,{...at,x:room==='032'?-4.84:x,z:room==='032'?z:z*.89},now)).toBe(true)
 })
 
-const surveyedVisits=[['032',1],['040',1],['040',2],['046',1],['099',1]]
+const surveyedVisits=[['032',1],['040',1],['040',2],['046',1],['054',1],['099',1]]
 test.each(surveyedVisits.flatMap(([code,level])=>[[code,level,'exact'],[code,level,'packed']]))(
   'seven friends can join every seated visitor in %s-%d (%s)',(code,level,format)=>{
   stubRoomCanvas()
@@ -231,7 +250,8 @@ test.each(surveyedVisits.flatMap(([code,level])=>[[code,level,'exact'],[code,lev
         const visitor=j ? enter(s,s.key,null,now) : a
         visitor.pose={...a.pose,room:'',x:-11,z:103,y:ground(-11,103)}
         const support=room==='032-1'?{techHub:true}:
-          room==='046-1'?{castGallery:true}:{librarySpaces:true}
+          room==='046-1'?{castGallery:true}:
+            room==='054-1'?{lloydDining:true}:{librarySpaces:true}
         const result=handle(s,visitor,{type:'teleport',id:b.id,...support,seq:1},now)
         const prompt=room+' chair '+i+' guest '+j
         expect(result?.event?.type,prompt).toBe('move')
