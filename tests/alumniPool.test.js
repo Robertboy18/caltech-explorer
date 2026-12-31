@@ -1,0 +1,100 @@
+import { expect, test, vi } from 'vitest'
+import { Batch } from '../src/build'
+import { aquatics, deckBarrier, fence } from '../src/aquatics'
+import { railPanels } from '../src/world/poolRail'
+import { grid } from './terrainFixture'
+
+const ground = grid.elevation
+function poolScene(check) {
+  const objects=[], signs=[]
+  const b=new Batch({},[])
+  const ctx = new Proxy({}, { get: (o,k)=>o[k] ?? (()=>{}) })
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
+  try {
+    aquatics({add:m=>objects.push(m)},b,ground,(...s)=>signs.push(s))
+    check(b, objects, signs)
+  } finally {
+    for(const {material,geometry} of objects) {
+      geometry.dispose()
+      material.map?.dispose()
+      material.dispose()
+    }
+    vi.unstubAllGlobals()
+  }
+}
+
+test('the 25 yard courses meet the rail south of the Facilities walk',()=>{
+  const gates=fence.filter(([x,z,,,kind])=>kind==='gate'&&z<420)
+  expect(gates).toHaveLength(2)
+  for(const [x,z,X,Z] of gates) {
+    expect((z+Z)/2).toBeCloseTo(415.04,1)
+    const mid=(x+X)/2
+    expect(deckBarrier(mid,414,.56,.25)).toBe(false)
+    expect(deckBarrier(mid,415.05,2.55,.23)).toBe(true)
+    expect(deckBarrier(mid,415.05,3.22,.23)).toBe(false)
+  }
+  for(let x=-171.5;x< -114.46;x+=.067) {
+    expect(deckBarrier(x,415.01,2.45)).toBe(true)
+    expect(deckBarrier(x,412.63,0,1.02)).toBe(false)
+    expect(deckBarrier(x,413.48,0,.44)).toBe(false)
+  }
+  // At the level of a cap the visitor's shoulder can reach the
+  // pier even when their centre line clears the adjacent spear tips.
+  expect(deckBarrier(-163.64,415.04,2.96,.28)).toBe(true)
+  expect(deckBarrier(-163.64,415.04,2.96,.05)).toBe(false)
+  expect(deckBarrier(-163.49,414.52,2.96,.28)).toBe(false)
+  expect(deckBarrier(-163.98,415.04,2.96,0)).toBe(true)
+  expect(deckBarrier(-166,415.04,.5,0)).toBe(true)
+  expect(deckBarrier(-166,414.75,.5,0)).toBe(false)
+})
+
+test('measured cap clusters carry iron pickets over the low rendered plinth',()=>{
+  poolScene(b=>{
+    const piers=[-168.48,-163.98,-159.51,-155.06,-150.68,-146.1,-141.79,-137.34,-132.86,-128.4,-124.12,-119.62]
+    const caps=[], posts=[]
+    for(let i=0;i<b.count;i++) {
+      const z=b.p[3*i+2],x=b.p[i*3],h=b.p[3*i+1]+3.94
+      if(z<414.72||z>415.36||x< -172||x> -116) continue
+      if(h>2.94&&h<3.2) caps.push(x)
+      if(h>2.54&&h<2.92) posts.push(x)
+    }
+    for (const x of piers) {
+      expect(caps.some(u=>Math.abs(x-u)<.49),String(x)).toBe(true)
+      expect(deckBarrier(x,415,2.96)).toBe(true)
+    }
+    expect(new Set(posts).size).toBeGreaterThan(310)
+  })
+})
+
+test('the flat net across North Field needs only one transparent pass',()=>{
+  poolScene((b,meshes)=>{
+    const net=meshes.find(m=>m.position.z===395)
+    expect(net.material.transparent).toBe(true)
+    expect(net.material.forceSinglePass).toBe(true)
+    expect(net.material.depthWrite).toBe(false)
+  })
+})
+
+test('no name plate floats in the open strip ahead of the rail',()=>{
+  poolScene((b,meshes,signs)=>{
+    const north=signs.filter(([,z,,,,,bg])=>bg&&z<420)
+    expect(north).toHaveLength(1)
+    const [x,z,,w,text,yaw]=north[0]
+    expect(text).toContain('ALUMNI')
+    expect(yaw).toBe(Math.PI)
+    expect(x-w/2).toBeGreaterThan(-168.20)
+    expect(x+w/2).toBeLessThan(-164.32)
+    expect(z+.07).toBeCloseTo(415.04-.015,4)
+  })
+})
+
+test('the full width of both end piers survives the flight survey',()=>{
+  const panels=[]
+  railPanels((...p)=>panels.push(p))
+  for(const x of [-175.13,-114.25]) for(const h of [.62,2.93]) {
+    expect(deckBarrier(x,415.04,h,.05)).toBe(true)
+    const y=-3.94+h
+    expect(panels.some(([u,z,w,d,lo,hi])=>Math.abs(x-u)<w/2 && Math.abs(415.04-z)<d/2 &&
+      lo<y && hi>y)).toBe(true)
+  }
+})

@@ -3,6 +3,7 @@ import { brownCladding } from './world/brownScreen'
 import { poolOutline, poolTop } from './braunPlan'
 import { northFieldPavilion } from './northFieldPavilion'
 import { pavilionBarrier } from './northFieldPlan'
+import { deckY as y, frontBarrier, northRails, poolRail, railZ } from './world/poolRail'
 import { fieldBeacons } from './fieldBeacons'
 
 // Caltech Facilities pool footprints, rectified to a flat 25-yard course.
@@ -11,24 +12,21 @@ export const lanes = [
   [-156.76, 9],
   [-131.15, 8],
 ]
-export const fence = [
-  [-174.3, 415.6, -171.8, 414, 'rail'],
-  [-171.8, 414, -169.1, 414, 'gate'],
-  [-169.1, 414, -121.7, 414, 'rail'],
-  [-121.7, 414, -119.1, 414, 'gate'],
-  [-119.1, 414, -114.1, 414, 'rail'],
-  [-114.1, 414, -114.1, 415.6, 'rail'],
+const rearAndField = [
   [-168.4, 449.8, -152.2, 449.8, 'rail'],
   [-152.2, 449.8, -148.6, 449.8, 'gate'],
   [-148.6, 449.8, -113.9, 449.8, 'wall'],
   [-113.9, 449.8, -113.9, 445.3, 'wall'],
   [-172, 395, -116, 395, 'net'],
 ]
+export const fence = [...northRails, ...rearAndField]
+
 export function deckBarrier(x, z, h = 0, pad = 0.28, grounded = true) {
   if (x < -176 || x > -112 || z < 393 || z > 452 || h > 6.3) return false
   // In flight, roofContact already checks each part at its absolute elevation.
   if (grounded && pavilionBarrier(x, z, h, pad)) return true
-  return fence.some(([a, b, c, d, kind]) => {
+  if (frontBarrier(x,z,h,pad)) return true
+  return rearAndField.some(([a, b, c, d, kind]) => {
     if (h > (kind === 'net' ? 6.3 : kind === 'wall' ? 3 : 2.42)) return false
     const u = c - a,
       v = d - b
@@ -47,8 +45,7 @@ const stone = '#e2d3b8',
   silver = '#959a9e',
   white = '#f4f2e9',
   rust = '#d05228'
-const y = -3.94,
-  z0 = 429.15
+const z0 = 429.15
 export function deckGrade(x, z, h) {
   const d = Math.max(-174 - x, x + 113, 413 - z, z - 450)
   return T.MathUtils.lerp(y, h, T.MathUtils.smoothstep(d, 0, 4))
@@ -67,6 +64,7 @@ function fieldNet(scene, b, ground, x, z, X) {
   const m = new T.MeshBasicMaterial({
     map,
     transparent: true,
+    forceSinglePass: true,
     depthWrite: false,
     side: T.DoubleSide,
   })
@@ -127,7 +125,8 @@ function water(scene, x, count) {
 }
 
 function barrier(scene, b, ground, sign) {
-  for (const [x, z, X, Z, kind] of fence) {
+  poolRail(b)
+  for (const [x, z, X, Z, kind] of rearAndField) {
     if (kind === 'net') {
       fieldNet(scene, b, ground, x, z, X)
       continue
@@ -178,8 +177,8 @@ function barrier(scene, b, ground, sign) {
     }
   }
   sign(
-    -167.1,
-    413.81,
+    -166.26,
+    railZ-.085,
     1.57,
     3.13,
     'BRAUN  &  ALUMNI  POOLS',
