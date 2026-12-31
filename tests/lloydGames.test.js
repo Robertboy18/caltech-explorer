@@ -1,4 +1,4 @@
-import { Box3, Color, Matrix4, Vector3 } from 'three'
+import { Box3, Color, Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { lloyd } from '../src/houseRooms'
 import { roomKit } from '../src/roomKit'
@@ -125,4 +125,100 @@ test('two breaks in Lloyd’s curtain wall admit light beside the lamp and behin
   expect(left.geometry.parameters.height).toBeGreaterThan(2)
   expect(right.position.x).toBeCloseTo(foosball.x,0)
   expect(right.geometry.parameters.height).toBeGreaterThan(3)
+})
+
+test('the piano keeps the same shoulder clearance along every key as along the case', () => {
+  const room=campusRoom('054',0)
+  try {
+    for (const u of [-.58,0,.55]) {
+      const point=v=>[-3.01+u*Math.cos(.45)+v*Math.sin(.45),-4.11-u*Math.sin(.45)+v*Math.cos(.45)]
+      expect(room.blocked(...point(1.037+.215)),String(u)).toBe(true)
+      expect(room.blocked(...point(1.037+.251)),String(u)).toBe(false)
+    }
+    expect(room.blocksLabel(-3.01,-4.11,1.68)).toBe(false)
+  } finally { room.dispose() }
+})
+
+test('Lloyd has a glazed pair, a transom and a floor rack clear of the billiard aisle', () => {
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  const hit=(x,y)=>new Raycaster(new Vector3(x,y,-4.68),new Vector3(0,0,-1),0,1.22)
+    .intersectObject(room.scene,true)[0]
+  try {
+    for(const y of [1.77,2.8]) for(const x of [-2.59,-1.67])
+      expect(hit(x,y)?.object.material.map?.isCanvasTexture,[x,y].join()).toBe(true)
+    expect(hit(-2.13,1.77)?.object.material.name).toBe('metal')
+    expect(hit(1.27,1.31)?.distance).toBeLessThan(.72)
+    expect(room.blocked(1.27,-5.041)).toBe(true)
+    expect(room.blocked(1.27,-4.79)).toBe(false)
+    expect(room.blocked(-1.74,-5.33)).toBe(false)
+  } finally { room.dispose() }
+})
+
+test('the metal corners wrap the Lloyd table without closing its pockets', ()=>{
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  const fromAbove=(x,z)=>new Raycaster(new Vector3(x,1,z),new Vector3(0,-1,0),0,.24)
+    .intersectObject(room.scene,true)[0]
+  try {
+    for (const s of [-1,1]) for (const t of [-1,1]) {
+      expect(fromAbove(s*1.389,-2.93+t*.713)?.object.material.name).toBe('metal')
+      expect(fromAbove(s*1.304,-2.93+t*.658)?.point.y).toBeLessThan(.8)
+      expect(fromAbove(s*1.362,-2.93+t*.658)?.point.y).toBeLessThan(.8)
+    }
+  } finally { room.dispose() }
+})
+
+test('both centre castings leave room over the side pockets',()=>{
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  try {
+    for(const sign of [-1,1]) for(const z of [.6,.658,.705]) {
+      const start=new Vector3(0,1,-2.93+sign*z)
+      const ray=new Raycaster(start,new Vector3(0,-1,0),0,.24)
+      expect(ray.intersectObject(room.scene,true)[0].point.y).toBeLessThan(.8)
+    }
+  } finally { room.dispose() }
+})
+
+test('all six pockets have a recessed black liner and a raised far lip',()=>{
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  try {
+    for(const s of [-1,1]) for(const x of [-1.304,0,1.304]) {
+      const p=new Vector3(x,.855,-2.93+s*.658)
+      const towardRail=new Raycaster(p,new Vector3(0,0,s),0,.075)
+      const hit=towardRail.intersectObject(room.scene,true)[0]
+      expect(hit?.object.material.name,[s,x].join()).toBe('matte')
+      expect(hit.distance).toBeGreaterThan(.059)
+      const fromTop=new Raycaster(new Vector3(x,1,p.z+s*.072),new Vector3(0,-1,0),0,.22)
+      expect(fromTop.intersectObject(room.scene,true)[0].point.y).toBeGreaterThan(.916)
+    }
+  } finally { room.dispose() }
+})
+
+test('Lloyd hardware is fixed to the terrace glass and the cue rack',()=>{
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  function bracket(x,y,z) {
+    const ray=new Raycaster(new Vector3(x-.027,y,z),new Vector3(1,0,0),0,.024)
+    return ray.intersectObject(room.scene,true).length>0
+  }
+  try {
+    for (const s of [-1,1]) for (const u of [.109,.752])
+      expect(bracket(-2.13+s*u,1.014,-5.72)).toBe(true)
+    for (const s of [-1,1])
+      expect(bracket(1.27+s*.171,1.831,-5.31)).toBe(true)
+  } finally { room.dispose() }
+})
+
+test('the rear piano leg touches the underside of the curved tail',()=>{
+  const room=campusRoom('054',0)
+  room.scene.updateMatrixWorld(true)
+  try {
+    const p=new Vector3(-3.01+.32*Math.cos(.45)-.644*Math.sin(.45),.731,
+      -4.11-.32*Math.sin(.45)-.644*Math.cos(.45))
+    const ray=new Raycaster(p.add(new Vector3(-.086,0,0)),new Vector3(1,0,0),0,.074)
+    expect(ray.intersectObject(room.scene,true).length).toBeGreaterThan(0)
+  } finally { room.dispose() }
 })
