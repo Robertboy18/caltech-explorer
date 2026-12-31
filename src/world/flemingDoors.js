@@ -3,10 +3,11 @@ import { painted } from '../roomKit'
 const ivory = '#f4ecdd'
 const trim = '#925b36'
 const steel = '#68635e'
+export const hallArch = { left: 3.08, right: 5.02 }
 
 // The 2026 view from the dining tables shows raised panels below the
 // chair rail. No part of this trim protrudes beyond the adjacent drapes.
-export function chairRail(box, x, z, span, yaw) {
+export function chairRail(box, x, z, span, yaw, toCorner = true) {
   const front = Math.sign(x)
   for (const [y, h, depth, color] of [
     [0.11, 0.22, 0.149, '#502c1e'],
@@ -14,7 +15,7 @@ export function chairRail(box, x, z, span, yaw) {
     [1.338, 0.073, 0.196, trim],
   ]) {
     // Stop the rear run against the side trim at each depth.
-    const inset = yaw ? 0 : 0.05 + depth / 2
+    const inset = yaw || !toCorner ? 0 : 0.05 + depth / 2
     box(x - front * inset / 2, y, z, span - inset, h, depth, color, 'wood', yaw)
   }
   const n = Math.max(1, Math.round(span / 1.25))
@@ -65,18 +66,26 @@ export function flemingDoors({ box, panel, w, d }) {
     box(side * 0.116, 1.05, d - 0.202, 0.06, 0.23, 0.049, steel, 'metal')
     box(side * 0.188, 1.091, d - 0.244, 0.191, 0.031, 0.046, steel, 'metal')
     box(side * 0.864, 2.317, d - 0.207, 0.348, 0.088, 0.074, steel, 'metal')
-    const width = w - 1.27, center = side * (w - width / 2)
+    const width = w - hallArch.right, center = side * (w - width / 2)
     box(center - side * 0.05625, 0.66, d - 0.05, width - 0.1125, 1.32, 0.125, '#69402c', 'wood')
     chairRail(box, center, d - 0.05, width, 0)
+    const span = hallArch.left - 1.27
+    const start = side * (1.27 + span / 2)
+    box(start, .66, d - .05, span, 1.32, .125, '#69402c', 'wood')
+    chairRail(box, start, d - .05, span, 0, false)
   }
   box(0, 3.011, d - 0.098, 2.64, 0.087, 0.206, ivory)
   box(0, 3.239, d - 0.044, 0.64, 0.24, 0.092, ivory)
-  panel(0, 3.239, d - 0.092, 0.62, 0.22, painted(248, 88, c => {
+  panel(0, 3.239, d - 0.092, 0.62, 0.22, exitSign(), Math.PI)
+}
+
+export function exitSign() {
+  return painted(248, 88, c => {
     c.fillStyle = '#e7e6d3'
     c.fillRect(0, 0, 248, 88)
     c.fillStyle = '#279568'
     c.font = 'bold 74px sans-serif'
     c.textAlign = 'center'
     c.fillText('EXIT', 124, 71)
-  }), Math.PI)
+  })
 }

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { lloyd } from '../src/houseRooms'
 
 // Stub the helpers so the layout can be checked without a canvas.
-vi.mock('../src/roomFurniture', () => ({
+vi.mock('../src/roomFurniture', async load => ({
+  ...(await load()),
   table: vi.fn(),
   foosball: vi.fn(),
   chair: vi.fn(),

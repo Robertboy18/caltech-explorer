@@ -31,21 +31,22 @@ test.each([30, 60, 120])(
 )
 
 test.each([
-  ['057', 80],
-  ['099', 66],
+  ['057', 80, 6],
+  ['099', 66, 0],
 ])(
   'in %s the furniture hides shoes but keeps the name above every chair readable',
-  (code, count) => {
+  (code, count, lounge) => {
     const { spawn: entry, blocked, blocksLabel, seating } = visit(code)
-    expect(seating.seats).toHaveLength(count)
-    for (const { x, y, z } of seating.seats) {
+    expect(seating.seats).toHaveLength(count + lounge)
+    for (const [index, { x, y, z }] of seating.seats.entries()) {
+      if (code === '057') expect(z > 11.4).toBe(index >= count)
       expect(blocked(x, z)).toBe(true)
       expect(blocksLabel(x, z, 0.58)).toBe(true)
-      // The portal and four gallery piers really are opaque. View each
-      // table from its own aisle rather than tracing through those walls.
+      // The portal, gallery piers and Fleming partition are opaque.
+      // Keep the dining view for every original Fleming seat.
       const spawn =
         code !== '099'
-          ? entry
+          ? (index < count ? entry : { x: 0, z: 16 })
           : z < -8.55
             ? { x: 4.38, z: -12.93 }
             : { x: 0, z: Math.max(z, -4.86) }

@@ -119,6 +119,33 @@ export function clerestory(k, side, z, w, sill, top, arched = false) {
   return pane
 }
 
+// Matching low cabinets in the two filmed games rooms.
+export function poolTable(k, x, z, cloth) {
+  const { box, drum, solid } = k.fixture(x, z, 0)
+  const sides = [-1, 1]
+  solid(0, 0, 2.87, 1.58, true, .9)
+  for (const s of sides)
+    for (const a of sides) drum(s * 1.1, 0.37, a * 0.51, 0.196, 0.74, 0.196, '#242329')
+  box(0, 0.671, 0, 2.87, 0.22, 1.56, '#232329')
+  box(0, 0.813, 0, 2.64, 0.064, 1.16, cloth)
+  for (const s of sides) {
+    // Leave the pockets open in both the cushion and the playing surface.
+    for (const t of sides) {
+      box(t * .652, .813, s * .613, 1.148, .064, .066, cloth)
+      box(t * .652, .844, s * .719, 1.148, .126, .146, '#382e2e')
+    }
+    box(s * 1.37, .844, 0, .146, .126, 1.16, '#382e2e')
+    box(s * 1.41, .841, 0, .064, .12, 1.56, '#382e2e')
+    box(0, .841, s * .764, 2.74, .12, .056, '#382e2e')
+    box(0, 0.863, s * 0.793, 2.88, 0.028, 0.017, '#d5cfc2', 'metal')
+    box(s * 1.444, 0.863, 0, 0.017, 0.028, 1.59, '#d5cfc2', 'metal')
+    for (let i = -4; i <= 4; i++) {
+      if (i % 4 === 0) drum(i * .326, .783, s * .658, .155, .008, .155, '#0f0d0d')
+      else box(i * 0.326, 0.912, s * 0.72, 0.036, 0.009, 0.036, '#f5ecd9', 'matte', pi / 4)
+    }
+  }
+}
+
 // The long side runs along x. Alternate rods carry a grip on opposite sides.
 export function foosball(k, x, z, yaw = 0, cabinet = '#32231b') {
   const { box, drum } = k.fixture(x, z, yaw)
