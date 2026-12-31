@@ -1626,9 +1626,12 @@ function frame(now) {
       mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active
         ? null : state.friend
     if (!nearby) talk.hidden = true
-    animate = swim(now, cam.position) || state.active
+    animate = swim(now, cam.position, cam) || state.active
     friendsMoved = true
     lastUpdate = now
+  } else if (photo && !drawn) {
+    // A zoom can paint its only frame between animation ticks.
+    swim(now, cam.position, cam)
   }
   const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
   const sunlight = solar(ms)
