@@ -1,5 +1,5 @@
 import { modal } from '../ui'
-import { tracks } from './tracks'
+import { recordings } from './tracks'
 
 const licences = {
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -20,7 +20,7 @@ export function musicCredits(withGames = false) {
     'Music credits',
     (withGames ? '<p>' + link('./listen/games/', 'Game music · listen and review credits') + '</p>' : '') +
     '<p class="hint">Volume matched to the game; loops trimmed to repeat cleanly. Thank you to the composers.</p>' +
-      `<ul id="musicCreditsList">${tracks.map(entry).join('')}</ul>`,
+      `<ul id="musicCreditsList">${recordings.map(entry).join('')}</ul>`,
     'music',
   )
 }

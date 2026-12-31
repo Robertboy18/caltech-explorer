@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { tracks } from '../src/soundtrack/tracks.js'
+import { recordings, tracks } from '../src/soundtrack/tracks.js'
 
 const titlesOf = (pool) => tracks.filter((t) => t.pools.includes(pool)).map((t) => t.title)
 const escape = (title) => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -69,7 +69,9 @@ test('a track can be chosen or skipped, and the composers are credited', async (
   await page.locator('#music').click()
   await expect(card(page)).toHaveText(/♪/)
   await page.locator('#settings').click()
-  await expect(page.locator('#musicPiece optgroup')).toHaveCount(4)
+  expect(await page.locator('#musicPiece optgroup').evaluateAll(gs => gs.map(g => g.label)))
+    .toEqual(['Morning', 'Day', 'Evening', 'Night', 'Games'])
+  await expect(page.locator('#musicPiece optgroup option')).toHaveCount(recordings.length)
   await page.locator('#musicPiece').selectOption({ label: 'Snowy Village' })
   await expect(card(page)).toHaveText(/♪ Snowy Village · Louswan/)
   await page.locator('#musicNext').click()
@@ -78,7 +80,9 @@ test('a track can be chosen or skipped, and the composers are credited', async (
   await expect(card(page)).toHaveText(/^♪ (?!Snowy)/, { timeout: 30000 })
   await expect.poll(() => loudness(page)).toBeGreaterThan(-55)
   await page.locator('#musicCredits').click()
-  await expect(page.locator('#musicCreditsList li')).toHaveCount(tracks.length)
+  await expect(page.locator('#musicCreditsList li')).toHaveCount(recordings.length)
+  await expect(page.locator('#musicCreditsList')).toContainText('Off the Clock')
+  await expect(page.locator('#musicCreditsList')).toContainText('Night Lanes')
   await expect(page.locator('#musicCreditsList')).toContainText('Copyright 2021 Joseph Collard')
   await expect(page.locator('dialog a[href="https://creativecommons.org/licenses/by/3.0/"]').first()).toBeVisible()
   expect(errors).toEqual([])
@@ -134,5 +138,35 @@ test('music stays idle until requested and personal ratings and volume survive a
   await expect(card(page)).toHaveText(/♪/)
   await settings()
   await expect(favorite).toHaveAttribute('aria-pressed', 'true')
+  expect(errors).toEqual([])
+})
+
+test('the new mixes play from Settings and Auto returns to the sky after a fast track', async ({ page }) => {
+  const requests = []
+  page.on('request', req => {
+    if (req.url().includes('/music/')) requests.push(new URL(req.url()).pathname)
+  })
+  const errors = await open(page)
+  await page.locator('#settings').click()
+  const select = page.locator('#musicPiece')
+  await select.selectOption('off-the-clock')
+  expect(requests).toHaveLength(0)
+  await page.keyboard.press('Escape')
+  await page.locator('#music').click()
+  await expect(card(page)).toHaveText('♪ Off the Clock · Caltech World')
+  await expect.poll(() => loudness(page)).toBeGreaterThan(-55)
+  await page.locator('#settings').click()
+  for (const [id, title] of [['quiet-hours', 'Quiet Hours'], ['after-hours', 'After Hours']]) {
+    await select.selectOption(id)
+    await expect(card(page)).toHaveText('♪ ' + title + ' · Caltech World')
+    await page.waitForTimeout(2000)
+    await expect.poll(() => loudness(page)).toBeGreaterThan(-55)
+  }
+  await select.selectOption('auto')
+  await expect(card(page)).toHaveText(anyOf(titlesOf('day')))
+  expect(requests.slice(0, 3)).toEqual(['/music/off-the-clock.mp3', '/music/quiet-hours.mp3', '/music/after-hours.mp3'])
+  await page.keyboard.press('Escape')
+  await page.locator('#music').click()
+  await expect.poll(() => loudness(page)).toBeLessThan(-70)
   expect(errors).toEqual([])
 })

@@ -33,3 +33,25 @@ export const phrase = (track) =>
   track.bars % 8 === 0 ? 8 * bar(track) : track.bars % 4 === 0 ? 4 * bar(track) : span(track)
 /** The first multiple of `step` after `origin` that is not before `time`. */
 export const line = (origin, step, time) => origin + Math.ceil((time - origin) / step - 1e-6) * step
+
+// Cross only distinct, level-matched recordings. Don't time-stretch either
+// one: for dissimilar tempos keep just two beats of overlapping percussion.
+export function crossover({ track, start, end, leaving }, next, reason, earliest) {
+  if (leaving !== null || track === next || !track.bytes || !next.bytes) return
+  const pulse = beat(track)
+  const manual = reason === 'choice' || reason === 'skip'
+  const natural = reason === 'rotate' || (!manual && end - earliest <= 2 * bar(track))
+  const suite = track.opens && next.opens && natural && !track.bars
+  const width = pulse * (suite || Math.abs(next.bpm / track.bpm - 1) > 0.09 ? 2 : 4)
+  if (natural) {
+    // A written ending may stop between beats, or end in a long reverb tail.
+    const last = Math.floor((end - start - (track.tail ?? 0)) / pulse + 1e-6)
+    const to = start + last * pulse
+    const from = Math.max(to - width, line(start, pulse, earliest))
+    if (to - from >= pulse - 1e-6) return { from, to }
+  } else {
+    const from = line(start, manual ? pulse : bar(track), earliest)
+    const to = track.bars ? from + width : Math.min(end, from + width)
+    if (to - from >= pulse - 1e-6) return { from, to }
+  }
+}

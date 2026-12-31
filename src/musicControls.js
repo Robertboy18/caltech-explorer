@@ -1,15 +1,15 @@
 import { preferences } from './audio/soundtrack/rotation'
 import { notification } from './audio/effects/notification'
 import { soundtrack } from './music'
-import { tracks } from './soundtrack/tracks'
+import { recordings, withGameTracks } from './soundtrack/tracks'
 import { theme } from './soundtrack/theme'
 import { skyWatch } from './soundtrack/sky'
 import { musicCredits } from './soundtrack/credits'
 
 const choiceKey = 'caltech.music'
 const recentKey = 'caltech.music.recent'
-const headings = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' }
-const titles = new Map([...tracks, theme].map((track) => [track.id, track]))
+const headings = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night', games: 'Games' }
+const titles = new Map([...recordings, theme].map((track) => [track.id, track]))
 
 function stored(key) {
   try {
@@ -61,7 +61,7 @@ function options(select) {
   for (const [period, heading] of Object.entries(headings)) {
     const group = document.createElement('optgroup')
     group.label = heading
-    for (const track of tracks.filter((t) => t.pools[0] === period)) group.append(new Option(track.title, track.id))
+    for (const track of recordings.filter((t) => t.pools[0] === period)) group.append(new Option(track.title, track.id))
     select.append(group)
   }
   select.add(new Option(theme.title, theme.id))
@@ -85,7 +85,7 @@ export function campusMusic(button, clock, games, surroundings = {}) {
   const say = nowPlaying(button.closest('#hud'))
   const output = soundtrack(button, {
     profile, surroundings,
-    games: games && { ...games, heard: announce },
+    games: games && { ...games, catalog: withGameTracks(games.catalog), heard: announce },
     sky: skyWatch(clock),
     choice: () => choice,
     heard: (id, delay) => announce(titles.get(id), delay),

@@ -343,3 +343,42 @@ test('a quiet return keeps the game tail while the campus recording reloads', as
   deck.obey({ type: 'silence', fade: 5.3, pair: true })
   expect(source.stop.mock.lastCall[0]).toBeCloseTo(9.32)
 })
+
+test('a loud entrance after a quiet bar starts lower than a matched one and recovers gradually', async () => {
+  async function transition(amplitude) {
+    const copyFromChannel = vi.fn(data => data.fill(amplitude))
+    const { start, deck } = setup({ load: async t => ({
+      length: 48000 * 80, sampleRate: 48000,
+      copyFromChannel: t.id === 'loop' ? data => data.fill(0.12) : copyFromChannel,
+    }) })
+    await start(1, 'loop')
+    deck.obey({ type: 'leave', voice: 1, from: 10, to: 12, pair: true })
+    const { fader } = await start(2, 'ending', 10, { offset: 6, fadeIn: 2, pair: true, blend: true })
+    expect(copyFromChannel).toHaveBeenCalledOnce()
+    const [audio, , offset] = copyFromChannel.mock.calls[0]
+    expect(audio.length).toBeLessThanOrEqual(2 * 48000)
+    expect(offset).toBeGreaterThanOrEqual(6 * 48000)
+    const events = fader.gain.events
+    expect(events.at(-1)[1]).toBe(1)
+    expect(events.at(-1)[2]).toBeGreaterThanOrEqual(16)
+    return events.at(-2)[1]
+  }
+  expect(await transition(0.48)).toBeLessThan(await transition(0.12) * 0.8)
+})
+
+test('a short visit to a game can release the fade instead of decoding a second copy', async () => {
+  const { start, deck, ctx, sources } = setup()
+  const { source, fader } = await start(1, 'loop')
+  ctx.currentTime = 9
+  deck.obey({ type: 'silence', pair: true, fade: 3.8, incomingReady: true })
+  ctx.currentTime = 10
+  expect(deck.recoverable(1)).toBe(true)
+  deck.obey({ type: 'stay', voice: 1, fadeIn: 3.8 })
+  expect(fader.gain.events.at(-1)).toEqual(['line', 1, 13.8])
+  expect(source.stop.mock.lastCall[0]).toBeGreaterThan(1000)
+  expect(sources).toHaveLength(1)
+  expect(deck.recoverable(1)).toBe(false)
+  deck.obey({ type: 'silence', pair: true, fade: 3.8, incomingReady: true })
+  ctx.currentTime = 14
+  expect(deck.recoverable(1)).toBe(false)
+})

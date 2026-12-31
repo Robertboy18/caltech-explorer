@@ -14,7 +14,7 @@
 // Nothing is written to the audio clock until shortly before it is due, so a
 // change of mind rarely has anything to undo.
 import { chooser } from './pools'
-import { bar, beat, span, phrase, line, timing } from './timing'
+import { bar, beat, span, phrase, line, timing, crossover } from './timing'
 
 export function director({ tracks, fallback, random = Math.random, weight, history = [], remember = () => {} }) {
   const pools = chooser({ tracks, fallback, random, weight, history, remember })
@@ -87,10 +87,10 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
   }
 
   // Fade the playing voice out over [from, to], unless it already goes sooner.
-  function leave(from, to) {
+  function leave(from, to, pair = false) {
     if (current.leaving !== null && current.leaving <= to) return []
     current.leaving = to
-    return [{ type: 'leave', voice: current.id, from, to }]
+    return [{ type: 'leave', voice: current.id, from, to, pair }]
   }
 
   // Each way of moving on returns [commands, time the follower starts].
@@ -133,21 +133,15 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
       current = voice
       return [...withdrawn, ...commands]
     }
-    // Overlap only the four synchronized studio recordings. Written endings
-    // have a decay, so tuck just two beats of the new cue under it.
-    if (current.track.studio && track.studio && !fits(current.track)
-        && current.leaving === null && (reason === 'rotate' || reason === 'period')) {
-      const width = bar(current.track)
-      const natural = reason === 'rotate' || current.end - clock <= width * 2 + timing.margin
-      const overlap = natural && !current.track.bars ? width / 2 : width
-      const start = natural ? current.end - overlap : line(current.start, width, clock + timing.margin)
-      if (start >= Math.max(clock + timing.margin, previousEnd)) {
-        const exit = leave(start, start + overlap)
-        const [voice, commands] = schedule(track, start, offset)
-        commands[0].fadeIn = overlap
-        queued = voice
-        return [...withdrawn, ...exit, ...commands]
-      }
+    const window = crossover(current, track, reason, Math.max(clock + timing.margin, previousEnd))
+    if (window) {
+      const { from, to } = window
+      const exit = leave(from, to, true)
+      const [voice, commands] = schedule(track, from, offset)
+      commands[0].fadeIn = to - from
+      commands[0].pair = true
+      queued = voice
+      return [...withdrawn, ...exit, ...commands]
     }
     const [exit, at] = ways[reason]()
     // After a written ending has died away, the next one eases in.
@@ -171,6 +165,14 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
       return load(track, current ? 'choice' : 'first')
     }
     if (pending?.reason === 'choice') pending = null
+    // An explicit game pick may already have a start on the audio clock.
+    // Undo both halves of that transition before resuming campus rotation.
+    if (queued?.track.pools.includes('games') && !faded(current)) {
+      const commands = stay()
+      if (fits(current.track)) return commands
+      return [...commands, ...load(pick(current.track), 'skip')]
+    }
+    if (current?.track.pools.includes('games')) return load(pick(current.track), 'skip')
     // Back to following the day: let a held loop finish its pass first.
     if (current?.track.bars && current.leaving === null)
       current.end = line(current.start, span(current.track), clock + 5)
@@ -199,10 +201,11 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
     if (!current || queued) return []
     const track = chosen()
     if ((track === current.track && track.bars) || current.leaving !== null) return []
-    const early = current.track.restarts ? bar(current.track) : 0
+    const early = current.track.bytes ? bar(current.track) + (current.track.tail ?? 0) : 0
     if (next) return clock >= current.end - early - timing.lead ? commit(next) : []
-    // A loop can wait for a slow download; a written ending cannot, so ask early.
-    const due = !current.track.bars || clock >= current.end - timing.ahead
+    // Avoid holding a second decoded song for an entire visit. Leave time
+    // for a stalled transfer and a retry before the overlap.
+    const due = clock >= current.end - timing.ahead - early
     if (!due || pending) return []
     const follower = track ?? pick(current.track)
     if (follower !== current.track || !follower.bars) return load(follower, 'rotate')
@@ -239,13 +242,20 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
     return changed.length ? changed : rotate()
   }
 
-  function start(now, context) {
+  function start(now, context, recoverable) {
     on = true
     clock = now
     show = { speed: 1, ...context }
     const held = chosen()
     const back = resume && now - resume.at < timing.resumable &&
       (held ? resume.track === held : fits(resume.track))
+    // If a game is dismissed mid-crossfade the original source and its beat
+    // grid are still live. Restore it rather than layering a second copy.
+    if (back && resume.voice?.end > now + 10 && recoverable?.(resume.voice.id)) {
+      current = resume.voice
+      return [{ type: 'stay', voice: current.id, fadeIn: timing.game.enter },
+        { type: 'announce', id: current.track.id, at: now }]
+    }
     if (back) return load(resume.track, 'first', resume.offset)
     return load(held ?? pick(), 'first')
   }
@@ -259,6 +269,7 @@ export function director({ tracks, fallback, random = Math.random, weight, histo
       const offset = Math.floor(heard / bar(track)) * bar(track)
       resume = track.bars ? { track, at: now, offset: offset % span(track) }
         : offset < track.seconds - 10 ? { track, at: now, offset } : null
+      if (resume && current.leaving === null) resume.voice = current
     }
     on = false
     previousEnd = 0
