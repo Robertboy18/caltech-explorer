@@ -41,6 +41,7 @@ import { residenceFloor } from './northResidence'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
+import { selectWindowFilter } from './engine/windowFilter'
 import { setLeafView } from './world/crownView'
 import { beamAtLens } from './galleryPlan'
 import { browneFlightShade } from './browne'
@@ -248,6 +249,7 @@ function applyGraphics() {
   const level = graphics.level
   low = lightweight(level)
   scene.userData.graphics = level
+  selectWindowFilter(level)
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
   if (low) releaseHighBuffers(expose, sun)

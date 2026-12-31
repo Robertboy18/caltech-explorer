@@ -1,3 +1,4 @@
+import { windowFilter } from './engine/windowFilter'
 import { mappedLighting, highlights } from './finishMaps'
 import { wallFinish } from './materialPreview'
 import { grain, joints } from './grain'
@@ -243,6 +244,7 @@ export function glazing(shader, centerGrade) {
     storefrontShader +
     (wallFinish ? 'uniform sampler2D localGrade;\n' : '') +
     'uniform sampler2D grain,environmentStrip;\n' +
+    windowFilter(shader) +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
@@ -359,7 +361,7 @@ export function glazing(shader, centerGrade) {
    coord.x+=dot(pointOnWall.xz,vec2(.0019,.0012));
    coord.y+=min(.18,max(0.,pointOnWall.y)*.0078);
    coord+=.0021*(variation.gb-.5)+vec2(.0017,.0021)*sin(wall*vec2(3.8,2.1));
-   vec3 reflected=texture2D(environmentStrip,coord,1.55).rgb;
+   vec3 reflected=reflectedWindow(coord,detail);
    vec2 roomRay=vec2(dot(eyeRay.xz,worldN.zx*vec2(1.,-1.)),eyeRay.y);
    vec2 room=wall+roomRay*(1.85+.7*variation.b);
    float ceiling=fract(room.y*.256);
