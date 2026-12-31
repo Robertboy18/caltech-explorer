@@ -1430,6 +1430,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       if (!variants.has(forked)) {
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
+        // Keep the ray-baked olive spray positions stable if earlier batches change.
+        if (forked === "olive" && k === 3) seed = 1596389523
         const canopy = tree(batch, k, rnd, false, forked)
         variants.set(forked, { geometry: stemGeometry(batch), canopy })
         seed = keep

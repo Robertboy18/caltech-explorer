@@ -93,6 +93,16 @@ const hooks = {
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
     if (file.endsWith('/src/build.js')) {
+      if (process.env.OLIVE_PROBE === '1') {
+        const anchor = 'const canopy = tree(batch, k, rnd, false, forked)'
+        if (!code.includes(anchor)) throw Error('Olive crown fixture is out of date')
+        code = code.replace(anchor, 'const oliveSeed = seed; '+anchor+`
+          if (forked === 'olive' && k === 3) {
+            const g = canopy.geometry.attributes
+            window.oliveProbe = { oliveSeed, positions: [...g.position.array], normals: [...g.normal.array],
+              texture: canopy.material.map.image.toDataURL() }
+          }`)
+      }
       if (process.env.BAKE_TREES === '1') {
         code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
           code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
@@ -607,6 +617,34 @@ async function capture() {
   await shot('returned')
   await go('inside-052')
   await shot('browne')
+}
+// Phase-matched samples of a sideways pass. Store the camera for each
+// exposure so comparisons can reject different framing or clock settings.
+async function motionGallery() {
+  await page.evaluate(() => { qa.photoMode(true); qa.weatherAt = 14850 })
+  await page.addStyleTag({ content:'#hud {display:none !important}' })
+  for (const [name,x,z,yaw,pitch,alt] of [
+    ['olive',151,91.9,1.57,.2,1.65],
+    ['olive-near',155,92,1.09,.44,1.68],
+    ['fairchild',76,33,-2.9,-.23,1.75],
+    ['alley',93,-75.5,1.57,-.16,1.72],
+    ['lane',-110,198,0,-.22,1.7],
+    ['landing',116,21.1,1.57,-.18,1.65],
+  ]) {
+    await outdoor(x,z,yaw,pitch,alt)
+    await shot(name)
+  }
+  for (const [name,x,z,yaw,pitch,alt] of [
+    ['steele',96.9,-72.7,0,.12,1.72],
+    ['glass',106,86,Math.PI,-.05,13],
+    ['crown',174,92,1.57,.25,2.2],
+  ]) {
+    for (let j=0;j<12;j++) {
+      const move=(j-5.5)*.19
+      await outdoor(x+Math.cos(yaw)*move,z+Math.sin(yaw)*move,yaw,pitch,alt)
+      await shot(name+'-'+String(j).padStart(2,'0'))
+    }
+  }
 }
 async function gradeGallery() {
   await page.evaluate(() => qa.photoMode(true))
@@ -4501,6 +4539,8 @@ try {
     cold: await start(),
     errors,
   }
+  if (process.env.OLIVE_PROBE === '1')
+    await writeFile(dir+'/olive-probe.json', JSON.stringify(await page.evaluate(() => window.oliveProbe)))
   for (const key of ['rails', 'seats']) {
     const seats = key === 'seats'
     if (process.env[seats ? 'SEAT_TRIALS' : 'RAIL_TRIALS'] !== '1') continue
@@ -4668,6 +4708,7 @@ try {
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'parking') await parkingGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
+    else if (process.env.SCENES === 'motion') await motionGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()
     else if (process.env.SCENES === 'browne') await browneGallery()

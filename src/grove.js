@@ -1,3 +1,4 @@
+import { tintOlive } from './world/oliveLight'
 import * as T from 'three'
 import { uvFinish, mappedLighting } from './finishMaps'
 import { needles, redwoodLimb } from './redwood'
@@ -189,7 +190,9 @@ function crown(kind, rand, fan, forked) {
      #include <opaque_fragment>`,
       )
   }
-  return { geometry: leafGeometry(kind, rand, fan, forked), material }
+  const geometry = leafGeometry(kind, rand, fan, forked)
+  if (mature && kind === 3) tintOlive(geometry)
+  return { geometry, material }
 }
 
 export function leafGeometry(kind, rand, fan = false, forked = false) {
