@@ -9,6 +9,7 @@ import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
 import { parkGrove, parkSoil, tournamentGate } from './world/tournament'
 import { diamondSeats } from './world/diamondSeats'
+import { diamondGarden, plantDiamond, diamondWalk } from './world/diamondGarden'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
@@ -837,6 +838,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // The two small gate/door patches are also repainted below. Keep
   // unmodified samples for deterministic plant placement on other blocks.
   const patches = [
+    [1624, 2822, 30, 26], // Diagonal seating at North Field
     [2566, 2036, 24, 16], // Diagonal drive through Venerable bed 1144
     [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn
     [2098, 2100, 16, 48],
@@ -1287,6 +1289,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   await pause()
   await assemble(gardenBeds(scene, data, ground, ctx, paved, scale), pause)
+  diamondWalk(ctx,false)
   // At the Wilson crossing the two broad crowns shade the median.
   // LA-B23 has low branching returns by z=72 and z=104. Widths are
   // estimates, especially where the north crown joins the next tree.
@@ -1366,6 +1369,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   plantTennisWalk(trees,patioShade)
   plantBrownFront(trees,patioShade)
   plantCourtVerge(trees,patioShade)
+  plantDiamond(trees,patioShade)
   keckTrees(trees,patioShade)
   shelterTrees(trees,patioShade)
   diningShade(trees,patioShade)
@@ -1688,6 +1692,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   athleticsWalk(decor, ground)
   tournamentGate(decor, ground)
   diamondSeats(decor,ground)
+  diamondGarden(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

@@ -25,6 +25,7 @@ import { oakWalk } from './lindeOak'
 import { powellBank } from './powellLawn'
 import { pavilionPlants, fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
+import { diamondHerbs, diamondAgaves } from './world/diamondGarden'
 import { plantLook, plantMarket } from './marketGarden'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
@@ -391,12 +392,13 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   for(let i=0;i<9;i++)for(let j=0;j<3;j++)
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   yield
-  rosettes(scene,tiles,ground,pavilionPlants(ground))
+  rosettes(scene,tiles,ground,[...pavilionPlants(ground),...diamondAgaves(ground)])
   const planted = plantMarket(tiles, data.surfaces, ground, ctx,
     (x,z) => paved(x,z,.18) || approach(x,z))
   broadGroundCover(planted,ground)
   studySoil(ctx)
   studyGroundCover(planted,ground)
+  diamondHerbs(planted,ground)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []

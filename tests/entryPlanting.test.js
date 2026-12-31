@@ -35,7 +35,8 @@ test('the third-base aisle is paved up to the backstop on both maps',()=>{
       moveTo(x,z){ rings.push([[x,z]]) },
       lineTo(x,z){ rings?.at(-1)?.push([x,z]) },
       fill(rule){
-        if (rule==='evenodd') plots.push({color:this.fillStyle,rings})
+        if ((rule==='evenodd'||rule===undefined)&&rings?.length)
+          plots.push({color:this.fillStyle,rings})
       },
       fillRect(x,z,w,h){
         plots.push({color:this.fillStyle,rings:[[[x,z],[x+w,z],[x+w,z+h],[x,z+h]]]})
@@ -52,6 +53,11 @@ test('the third-base aisle is paved up to the backstop on both maps',()=>{
     }
     expect(at(-203.23,383)?.color).not.toBe(slab)
     expect(at(-203.23,383)?.color).toBe('#648048')
+    for(const u of [2.71,4.9,6.97]) {
+      const x=-202.26+.70612*u, z=379.22+.70809*u
+      for(const v of [1.23,2.19,3.11])
+        expect(at(x-.70809*v,z+.70612*v)?.color).toBe(slab)
+    }
   }
 })
 
