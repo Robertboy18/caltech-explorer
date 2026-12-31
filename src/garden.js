@@ -41,12 +41,51 @@ export function bank(ring, x, z, h) {
   )
 }
 export function pondGeometry(ring) {
-  const g = new T.ShapeGeometry(
-    new T.Shape(ring.map(([x, z]) => new T.Vector2(x - 9, 94 - z))),
-  )
-  const pos = g.attributes.position
-  for (let i = 0; i < pos.count; i++)
-    pos.setZ(i, pondLevel(pos.getX(i) + 9) + 0.52)
+  // A triangle spanning either drop used to cut as much as half a
+  // metre below the bank. Slice the flat plan at common stations before
+  // draping it. Only triangles crossing a change of grade are divided.
+  const cuts = []
+  for (const [a,b,n] of [[-1,4.15,16],[13.12,18.9,12]]) {
+    for (let i=0;i<=n;i++) cuts.push(a+(b-a)*i/n)
+  }
+  const points = [], coords = [], indices = []
+  const contour = ring.map(([x,z])=>new T.Vector2(x,94-z))
+  function face(poly) {
+    const base = points.length/3
+    for (const {x,y} of poly) {
+      points.push(x-9,y,pondLevel(x)+.52)
+      coords.push(x-9,y)
+    }
+    for (let i=2;i<poly.length;i++) indices.push(base,base+i-1,base+i)
+  }
+  for (const triangle of T.ShapeUtils.triangulateShape(contour,[])) {
+    let poly = triangle.map(i=>contour[i])
+    const low = Math.min(...poly.map(p=>p.x)), high = Math.max(...poly.map(p=>p.x))
+    for (const x of cuts) {
+      if (x>=high) break
+      if (x<=low) continue
+      const west = [], east = []
+      let a = poly.at(-1)
+      for (const b of poly) {
+        if ((a.x-x)*(b.x-x)<0) {
+          const p = new T.Vector2(x,a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x))
+          west.push(p)
+          east.push(p)
+        }
+        if (b.x<=x) west.push(b)
+        if (b.x>=x) east.push(b)
+        a = b
+      }
+      face(west)
+      poly = east
+    }
+    face(poly)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+  g.setIndex(indices)
+  g.computeVertexNormals()
   return g
 }
 export function rockGarden(b, ring, ground) {
