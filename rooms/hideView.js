@@ -5,6 +5,7 @@ import { foundSeek } from '../src/rules/hide.js'
 import survey from './hideSight.json' with { type: 'json' }
 import { ground, arrivalLevel } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
+import { onWalkway } from './walkways.js'
 
 const sees = sightOf(survey)
 
@@ -37,8 +38,9 @@ export const bySight = (s, id) =>
 const nudges = [-0.5, 0, 0.5],
   give = 0.15
 export function levelled(pose) {
-  // The cannon's barrel lifts its rider well clear of the ground.
-  if (cannonOnSpine(pose) !== undefined) return pose
+  // The cannon's barrel lifts its rider well clear of the ground, as a walkway
+  // and its stair do.
+  if (cannonOnSpine(pose) !== undefined || onWalkway(pose.x, pose.z, pose.y)) return pose
   const floors = nudges.flatMap((u) =>
     nudges.flatMap((v) => {
       const x = pose.x + u,

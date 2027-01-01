@@ -17,6 +17,7 @@ import { packPose } from '../src/together/protocol.js'
 import spots from './hideSpots.json' with { type: 'json' }
 import { ground, arrivalBlock, cannonBase } from './playfield.js'
 import { cannonHeight } from './objects.js'
+import { onWalkway } from './walkways.js'
 import { walkStep, obstructed } from './motion.js'
 import { releaseWorld, disembark } from './world.js'
 import { tourCommand } from './tours.js'
@@ -102,6 +103,7 @@ export function forbidden(s, p, msg) {
 }
 
 function footing(x, z, y) {
+  if (onWalkway(x, z, y)) return centi(y)
   const near = around.flatMap((u) => around.map((v) => ground(x + u, z + v)))
   return centi(Math.max(Math.min(...near) - give, Math.min(Math.max(...near) + give, y)))
 }
@@ -350,8 +352,10 @@ const actions = {
     let hit,
       least = Infinity
     for (const id of r.players) {
-      if (!uncaught(s, id)) continue
-      for (const spot of lately(find(s, id), now)) {
+      const target = find(s, id)
+      // Nobody with a dropped link is on a screen to be tagged.
+      if (!uncaught(s, id) || !target || target.until) continue
+      for (const spot of lately(target, now)) {
         const d = apart(spot, p.pose)
         if (d < least && inTagReach(p.pose, spot) && inSight(s, p.pose, spot)) {
           hit = id

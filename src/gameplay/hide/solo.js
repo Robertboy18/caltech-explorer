@@ -20,7 +20,8 @@ async function files() {
 /**
  * @param {{ scene: object, ground: Function, p: object, cam: object,
  *   blocked: (x: number, z: number) => boolean, place: (pose: object) => void,
- *   modal: Function, data?: object }} api
+ *   modal: Function, height?: () => number, data?: object }} api
+ *   `height` is where the visitor's feet are, if not on the ground.
  *   `data` stands in for the loaded spots and sight files.
  */
 export function soloHide(api) {
@@ -34,7 +35,7 @@ export function soloHide(api) {
 
   function feet() {
     const { x, z, yaw } = api.p
-    return { x, z, y: api.ground(x, z), yaw: crouch.body ?? yaw, crouch: crouch.on }
+    return { x, z, y: api.height?.() ?? api.ground(x, z), yaw: crouch.body ?? yaw, crouch: crouch.on }
   }
   function facing() {
     const m = api.cam.matrixWorld.elements

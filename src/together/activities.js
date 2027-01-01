@@ -118,12 +118,13 @@ export function activities(api) {
     if (!data?.hoops) ballFrame(null)
   }
   return {
-    sync(world, id, players) {
+    sync(world, id, players, host) {
       const data = world.activities
       if (!data) return
       reset(data)
       view = {
         id,
+        host,
         data,
         players,
         draw,

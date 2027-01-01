@@ -15,6 +15,7 @@ import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
 import { besideAxle, cannonHeight, cannonOnSpine } from './objects.js'
+import { onWalkway } from './walkways.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
@@ -623,6 +624,7 @@ export function cutsCorner(s, p, pose) {
 // may be `lent` a faster speed. The metres beyond `speed` are then owed, paid
 // back out of new time, and nothing more is lent until they are.
 const bank = 0.6, opening = 0.5
+const aloft = (at) => onWalkway(at.x, at.z, at.y)
 export function walkStep(s, p, pose, now, speed, lent = speed) {
   const old = p.pose
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
@@ -633,9 +635,10 @@ export function walkStep(s, p, pose, now, speed, lent = speed) {
   // owes can still turn on the spot.
   const reach = (pace) => Math.max(0, budget * pace + 0.03)
   if (d > reach(owed ? speed : lent)) return false
-  // The cannon's barrel is walked along, though its footprint is solid. A step
-  // off it can cross that footprint, so only its landing is judged.
-  if (cannonHeight(s, pose, now, deckSlack) == null &&
+  // The cannon's barrel is walked along, though its footprint is solid. So are
+  // the Catalina flights, which the ground mask holds as walls. A step off the
+  // barrel can cross its footprint, so only its landing is judged.
+  if (cannonHeight(s, pose, now, deckSlack) == null && !(aloft(old) && aloft(pose)) &&
       (offGunIntoSolid(old, pose) || (cannonHeight(s, old, now, deckSlack) == null &&
         !stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false

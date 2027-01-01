@@ -9,6 +9,18 @@ import { areaFor, gait, scoreRound } from '../src/rules/hide'
 import { fakeDoc, find } from './matchDomRig'
 import * as T from 'three'
 
+// Where each computer player's search for a way was headed.
+const sought = vi.hoisted(() => [])
+vi.mock('../src/gameplay/hide/path', async (original) => {
+  const real = await original()
+  return {
+    ...real,
+    pathfinder(options) {
+      const ways = real.pathfinder(options)
+      return { ...ways, seek: (from, to) => (sought.push(to), ways.seek(from, to)) }
+    },
+  }
+})
 vi.mock('../src/activities/huntSession', () => ({ huntSession: () => ({ active: false }) }))
 vi.mock('../src/gameplay/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({}) }))
 vi.mock('../src/app/ui', () => {
@@ -258,6 +270,99 @@ test('a quarter hint after a minute, whistles from two minutes', () => {
   expect(match.round(0).whistle.key).not.toBe(first.key)
 })
 
+test('one it can see but cannot reach is not searched for over and over', () => {
+  const yard = { x: cx, z: cz - 12 }
+  const ring = (x, z) => {
+    const d = Math.max(Math.abs(x - yard.x), Math.abs(z - yard.z))
+    return d > 4 && d < 5
+  }
+  const match = game('hider', { blocked: ring })
+  const inside = standing(yard.x, yard.z)
+  run(match, 30, inside)
+  sought.length = 0
+  run(match, 40, inside)
+  const near = (to) => Math.hypot(to.x - yard.x, to.z - yard.z) < 1
+  expect(sought.filter(near)).toHaveLength(1)
+  // Once they come out it goes after them again.
+  run(match, 10, standing(cx + 2, cz - 6))
+  expect(match.found[1]).toBeDefined()
+})
+
+// A stair rising east from the gather point's side to a walkway 3 m up. The
+// flight is a wall to the pathfinder, as Catalina's are.
+const flight = box(cx + 8.4, cx + 14, cz - 0.8, cz + 0.8)
+const upTheStair = [[cx + 8, 0, cz], [cx + 14, 3, cz]]
+// The visitor walks through [x, y, z] points while the round runs.
+function stroll(match, from, points) {
+  let at = from
+  for (const [x, y, z] of points) {
+    const start = at
+    const n = Math.ceil(Math.hypot(x - start.x, y - start.y, z - start.z) / (gait.walk * 0.05))
+    for (let i = 1; i <= n; i++) {
+      const k = i / n
+      at = {
+        ...start,
+        x: start.x + (x - start.x) * k,
+        y: start.y + (y - start.y) * k,
+        z: start.z + (z - start.z) * k,
+      }
+      match.step(0.05, at)
+    }
+  }
+  return at
+}
+// Run on, noting how high the seeker gets and the longest stride it takes.
+function watch(match, seconds, player, done = () => false) {
+  const [bot] = match.bots
+  const seen = { highest: 0, longest: 0 }
+  for (let t = 0; t < seconds && !done(bot); t += 0.05) {
+    const { x, y, z } = bot
+    match.step(0.05, player)
+    seen.highest = Math.max(seen.highest, bot.y)
+    seen.longest = Math.max(seen.longest, Math.hypot(bot.x - x, bot.y - y, bot.z - z))
+  }
+  return seen
+}
+
+test('it climbs the stair the visitor took, and tags them up there', () => {
+  const match = game('hider', { blocked: flight })
+  // Up the stair and back along a walkway, to stand right over its foot.
+  const at = stroll(match, standing(cx + 3, cz), [
+    ...upTheStair, [cx + 14, 3, cz - 1.4], [cx + 8, 3, cz - 1.4], [cx + 8, 3, cz],
+  ])
+  const seen = watch(match, 180, at, () => match.found[1])
+  expect(match.found[1]).toBeDefined()
+  // Not from the court: it had to get within a floor of them first.
+  expect(seen.highest).toBeGreaterThan(0.5)
+  expect(match.bots[0].y).toBeGreaterThanOrEqual(0.5)
+  expect(seen.longest).toBeLessThanOrEqual(gait.run * 0.05 + 1e-6)
+})
+
+test('up a stair, a walkway within the reach of a tag is still a floor away', () => {
+  const match = game('hider', { blocked: flight })
+  // 2.4 m up is inside a tag's 2.5 m, but its floor is in the way.
+  const at = stroll(match, standing(cx + 3, cz), [
+    [cx + 8, 0, cz], [cx + 14, 2.4, cz], [cx + 14, 2.4, cz - 1.4], [cx + 8, 2.4, cz - 1.4],
+    [cx + 8, 2.4, cz],
+  ])
+  watch(match, 180, at, () => match.found[1])
+  expect(match.found[1]).toBeDefined()
+  expect(at.y - match.bots[0].y).toBeLessThan(1.4)
+})
+
+test('having lost them up there, it comes down the way it went up', () => {
+  let sight = true
+  const match = game('hider', { blocked: flight, sees: () => sight })
+  const at = stroll(match, standing(cx + 3, cz), [...upTheStair, [cx + 14, 3, cz - 20]])
+  const up = watch(match, 180, at, (bot) => bot.y > 1)
+  expect(up.highest).toBeGreaterThan(1)
+  sight = false
+  const down = watch(match, 30, at, (bot) => bot.y === 0)
+  expect(match.bots[0].y).toBe(0)
+  expect(down.longest).toBeLessThanOrEqual(gait.run * 0.05 + 1e-6)
+  expect(match.found[1]).toBeUndefined()
+})
+
 // The wiring: the games menu, the figures and the shared round.
 
 let solo
@@ -399,4 +504,16 @@ test('practice waits while a menu is open', async () => {
   t.doc.querySelector = look
   t.frame(1)
   expect(hide.round().left).toBeLessThan(before)
+})
+
+test.each([
+  ['on the ground', undefined, 'watching'],
+  ['up on a walkway', () => 3, 'hider'],
+])('practice judges a hider %s from where their feet are', async (_, height, role) => {
+  const t = wired({ height })
+  await solo.begin('linde', 'hider')
+  // Beside where the seeker counts, and thirty seconds later still there.
+  Object.assign(t.p, { x: cx + 0.5, z: cz })
+  t.frame(36)
+  expect(hide.round().role).toBe(role)
 })

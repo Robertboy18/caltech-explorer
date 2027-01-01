@@ -1,4 +1,6 @@
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
+import { quakes } from '../src/gameplay/quakes'
+import { activities } from '../src/together/activities'
 import {
   createActivities,
   activityAction,
@@ -9,6 +11,19 @@ import {
 } from '../rooms/activities'
 import { sprintPoint } from '../src/rules/sprint'
 import { spots, depot } from '../src/rules/relay'
+
+// Just enough of the page for the replay's menu and panel.
+const page = vi.hoisted(() => {
+  const nodes = new Map()
+  const node = (key) => {
+    if (!nodes.has(key)) nodes.set(key, { value: '1' })
+    return nodes.get(key)
+  }
+  return { nodes, node }
+})
+vi.mock('../src/app/ui', () => ({
+  $: page.node, dialog: { open: true, close() {} }, icon: () => '', modal() {},
+}))
 
 function fixture() {
   const a = createActivities()
@@ -156,4 +171,42 @@ test('both games menus use the same Ditch Day controls, including the host-only 
   expect(send(q, next)).toBeUndefined()
   expect(send(p, next)).toMatchObject({ save: true })
   expect(s.world.activities.stack).toMatchObject({ stage: 1, values: s.game.values })
+})
+
+test('the room host can stop another visitor\u2019s replay for everyone', async () => {
+  const views = []
+  const keep = { share: (view) => views.push(view) }
+  const shared = activities({ games: keep, customs: { share() {} }, replay: { share() {} } })
+  shared.sync({ activities: createActivities() }, 1, [], true)
+  shared.sync({ activities: createActivities() }, 1, [], false)
+  expect(views.map((view) => view.host)).toEqual([true, false])
+
+  const choice = {}
+  vi.stubGlobal('document', { querySelectorAll: () => [choice] })
+  const recording = { mag: 5, title: 'Test', date: '2020', km: 1, pga: 1, maxD: 1, rate: 50 }
+  const replay = quakes([recording], async () => [[0, 0, 0, 0, 0, 0]])
+  // Somebody else starts it; follow it from the menu, as host or as a guest.
+  const follow = async (host) => {
+    const send = vi.fn()
+    replay.share(null)
+    replay.share({
+      id: 1, host, send, now: () => 0, data: { quake: { id: 2, index: 0, start: Number(host) } },
+    })
+    await new Promise((done) => setTimeout(done))
+    page.node('#quakes').onclick()
+    choice.onclick()
+    return { send, panel: page.node('#activity').innerHTML }
+  }
+  try {
+    const hosting = await follow(true)
+    expect(hosting.panel).toContain('Stop for everyone')
+    // Closing the panel only stops following.
+    page.node('#stop').onclick()
+    expect(hosting.send).not.toHaveBeenCalled()
+    page.node('#stopAll').onclick()
+    expect(hosting.send).toHaveBeenCalledWith('endQuake')
+    expect((await follow(false)).panel).not.toContain('Stop for everyone')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

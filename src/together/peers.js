@@ -165,13 +165,26 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   const reactions = new Map()
   let previousRoom,
     windowChanged = false
+  // Where someone was, and how they were moving.
+  function forget(entry) {
+    entry.pose = entry.rendered = entry.latest = entry.velocity = undefined
+    entry.history = []
+    entry.travel = 0
+  }
   function sync(state, id) {
-    for (const [key, p] of peers)
-      if (!state?.players.some((a) => a.id === key && !a.away)) {
+    for (const [key, p] of peers) {
+      const player = state?.players.find((a) => a.id === key)
+      // A hider out of sight may be back within a moment. Building a figure
+      // again stalls a frame, so keep theirs, out of view.
+      if (player?.hidden) {
+        p.actor?.hide()
+        forget(p)
+      } else if (!player || player.away) {
         p.actor?.dispose()
         peers.delete(key)
         reactions.delete(key)
       }
+    }
     if (!state) {
       previousRoom = undefined
       windowChanged = false
@@ -327,10 +340,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     // stride and velocity even when its distance fits a single car packet.
     jump(id) {
       const entry = peers.get(id)
-      if (!entry) return
-      entry.pose = entry.rendered = entry.latest = entry.velocity = undefined
-      entry.history = []
-      entry.travel = 0
+      if (entry) forget(entry)
     },
     // Someone who has stopped sends nothing further.
     velocity(id) {
