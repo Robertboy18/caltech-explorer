@@ -266,7 +266,8 @@ export function carDistance(v, c) {
 export function cartCrowded(from, to, people) {
   return people.some((o) => {
     const next = carDistance(o, to)
-    return next < 0.3 && next < carDistance(o, from)
+    // Driving past someone beside the cart keeps this distance, but for rounding.
+    return next < 0.3 && next < carDistance(o, from) - 1e-6
   })
 }
 

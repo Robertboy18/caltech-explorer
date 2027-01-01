@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { driverZ } from '../src/gameplay/cartStops'
+import { driverZ, cartHalfLength } from '../src/gameplay/cartStops'
 import { carts, parkingSpots } from '../src/gameplay/carts'
 import { avatars } from '../src/gameplay/avatar'
 import data from '../public/data/campus.json'
@@ -179,4 +179,100 @@ test('no thin post slips between the probes along the sides of a cart', () => {
       if (!fleet.blocked(400, 400, 0)) missed.push([side, +along.toFixed(2)])
     }
   expect(missed).toEqual([])
+})
+
+test('no thin post slips in through the middle of a bumper', () => {
+  let post
+  const fleet = carts(new T.Scene(), () => 0, (x, z) => Math.hypot(x - post[0], z - post[1]) < .39)
+  const missed = []
+  for (const way of [-1, 1])
+    for (let side = -.36; side <= .36; side += .02)
+      for (let along = 1.5; along <= cartHalfLength; along += .01) {
+        post = [400 + side, 400 + way * along]
+        if (!fleet.blocked(400, 400, 0)) missed.push([+side.toFixed(2), +(way * along).toFixed(2)])
+      }
+  expect(missed).toEqual([])
+})
+
+// A move from a standing pose, so far along its heading.
+const along = (fleet, from, d) =>
+  fleet.blocked(from.x + Math.sin(from.yaw) * d, from.z - Math.cos(from.yaw) * d, from.yaw, from)
+
+test.each([yawEast, 1, -2.5])('a cart an older build left against a wall can get away, heading %s', (yaw) => {
+  // A wall 1.8 m from the middle of the cart, ahead and then behind.
+  for (const way of [1, -1]) {
+    const wall = (x, z) => way * (x * Math.sin(yaw) - z * Math.cos(yaw)) > 1.8 - .36
+    const fleet = carts(new T.Scene(), () => 0, wall)
+    const from = { x: 0, z: 0, yaw }
+    expect(fleet.blocked(0, 0, yaw)).toBe(true)
+    for (const d of [.001, .01, .05, .38]) {
+      expect(along(fleet, from, -way * d), 'away ' + d).toBe(false)
+      expect(along(fleet, from, way * d), 'farther in ' + d).toBe(true)
+    }
+    // Turning would swing a corner farther in.
+    expect(fleet.blocked(0, 0, yaw + .05, from)).toBe(true)
+    // Once clear, it stops short of the wall like any other.
+    const clear = { x: -way * .2 * Math.sin(yaw), z: way * .2 * Math.cos(yaw), yaw }
+    expect(fleet.blocked(clear.x, clear.z, yaw)).toBe(false)
+    expect(along(fleet, clear, way * .2)).toBe(true)
+  }
+})
+
+test('a cart can reverse away from one driven up broadside to its nose', () => {
+  const fleet = carts(new T.Scene(), () => 0, () => false)
+  fleet.place(0, { x: 400, z: 400, yaw: 0 })
+  fleet.place(1, { x: 400, z: 397.27, yaw: yawEast })
+  // The other driver's own checks allow it there.
+  fleet.enter(fleet.models[1], {})
+  expect(fleet.blocked(400, 397.27, yawEast)).toBe(false)
+  const p = {}
+  fleet.enter(fleet.models[0], p)
+  expect(fleet.blocked(p.x, p.z, p.yaw)).toBe(true)
+  expect(along(fleet, p, .01)).toBe(true)
+  drive(fleet, () => 0, p, -.01, 50)
+  expect(p.z).toBeCloseTo(400.5)
+  expect(fleet.blocked(p.x, p.z, p.yaw)).toBe(false)
+})
+
+// Both posts sat between the probes of the older build.
+test.each([[.73, .358], [.55, 1.07], [-.55, -1.07]])(
+  'a cart with a thin post in its side, %s aside and %s ahead, can drive out', (side, ahead) => {
+    const post = (x, z) => Math.hypot(x - side, z + ahead) < .39
+    for (const way of [1, -1]) {
+      const fleet = carts(new T.Scene(), () => 0, post)
+      const p = { x: 0, z: 0, yaw: 0 }
+      expect(fleet.blocked(0, 0, 0)).toBe(true)
+      drive(fleet, () => 0, p, way * .05, 80)
+      expect(p.z).toBeCloseTo(-way * 4)
+      expect(fleet.blocked(p.x, p.z, 0)).toBe(false)
+    }
+  })
+
+test('a cart in a wall along its side can drive out, but no farther in', () => {
+  // Buildings are met .52 m short: 5 cm into the right side, with a wall ahead.
+  const fleet = carts(new T.Scene(), () => 0, (x, z) => x > .315 || z < -4.48)
+  const from = { x: 0, z: 0, yaw: 0 }
+  expect(fleet.blocked(0, 0, 0)).toBe(true)
+  expect(fleet.blocked(0, 0, .05, from)).toBe(true)
+  expect(fleet.blocked(0, 0, -.05, from)).toBe(true)
+  const back = { ...from }
+  drive(fleet, () => 0, back, -.05, 40)
+  expect(back.z).toBeCloseTo(2)
+  const on = { ...from }
+  drive(fleet, () => 0, on, .05, 100)
+  expect(on.z).toBeGreaterThan(-2.95)
+  expect(on.z).toBeLessThan(-2.85)
+})
+
+test('a cart with a corner in a wall can back or steer away, but not press on', () => {
+  // 2 cm into the front right corner.
+  const fleet = carts(new T.Scene(), () => 0, (x) => x > .914)
+  const from = { x: 0, z: 0, yaw: .4 }
+  expect(fleet.blocked(0, 0, .4)).toBe(true)
+  expect(fleet.blocked(0, 0, .39, from)).toBe(false)
+  expect(fleet.blocked(0, 0, .45, from)).toBe(true)
+  expect(along(fleet, from, -.005)).toBe(false)
+  const p = { ...from }
+  drive(fleet, () => 0, p, .005, 100)
+  expect(Math.hypot(p.x, p.z)).toBeLessThan(.03)
 })

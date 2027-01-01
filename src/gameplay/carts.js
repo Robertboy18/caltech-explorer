@@ -64,36 +64,65 @@ export function carts(scene, ground, obstacle, shared = false) {
       )
     })
   }
-  // Two rows of nine rider-sized circles cover the vehicle but for the very
-  // tips of its corners. Wider spacing let thin posts in along the sides, and
-  // a single line of samples missed bollards beside the doors and rear bed.
+  // Two rows of nine rider-sized circles, and one in the middle of each bumper,
+  // cover the vehicle but for the very tips of its corners. Wider spacing let
+  // thin posts in along the sides, and a single line of samples missed bollards
+  // beside the doors and rear bed.
   const end = cartHalfLength - bikeRadius * Math.SQRT1_2
-  const rows = [-cartHalfWidth / 2, cartHalfWidth / 2]
+  // The middle probes are set back so that they only reach to the bumpers.
+  const middle = cartHalfLength - bikeRadius
+  const row = cartHalfWidth / 2
+  // So many places along the cart each side of its middle.
+  const spaced = (n) => Array.from({ length: 2 * n + 1 }, (_, i) => ((i - n) * end) / n)
+  const probed = spaced(4),
+    closely = spaced(16)
   const corner = Math.hypot(cartHalfLength, cartHalfWidth)
+  // Whether the probes at these places along the cart touch anything, with the
+  // two rows drawn in toward the middle by inset.
+  function overlaps(x, z, yaw, places = probed, inset = 0) {
+    const a = Math.sin(yaw),
+      b = Math.cos(yaw)
+    const touches = (t, side) => {
+      const u = x + a * t + b * side,
+        v = z - b * t + a * side
+      return parked(u, v, 0.52) || obstacle(u, v, true)
+    }
+    return places.some(
+      (t) =>
+        touches(t, inset - row) ||
+        touches(t, row - inset) ||
+        (Math.abs(t) === end && touches(Math.sign(t) * middle, 0)),
+    )
+  }
+  // The pose moved to, and any headings a turn passes through on the way.
+  function swept(x, z, yaw, from, places, inset) {
+    const turn = Math.atan2(Math.sin(yaw - from.yaw), Math.cos(yaw - from.yaw))
+    const count = Math.ceil((Math.abs(turn) * corner) / 0.36)
+    for (let i = 1; i < count; i++)
+      if (overlaps(x, z, from.yaw + (turn * i) / count, places, inset)) return true
+    return overlaps(x, z, yaw, places, inset)
+  }
+  // A cart can already be in something: left there by an older build, or with
+  // another driven up to it. It may move if that takes it in no deeper, judged
+  // by how far the rows must be drawn in to be clear where it is. Driving
+  // straight, only the end going first can take in anything more.
+  function deeper(x, z, yaw, from) {
+    const ahead = (x - from.x) * Math.sin(yaw) - (z - from.z) * Math.cos(yaw)
+    const places = yaw === from.yaw ? [Math.sign(ahead) * end] : probed
+    for (let cm = 0; cm / 100 < row; cm++)
+      if (!overlaps(from.x, from.z, from.yaw, places, cm / 100))
+        return swept(x, z, yaw, from, places, cm / 100)
+    return true
+  }
   // from is the pose being driven out of. It adds the ground under the tyres
   // and the headings a turn passes through.
   function blocked(x, z, yaw, from) {
-    if (from) {
-      if (!cartRolls(ground, from, { x, z, yaw })) return true
-      const turn = Math.atan2(Math.sin(yaw - from.yaw), Math.cos(yaw - from.yaw))
-      const count = Math.ceil((Math.abs(turn) * corner) / 0.36)
-      for (let i = 1; i < count; i++)
-        if (overlaps(x, z, from.yaw + (turn * i) / count)) return true
-    }
-    return overlaps(x, z, yaw)
-  }
-  function overlaps(x, z, yaw) {
-    const a = Math.sin(yaw),
-      b = Math.cos(yaw)
-    for (let i = -4; i <= 4; i++) {
-      const t = (i * end) / 4
-      for (const side of rows) {
-        const u = x + a * t + b * side,
-          v = z - b * t + a * side
-        if (parked(u, v, 0.52) || obstacle(u, v, true)) return true
-      }
-    }
-    return false
+    if (!from) return overlaps(x, z, yaw)
+    if (!cartRolls(ground, from, { x, z, yaw })) return true
+    if (!swept(x, z, yaw, from, probed, 0)) return false
+    // From clear ground, the first touch stops it. Look closely at where it
+    // stands, as a thin post can sit between two probes.
+    return !overlaps(from.x, from.z, from.yaw, closely) || deeper(x, z, yaw, from)
   }
   function nearest(p) {
     let best = null,

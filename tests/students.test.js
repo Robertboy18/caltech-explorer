@@ -3,6 +3,7 @@ import { Scene } from 'three'
 import { expect, test } from 'vitest'
 import { chat, student, studentCount } from '../src/gameplay/students'
 import { cartImpact, walkers } from '../src/gameplay/walkers'
+import { cartHalfWidth } from '../src/gameplay/cartStops'
 import { cartCrowded, firmly, knocks } from '../src/together/movement'
 
 test('every student has a distinct professor and project', () => {
@@ -155,4 +156,25 @@ test('alone, a slow cart stops for a walker but can back up toward its own compa
   expect(cartStopped([behind], from, 0, .05)).toBe(true)
   expect(cartStopped([{ ...behind, fall: {} }], from, 0, .05)).toBe(false)
   expect(cartStopped([{ ...behind, buddy: { owner: 1 } }], from, 0, .05)).toBe(false)
+})
+
+// Off the axes, driving straight past moves the distance by rounding alone.
+test.each([1, 2.5, -.6])('a slow cart drives past someone beside it, heading %s', (yaw) => {
+  const forward = [Math.sin(yaw), -Math.cos(yaw)], right = [Math.cos(yaw), Math.sin(yaw)]
+  const person = (along, side) => ({
+    x: 140 + forward[0] * along + right[0] * side,
+    z: -210 + forward[1] * along + right[1] * side,
+  })
+  const cart = (along) => ({ ...person(along, 0), yaw })
+  for (const aside of [-.25, -.1, .1, .25]) {
+    const beside = [person(0, Math.sign(aside) * cartHalfWidth + aside)]
+    // Forward and back, with them going from one bumper to the other.
+    for (const way of [1, -1])
+      for (let i = 0; i < 100; i++)
+        expect(cartCrowded(cart(way * (i * .034 - 1.7)), cart(way * (i * .034 - 1.666)), beside),
+          [aside, way, i].join()).toBe(false)
+  }
+  // Coming up on someone still stops short of them, and backing away is open.
+  expect(cartCrowded(cart(-2.1), cart(-2.07), [person(0, 0)])).toBe(true)
+  expect(cartCrowded(cart(-2.07), cart(-2.1), [person(0, 0)])).toBe(false)
 })
