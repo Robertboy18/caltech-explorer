@@ -114,6 +114,7 @@ for (const c of patioTeak) finishes.set(c, 21)
 for (const c of ['#c6c8c4', '#bbb9b1']) finishes.set(c, 22)
 for (const c of [
   '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
+  '#7c534c', '#6f4943', // Muted mahogany sheets on Chen.
   '#ab683c',
   '#bf8052',
   '#be875f',
