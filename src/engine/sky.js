@@ -22,13 +22,14 @@ float noise(vec2 p){
 }
 float cloud(vec3 r) {
   if(clearSky || r.y<.01) return 0.;
-  vec2 p=r.xz/(r.y+.015)*vec2(1.6,1.7)+cloudShift;
+  vec2 p=r.xz/(r.y+.14)*vec2(1.6,1.7)+cloudShift;
   p+=vec2(noise(p*.61),noise(p*.9))*.77;
   return .44*noise(p)+.24*noise(p*2.14)+.15*noise(p*4.53)+.095*noise(p*10.2)+.053*noise(p*21.);
 }
 float cover(float f,float h){
   if(clearSky)return 0.;
-  float clumps=smoothstep(.548-overcast*.35,.735-overcast*.32,f)*smoothstep(.02,.18,h);
+  float fair=1.-smoothstep(0.,.2,overcast);
+  float clumps=smoothstep(.548+.045*fair-overcast*.35,.735-overcast*.32,f)*smoothstep(.02,.18,h);
   return mix(clumps,1.,smoothstep(.18,1.,overcast));
 }
 `
@@ -51,7 +52,7 @@ varying vec3 ray;
 void main(){
   vec3 r=normalize(ray);
   float h=max(0.,r.y),s=max(dot(r,sol),0.);
-  vec3 c=mix(vec3(.875,.929,.99),vec3(.146,.392,.68),pow(min(1.,h*1.18),.59));
+  vec3 c=mix(vec3(.875,.929,.99),vec3(.09,.325,.665),pow(min(1.,h*1.18),.59));
   vec3 zenith=dark?vec3(.017,.024,.063):vec3(.045,.076,.16);
   vec3 glow=dark?vec3(.06,.08,.125):vec3(.27,.235,.255);
   vec3 sky=mix(zenith,glow,exp(-5.*h));
@@ -169,8 +170,8 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
   points.frustumCulled = false
   scene.add(points)
   const guide = deferredGuide(() => skyGuide(scene, U, visibility, stars, positions, planets))
-  const daylight = new T.Color(0xfff3e3), skyBlue = new T.Color(0xc4dcff)
-  const groundDay = new T.Color(0xcbbca8), fogDay = new T.Color(0xb6d0ed)
+  const daylight = new T.Color(0xfff3e3), skyBlue = new T.Color(0xd0e0f6)
+  const groundDay = new T.Color(0xdccfae), fogDay = new T.Color(0xb6d0ed)
   const fogCloud = new T.Color(), cloudDay = new T.Color(0xb8c6d6)
   const anchor = new T.Vector3(1e6, 0, 0)
   let shadowTime = 0, motionTime = -Infinity, planetTime = -Infinity
@@ -199,7 +200,7 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     ambient.intensity = .85 + day * .63 + moonlight * .22
     ambient.intensity *= 1 + day * (config.ambient - 1)
     ambient.color.set(0x7394d8).lerp(skyBlue, day)
-    ambient.groundColor.set(0x454679).lerp(groundDay, day)
+    ambient.groundColor.set(0x6a625c).lerp(groundDay, day)
     scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(fogDay, day)
     scene.fog.density = config.haze
     if (config.cloud) scene.fog.color.lerp(

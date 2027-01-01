@@ -285,7 +285,7 @@ export function auditorium(k) {
   const wall = bbb ? '#644333' : baxter ? '#c9ccad' : broad ? '#939194' : '#dcd7ce'
   for (let j = -7; j <= 7; j++) {
     box((j * w) / 7, h / 2, d - 0.03, w / 7 - 0.012, h, 0.059, wall, bbb ? 'wood' : 'matte')
-    if (j % 2 === 0) box((j * w) / 7, h - 0.105, 0, 0.051, 0.179, 2 * d, bbb ? oak : cream)
+    if (j % 2 === 0) box((j * w) / 7, h - 0.105, 0, 0.051, 0.179, 2 * d, cream)
   }
   for (const s of sides) {
     for (let j = 0; j < 6; j++) {

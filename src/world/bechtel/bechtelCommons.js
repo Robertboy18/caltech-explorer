@@ -229,14 +229,14 @@ function study(k, x) {
   k.box(x, 2.891, 0, 4.248, 0.371, 0.125, steel, 'metal')
 }
 
-// Cool cast-in-place slab under warm interior light. Estimate the form
-// spacing from the downlight rows, with no separate ceiling material.
+// Warm grey cast-in-place slab. Estimate the form spacing from the downlight
+// rows, with no separate ceiling material.
 function slab(k) {
-  k.box(0, k.h - .019, 0, k.w * 2, .038, k.d * 2, '#afc5df')
+  k.box(0, k.h - .019, 0, k.w * 2, .038, k.d * 2, '#a29c96')
   for (let x = -k.w + .515; x < k.w; x += 1.45)
-    k.box(x, k.h - .038, 0, .015, .006, k.d * 2, '#9ca6b1')
+    k.box(x, k.h - .038, 0, .015, .006, k.d * 2, '#918b85')
   for (let z = -k.d + 3.133; z < k.d; z += 3.12)
-    k.box(0, k.h - .039, z, k.w * 2, .006, .017, '#9da5ae')
+    k.box(0, k.h - .039, z, k.w * 2, .006, .017, '#928c86')
   for (let x = -k.w + 1.24; x < k.w; x += 2.9)
     for (let z = -k.d + 1.573; z < k.d; z += 3.12)
       k.drum(x, k.h - 0.043, z, 0.154, 0.015, 0.154, '#fff6de', 'light')
