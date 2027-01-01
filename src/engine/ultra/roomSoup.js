@@ -1,4 +1,5 @@
 import { Color, Matrix3, Matrix4, SRGBColorSpace, Vector3 } from 'three'
+import { stains } from './finishes'
 
 // Lamps and skylight openings are drawn unlit: what they show is what they
 // give off. Nothing in a room reflects more than fresh white paint.
@@ -8,16 +9,25 @@ const washed = 3
 const brightest = 0.85
 const white = [1, 1, 1]
 
-// The mean colour of a painted finish, in linear light.
+// The mean colour of a painted finish, in linear light. One pixel would take
+// whatever spot lands in the middle, so the map is read on a grid.
+const sample = 64
 function averageColor(texture) {
   const image = texture.image
-  if (!image?.width || typeof document === 'undefined') return white
+  if (!image?.width || image.data || typeof document === 'undefined') return white
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1
+  canvas.width = canvas.height = sample
   const context = canvas.getContext('2d', { willReadFrequently: true })
-  context.drawImage(image, 0, 0, 1, 1)
-  const [r, g, b] = context.getImageData(0, 0, 1, 1).data
-  return new Color().setRGB(r / 255, g / 255, b / 255, SRGBColorSpace).toArray()
+  context.drawImage(image, 0, 0, sample, sample)
+  const { data } = context.getImageData(0, 0, sample, sample)
+  const pixel = new Color(), sum = [0, 0, 0]
+  for (let i = 0; i < data.length; i += 4) {
+    pixel.setRGB(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, SRGBColorSpace)
+    sum[0] += pixel.r
+    sum[1] += pixel.g
+    sum[2] += pixel.b
+  }
+  return sum.map((total) => total / (data.length / 4))
 }
 
 const solid = (mesh) =>
@@ -31,10 +41,12 @@ const vertexCount = (geometry) => geometry.index?.count ?? geometry.attributes.p
 
 // Every opaque surface of a room as plain world-space triangles, with the
 // colour it reflects and the light it gives off. The light bake reads this.
-export function roomSoup(root, { mapColor = averageColor } = {}) {
-  root.updateMatrixWorld(true)
+export function roomSoup(roots, { mapColor = averageColor } = {}) {
   const meshes = []
-  root.traverseVisible((object) => { if (solid(object)) meshes.push(object) })
+  for (const root of [roots].flat()) {
+    root.updateMatrixWorld(true)
+    root.traverseVisible((object) => { if (solid(object)) meshes.push(object) })
+  }
   const count = meshes.reduce((sum, m) => sum + vertexCount(m.geometry) * (m.isInstancedMesh ? m.count : 1), 0)
   const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3)
   const albedo = new Float32Array(count * 3), emissive = new Float32Array(count * 3)
@@ -51,6 +63,7 @@ export function roomSoup(root, { mapColor = averageColor } = {}) {
     if (map && !maps.has(map)) maps.set(map, mapColor(map))
     const finish = map ? maps.get(map) : white
     const glow = glowing.get(material.name) ?? 0
+    const stain = stains[material.name]?.toArray() ?? white
     for (let i = 0; i < (mesh.isInstancedMesh ? mesh.count : 1); i++) {
       world.copy(mesh.matrixWorld)
       base.copy(material.color)
@@ -71,7 +84,7 @@ export function roomSoup(root, { mapColor = averageColor } = {}) {
         kind[at / 3] = material.name === 'cove' ? washed : showsSky(material.name, base) ? 2 : glow
         const shade = [base.r, base.g, base.b]
         for (let c = 0; c < 3; c++) {
-          shade[c] *= finish[c] * (painted ? color.getComponent(index, c) : 1)
+          shade[c] *= finish[c] * stain[c] * (painted ? color.getComponent(index, c) : 1)
           if (glow) emissive[at + c] = shade[c]
           else albedo[at + c] = Math.min(brightest, shade[c])
         }

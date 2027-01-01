@@ -106,6 +106,11 @@ export function hdrPipeline(renderer) {
     renderer.render(quad, camera)
   }
   return {
+    // The large targets are allocated again on the next draw.
+    dispose() {
+      frame.dispose()
+      for (const mip of mips) mip.dispose()
+    },
     brighten(amount) {
       quad.material = gain
       gain.uniforms.amount.value.setScalar(amount)

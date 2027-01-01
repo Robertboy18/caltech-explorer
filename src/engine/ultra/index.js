@@ -15,15 +15,27 @@ function base64(bytes) {
 // The reading room is the campus turned half a circle about the vertical.
 const inRoom = (sun) => [-sun[0], sun[1], -sun[2]]
 
+// The campus shares this flag. A room frame must neither use up its request
+// for new shadows nor leave one of its own behind.
+function keepingShadows(renderer, wanted, draw) {
+  const campus = renderer.shadowMap.needsUpdate
+  renderer.shadowMap.needsUpdate = wanted
+  try {
+    draw()
+  } finally {
+    renderer.shadowMap.needsUpdate = campus
+  }
+}
+
 function stage(room, probes) {
   const uniforms = probeUniforms(probes)
-  const glow = upgradeRoom(room.scene, uniforms)
+  const dressing = upgradeRoom(room.own ?? [...room.scene.children], uniforms)
   let sun, sky
   room.scene.traverse((o) => {
     if (o.isDirectionalLight) sun = o
     if (o.isHemisphereLight) sky = o
   })
-  sun.castShadow = true
+  const plain = { position: sun.position.clone(), cast: sun.castShadow }
   sun.shadow.mapSize.set(4096, 4096)
   Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 })
   Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.03, radius: 2.5 })
@@ -38,16 +50,32 @@ function stage(room, probes) {
   eye.position.set(0, 1.9, -6)
   uniforms.mirrorCentre.value.copy(eye.position)
   const daylight = new Color(2.2, 2.5, 2.9)
-  // The shadow map, reflection and grid leave the GPU with the room.
-  const dispose = room.dispose
-  room.dispose = () => {
-    mirror.dispose()
-    sun.shadow.dispose()
-    uniforms.probeMap.value.dispose()
-    dispose?.()
-  }
   return {
     exposure: probes.exposure,
+    on() {
+      dressing.on()
+      sun.castShadow = true
+    },
+    // The room as it was built, for the lower quality levels.
+    off() {
+      dressing.off()
+      sun.castShadow = plain.cast
+      sun.position.copy(plain.position)
+      sun.target.position.set(0, 0, 0)
+    },
+    // Gives the large buffers back. They are drawn again when next needed.
+    release() {
+      sun.shadow.dispose()
+      sun.shadow.map = null
+      mirror.dispose()
+      lit = ''
+    },
+    free() {
+      this.off()
+      this.release()
+      dressing.dispose()
+      uniforms.probeMap.value.dispose()
+    },
     reflect(renderer, day) {
       const behind = room.scene.background
       uniforms.mirrorStrength.value = 0
@@ -55,8 +83,7 @@ function stage(room, probes) {
       try {
         // Open windows show the sky to the room's surfaces.
         room.scene.background = daylight.clone().multiplyScalar(0.04 + day)
-        renderer.shadowMap.needsUpdate = true
-        eye.update(renderer, room.scene)
+        keepingShadows(renderer, true, () => eye.update(renderer, room.scene))
       } finally {
         room.scene.background = behind
       }
@@ -66,13 +93,14 @@ function stage(room, probes) {
     // Call after the room's own day and night settings, which this replaces.
     light(day, direction) {
       toward.fromArray(inRoom(direction))
-      sky.intensity = 0
+      // Only visitors and other late arrivals still take the sky light.
+      sky.intensity = 0.9
       sun.intensity = probes.sunStrength * day * Math.min(1, Math.max(0, toward.y * 8))
       sun.position.copy(centre).addScaledVector(toward, 40)
       sun.target.position.copy(centre)
       uniforms.dayLight.value = day
-      glow(day)
-      // The shadow map is redrawn only when the sun has moved.
+      dressing.glow(day)
+      // The shadow map and reflection are redrawn only when the sun has moved.
       const now = toward.toArray().map((v) => v.toFixed(3)).join()
       const stale = now !== lit
       lit = now
@@ -84,35 +112,78 @@ function stage(room, probes) {
 // The opt-in showcase, loaded only for `?ultra`. With `?ultra=bake` it hands
 // the room being shown to the light baker instead of changing how it looks.
 export function ultraView(mode, base = import.meta.env.BASE_URL) {
-  const staged = new WeakMap()
-  let probes, loading, pipeline
+  const staged = new WeakMap(), live = new Set()
+  let probes, loading, pipeline, tries = 0, drawing = false
+
+  function load(key) {
+    if (loading || tries >= 3) return
+    tries++
+    loading = fetch(`${base}ultra/${key}.light`)
+      .then((response) => {
+        if (!response.ok) throw Error('No baked light for this room: ' + response.status)
+        return response.arrayBuffer()
+      })
+      .then(readProbes)
+      .then((read) => (probes = read))
+      .catch((error) => {
+        console.warn(error)
+        loading = undefined
+      })
+  }
+
+  function add(room) {
+    const state = stage(room, probes)
+    staged.set(room, state)
+    live.add(state)
+    // Put the room back as built before it frees itself.
+    const dispose = room.dispose
+    room.dispose = () => {
+      live.delete(state)
+      state.free()
+      dispose?.()
+    }
+    return state
+  }
+
+  // Called on leaving a room, on low quality and if the graphics context goes.
+  function release() {
+    if (!drawing) return
+    drawing = false
+    pipeline.dispose()
+    for (const state of live) state.release()
+  }
+
+  function start(renderer) {
+    renderer.domElement.addEventListener('webglcontextlost', release)
+    return hdrPipeline(renderer)
+  }
+
   return {
     // Changes when the room should be drawn again.
     get stamp() {
       return probes ? 1 : 0
     },
+    release,
     present(renderer, room, background, sun, day, low) {
       if (mode === 'bake') {
-        window.__ultraSoup = () =>
-          base64(packSoup(roomSoup(room.scene), { room: room.libraryKey, sun: inRoom(sun) }))
+        window.__ultraSoup = () => base64(packSoup(
+          roomSoup(room.own ?? room.scene), { room: room.libraryKey, sun: inRoom(sun) }))
         return false
       }
-      if (low) return false
+      if (low) {
+        staged.get(room)?.off()
+        release()
+        return false
+      }
       if (!probes) {
-        loading ??= fetch(`${base}ultra/${room.libraryKey}.light`)
-          .then((response) => {
-            if (!response.ok) throw Error('No baked light for this room: ' + response.status)
-            return response.arrayBuffer()
-          })
-          .then(readProbes)
-          .then((read) => (probes = read))
-          .catch((error) => console.warn(error))
+        load(room.libraryKey)
         return false
       }
-      if (!staged.has(room)) staged.set(room, stage(room, probes))
-      const state = staged.get(room)
+      const state = staged.get(room) ?? add(room)
+      state.on()
       const stale = state.light(day, sun)
-      pipeline ??= hdrPipeline(renderer)
+      pipeline ??= start(renderer)
+      drawing = true
       if (stale) state.reflect(renderer, day)
       const { scene, cam } = room
       const behind = scene.background
@@ -125,7 +196,7 @@ export function ultraView(mode, base = import.meta.env.BASE_URL) {
             renderer.clearDepth()
             scene.background = null
           }
-          renderer.render(scene, cam)
+          keepingShadows(renderer, false, () => renderer.render(scene, cam))
         }, cam, state.exposure)
       } finally {
         scene.background = behind

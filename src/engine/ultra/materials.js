@@ -1,4 +1,5 @@
 import { Color, Data3DTexture, LinearFilter, MeshLambertMaterial, RGBAFormat, Vector3 } from 'three'
+import { finishes, stains } from './finishes'
 import { showsSky } from './roomSoup'
 
 // Bounced light from the baked grid: an ambient cube per point, six faces
@@ -84,7 +85,9 @@ export function lightByProbes(material, uniforms, { glow = 0, gloss = 0, rough =
       // The room's stand-in for bounced light gives way to the baked one.
       .replace('outgoingLight*=roomWash(finishPoint,normalize(finishNormal));\n', '')
       .replace('#include <opaque_fragment>',
-        `vec3 ultraFace = normalize(ultraNormal)*(gl_FrontFacing?1.:-1.);
+        `// The sky light stays on for visitors. These surfaces use the baked grid instead.
+outgoingLight -= reflectedLight.indirectDiffuse;
+vec3 ultraFace = normalize(ultraNormal)*(gl_FrontFacing?1.:-1.);
 outgoingLight += diffuseColor.rgb*(ultraIrradiance(ultraPoint, ultraFace) + ${glow.toFixed(3)});
 ${gloss ? `outgoingLight += roomGlint(ultraPoint, ultraFace, normalize(ultraPoint - cameraPosition), ${rough.toFixed(2)}, ${gloss.toFixed(2)});` : ''}
 #include <opaque_fragment>`)
@@ -95,63 +98,87 @@ ${gloss ? `outgoingLight += roomGlint(ultraPoint, ultraFace, normalize(ultraPoin
 
 const lying = (mesh) => mesh.geometry.type === 'PlaneGeometry' && Math.abs(mesh.rotation.x + Math.PI / 2) < 0.001
 
-// Lamps keep one brightness. Openings to the sky follow the day, whether a
-// whole material shows it or only some instances of a shared one.
-function glowing(mesh, glows) {
-  const { material } = mesh
-  if (!glows.materials.has(material)) glows.materials.set(material, material.color.clone())
-  if (!mesh.isInstancedMesh || !mesh.instanceColor) return
-  const tint = new Color(), sky = []
+// A copy that keeps the shader edits `clone` leaves behind.
+function copy(material) {
+  const twin = material.clone()
+  twin.onBeforeCompile = material.onBeforeCompile
+  twin.customProgramCacheKey = material.customProgramCacheKey
+  if (material.defines) twin.defines = { ...material.defines }
+  return twin
+}
+
+// The showcase version of a surface. The floor and the cove slats paint their
+// own light as built, so they become lit surfaces.
+function surface(plain, uniforms) {
+  const material = plain.isMeshBasicMaterial
+    ? new MeshLambertMaterial({ map: plain.map, name: plain.name, side: plain.side })
+    : copy(plain)
+  if (stains[material.name]) material.color.multiply(stains[material.name])
+  lightByProbes(material, uniforms, finishes[material.name])
+  return material
+}
+
+// The instances of a shared glowing mesh that show the sky.
+function openingsIn(mesh) {
+  const openings = [], tint = new Color()
+  if (!mesh.isInstancedMesh || !mesh.instanceColor) return openings
   for (let i = 0; i < mesh.count; i++) {
     mesh.getColorAt(i, tint)
-    if (showsSky(material.name, tint)) sky.push([i, tint.clone()])
+    if (showsSky(mesh.material.name, tint)) openings.push([i, tint.clone()])
   }
-  if (sky.length) glows.slats.push({ mesh, sky })
+  return openings
 }
 
-// How each finish takes light: a hidden glow, and how much it mirrors the room.
-const finishes = {
-  // No mirror on the vault: a flat-box reflection draws rings across its curve.
-  cove: { glow: 0.16 },
-  wood: { gloss: 0.9, rough: 0.2 },
-  // Table tops, painted with the pool of their own lamp.
-  litOak: { gloss: 0.9, rough: 0.14 },
-  metal: { gloss: 1, rough: 0.18 },
-  leather: { gloss: 0.4, rough: 0.35 },
-  granite: { gloss: 1, rough: 0.1 },
-}
-// The library's furniture is a deeper cherry than the drawn oak.
-const stains = { wood: new Color(0.76, 0.6, 0.54), litOak: new Color(0.7, 0.55, 0.5) }
-
-// Turn a built room into one lit by the baked grid and a shadowing sun.
-// Returns a function that sets what glows for a given amount of daylight.
-export function upgradeRoom(scene, uniforms) {
-  const glows = { materials: new Map(), slats: [] }, lit = new Map()
-  scene.traverse((mesh) => {
-    if (!mesh.isMesh || mesh.isReflector) return
-    let material = mesh.material
-    if (Array.isArray(material) || material.transparent) return
-    if (material.name === 'light' || material.name === 'skylight') return glowing(mesh, glows)
-    if (material.isMeshBasicMaterial) {
-      // The floor and the cove slats paint their own light. Light them properly.
-      // Signs and screens stay as drawn.
-      if (!lying(mesh) && material.name !== 'cove') return
-      if (!lit.has(material))
-        lit.set(material, new MeshLambertMaterial({ map: material.map, name: material.name, side: material.side }))
-      material = mesh.material = lit.get(material)
-    }
-    mesh.castShadow = mesh.receiveShadow = true
-    if (!material.userData.probeLit && stains[material.name]) material.color.multiply(stains[material.name])
-    lightByProbes(material, uniforms, finishes[material.name])
-  })
+function dim(mesh, openings, amount) {
   const tint = new Color()
-  return (day) => {
-    const sky = 0.1 + 4 * day
-    for (const [material, base] of glows.materials)
-      material.color.copy(base).multiplyScalar(material.name === 'skylight' ? sky : 3.5)
-    for (const { mesh, sky: openings } of glows.slats) {
-      for (const [i, base] of openings) mesh.setColorAt(i, tint.copy(base).multiplyScalar(sky / 3.5))
-      mesh.instanceColor.needsUpdate = true
-    }
+  for (const [i, base] of openings) mesh.setColorAt(i, tint.copy(base).multiplyScalar(amount))
+  mesh.instanceColor.needsUpdate = true
+}
+
+// Make showcase versions of what a room built, without editing the originals:
+// materials may be shared, and the plain room must come back on lower settings.
+// Anything added to the room later, such as visitors, is left alone.
+export function upgradeRoom(roots, uniforms) {
+  const swaps = [], slats = [], lamps = new Map(), made = new Map()
+  for (const root of roots) root.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.isReflector) return
+    const plain = mesh.material
+    if (Array.isArray(plain) || plain.transparent) return
+    const glows = plain.name === 'light' || plain.name === 'skylight'
+    // Signs and screens stay as drawn.
+    if (!glows && plain.isMeshBasicMaterial && !lying(mesh) && plain.name !== 'cove') return
+    if (!made.has(plain)) made.set(plain, glows ? copy(plain) : surface(plain, uniforms))
+    const rich = made.get(plain)
+    swaps.push({ mesh, plain, rich, lit: !glows, cast: mesh.castShadow, receive: mesh.receiveShadow })
+    if (!glows) return
+    lamps.set(rich, plain)
+    const openings = openingsIn(mesh)
+    if (openings.length) slats.push({ mesh, openings })
+  })
+  return {
+    on() {
+      for (const { mesh, rich, lit } of swaps) {
+        mesh.material = rich
+        if (lit) mesh.castShadow = mesh.receiveShadow = true
+      }
+    },
+    off() {
+      for (const { mesh, plain, cast, receive } of swaps) {
+        mesh.material = plain
+        mesh.castShadow = cast
+        mesh.receiveShadow = receive
+      }
+      for (const { mesh, openings } of slats) dim(mesh, openings, 1)
+    },
+    // Lamps keep one brightness. Openings to the sky follow the day.
+    glow(day) {
+      const sky = 0.1 + 4 * day
+      for (const [rich, plain] of lamps)
+        rich.color.copy(plain.color).multiplyScalar(plain.name === 'skylight' ? sky : 3.5)
+      for (const { mesh, openings } of slats) dim(mesh, openings, sky / 3.5)
+    },
+    dispose() {
+      for (const material of made.values()) material.dispose()
+    },
   }
 }

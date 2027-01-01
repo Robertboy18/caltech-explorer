@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { roomSoup } from '../src/engine/ultra/roomSoup'
 
 const named = (material, name) => Object.assign(material, { name })
@@ -9,7 +9,7 @@ const rgb = (array, vertex) => Array.from(array.slice(vertex * 3, vertex * 3 + 3
 
 test('flattens instances into world space with their tints', () => {
   const scene = new T.Scene()
-  const boxes = new T.InstancedMesh(new T.BoxGeometry(), named(new T.MeshPhongMaterial(), 'wood'), 2)
+  const boxes = new T.InstancedMesh(new T.BoxGeometry(), named(new T.MeshPhongMaterial(), 'matte'), 2)
   boxes.setMatrixAt(0, new T.Matrix4().makeTranslation(2, 0, 0))
   boxes.setMatrixAt(1, new T.Matrix4().makeScale(2, 1, 1).setPosition(-3, 0, 0))
   boxes.setColorAt(0, new T.Color().setRGB(1, 0, 0))
@@ -90,4 +90,35 @@ test('a cool glowing slat is a skylight, a warm one a lamp', () => {
 
   expect(soup.kind[0]).toBe(2)
   expect(soup.kind[6]).toBe(1)
+})
+
+test('a painted map counts by its mean colour, not by one spot of it', () => {
+  const pixels = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255])
+  let wide = 0
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const canvas = { getContext: () => ({ drawImage() {}, getImageData: () => ((wide = canvas.width), { data: pixels }) }) }
+      return canvas
+    },
+  })
+  const map = new T.Texture({ width: 512, height: 256 })
+  const scene = new T.Scene()
+  scene.add(new T.Mesh(new T.PlaneGeometry(), new T.MeshLambertMaterial({ map })))
+
+  const soup = roomSoup(scene)
+  vi.unstubAllGlobals()
+
+  expect(wide).toBeGreaterThan(1)
+  expect(rgb(soup.albedo, 0)[0]).toBeCloseTo(0.5)
+})
+
+test('furniture is baked in the deeper cherry it is shown in, and several roots can be given', () => {
+  const table = new T.Mesh(new T.PlaneGeometry(), named(new T.MeshPhongMaterial({ color: 0xffffff }), 'wood'))
+  const wall = new T.Mesh(new T.PlaneGeometry(), new T.MeshPhongMaterial({ color: 0xffffff }))
+
+  const soup = roomSoup([table, wall])
+
+  expect(soup.count).toBe(12)
+  expect(rgb(soup.albedo, 0)[0]).toBeCloseTo(0.76)
+  expect(rgb(soup.albedo, 6)[0]).toBeCloseTo(0.85)
 })

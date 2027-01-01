@@ -289,6 +289,8 @@ def main():
     tint = 0.5 * tint + 0.5
     faces = np.zeros((len(points), 6, 4), dtype=np.float32)
     faces[good] = np.concatenate([day, weight[:, None]], axis=1).reshape(-1, 6, 4)
+    # A few buried points pass the ray test and come out black. Fill them too.
+    good &= faces.max(axis=(1, 2)) > 1e-4
     nx, ny, nz = (int(d) for d in dims)
     volume = spread(faces.reshape(nz, ny, nx, 6, 4), good.reshape(nz, ny, nx))
     scale = float(np.percentile(volume, 99.7)) or 1.0
