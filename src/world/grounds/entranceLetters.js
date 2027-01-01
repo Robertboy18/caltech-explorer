@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { lindeFace, lindeSill, lindeAxis } from '../bridge/bridgePlan'
 import { datedCorner } from '../hall/hallPlan'
 import { keckPlaque } from '../keck/keckApproach'
@@ -134,11 +135,11 @@ export function entranceLetters(scene, buildings, ground) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
-  const letters = new T.Mesh(geometry, new T.MeshBasicMaterial({
+  const letters = new T.Mesh(geometry, dimAtNight(new T.MeshBasicMaterial({
     // Preserve partial stroke coverage as mip levels shrink. Transparent
     // atlas gutters must never write a rectangle into the depth buffer.
     map: sheet, transparent: true, alphaTest: 1 / 255, depthWrite: false,
-  }))
+  })))
   letters.name = 'Entrance lettering'
   scene.add(letters)
 }

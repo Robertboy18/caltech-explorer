@@ -83,7 +83,8 @@ test('the skyline preserves daylight and night in a single indexed unshadowed ba
   const mesh = skyline(terrain.near,() => 13,night)
   const g = mesh.geometry
   const { position, color, uv } = g.attributes
-  expect(g.index.count/3).toBeLessThan(38_000)
+  // Uneven two-tier crowns cost about 10,000 triangles over five-sided ones.
+  expect(g.index.count/3).toBeLessThan(45_000)
   expect(g.groups).toHaveLength(0)
   expect(uv.count).toBe(position.count)
   expect(color.count).toBe(position.count)

@@ -77,17 +77,21 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     }
     arm.set(0, 1.15, 5).applyQuaternion(cam.quaternion).normalize()
     let distance = reach
-    const clear = sweptCamera(blocked,p.yaw,aspect)
     for (let d = 0.25; d < reach + 0.25; d += 0.25) {
       const r = Math.min(d, reach)
       const x = p.x + arm.x * r, z = p.z + arm.z * r
       const y = beaver.position.y + arm.y * r
-      if (y < ground(x, z) + 0.35 || clear(x, z, y)) {
+      if (y < ground(x, z) + 0.35 || blocked(x, z, y)) {
         distance = Math.max(0, r - 0.35)
         break
       }
     }
     if (ground.crownReach) distance = ground.crownReach(beaver.position,arm,distance)
+    // Only the line to the pilot cuts the arm short. A roof corner beside it
+    // matters where the camera rests, so the near plane has room there.
+    const clear = sweptCamera(blocked,p.yaw,aspect)
+    while (distance > 0 && clear(p.x + arm.x * distance, p.z + arm.z * distance,
+      beaver.position.y + arm.y * distance)) distance = Math.max(0, distance - 0.25)
     distance = p.flightArm = recoverReach(p.flightArm,distance,p.frameTime)
     cam.position.addScaledVector(arm, distance)
     beaver.visible = distance > 0.65

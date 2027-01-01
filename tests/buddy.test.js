@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { Scene } from 'three'
 import campus from '../public/data/campus.json'
 import { grid, walk } from './terrainFixture'
 import { buildingIndex } from '../src/gameplay/geo'
@@ -7,6 +8,7 @@ import { placeBuilding } from '../src/world/kit/foundations'
 import { obstruction } from '../src/gameplay/navigation'
 import { buddyAt, companion, dismiss, follow } from '../src/gameplay/buddy'
 import { friendship } from '../src/gameplay/friends'
+import { walkers } from '../src/gameplay/walkers'
 import { lobby, enter, leave, handle, prune, hold } from '../rooms/state'
 import { advanceMotion, studentPosition } from '../rooms/motion'
 import { loadPaths, advanceBuddy } from '../rooms/buddies'
@@ -415,4 +417,64 @@ test('a buddy already near a rail can back away to go around the end', () => {
   }
   expect(prev.x).toBeGreaterThan(0)
   expect(Math.hypot(prev.x - goal.x, prev.z - goal.z)).toBeGreaterThan(0.66)
+})
+
+// The one walker on the Mall crossing, which runs along z = -26.
+function soloWalker(ground) {
+  const tick = walkers(new Scene(), { buildings: [], paths: [] }, ground, () => false)
+  const player = { x: -22, z: -26, yaw: 0 }
+  let time = 0
+  const run = (ms, each) => {
+    let found
+    for (const end = time + ms; time < end; ) {
+      time += 50
+      found = tick(time, { x: player.x, z: player.z }, false, 9, player, {}, 0, 'walk').friend
+      each?.(found)
+    }
+    return found
+  }
+  return { tick, player, run }
+}
+
+test('a solo buddy climbs the same steps that a room buddy does', () => {
+  // One tall 0.2 m riser between the footway and the visitor.
+  const { tick, player, run } = soloWalker((x) => (x > -16 ? 0.2 : 0))
+  run(50)
+  expect(tick.follow(0)).toBe(true)
+  Object.assign(player, { x: -12, z: -26 })
+  run(12000)
+  const at = tick.where(0)
+  expect(Math.hypot(at.x - player.x, at.z - player.z)).toBeLessThan(2.1)
+})
+
+test('a recruit keeps facing their way and walks home to the footway without a jump', () => {
+  const { tick, player, run } = soloWalker(() => 0)
+  // Standing in the way, so that they have stepped off the footway.
+  let friend = run(50)
+  for (let i = 0; i < 200 && Math.abs(friend.Z + 26) < 0.6; i++) friend = run(50)
+  expect(Math.abs(friend.Z + 26)).toBeGreaterThanOrEqual(0.6)
+  const was = friend.X
+  run(50)
+  expect(Math.abs(friend.X - was)).toBeGreaterThan(0.04)
+  const heading = Math.sign(friend.X - was) * (Math.PI / 2)
+  expect(tick.follow(0)).toBe(true)
+  // Waiting beside a visitor who is already close, they do not turn away.
+  Object.assign(player, { x: friend.X, z: friend.Z + 1.5 })
+  run(50)
+  expect(Math.sin(friend.buddy.yaw - heading)).toBeCloseTo(0, 5)
+  expect(Math.cos(friend.buddy.yaw - heading)).toBeCloseTo(1, 5)
+  Object.assign(player, { x: -22, z: -20 })
+  run(4000)
+  expect(tick.follow(null)).toBe(true)
+  Object.assign(player, { x: 60, z: 60 })
+  let last = { x: friend.X, z: friend.Z },
+    most = 0
+  for (let i = 0; i < 300; i++) {
+    run(50)
+    const at = tick.where(0)
+    most = Math.max(most, Math.hypot(at.x - last.x, at.z - last.z))
+    last = at
+  }
+  expect(friend.buddy).toBeNull()
+  expect(most).toBeLessThan(0.25)
 })

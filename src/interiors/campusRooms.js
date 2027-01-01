@@ -75,6 +75,12 @@ const plans = {
   '091': ['Beckman Auditorium', halfWidth, halfDepth, 14.3, weddingCake, '#794237'],
 }
 
+// A hemisphere's ground colour is what lights a ceiling. Only rooms whose real
+// ceiling is timber or gilt keep the tan bounce; plaster stays near white.
+const warmCeilings = [
+  '001', '014', '016', '019', '023', '024', '026', '027', '040', '057', '061', '080', '091',
+]
+
 export const namedRoom = (code) => code === '043' ? 'Fairchild · Reading room' : plans[code]?.[0]
 
 function threshold({ box, panel, d }, base) {
@@ -203,7 +209,9 @@ export function campusRoom(code,level,staged,footprints) {
     ...features.floor,
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
-  const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
+  // Other floors of a timber building are ordinary plaster.
+  const bounce = !detail && warmCeilings.includes(code) ? 0xd0ad91 : 0xe4e0da
+  const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, bounce)
   if (skylight) sky.groundColor.set('#fcfaf8')
   if (code === '093') sky.groundColor.set('#fbf8f1')
   const sun = new T.DirectionalLight(open ? 0xfff5e0 : 0xffebd0)

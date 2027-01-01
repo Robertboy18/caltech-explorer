@@ -1,5 +1,6 @@
 import { CanvasTexture, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace }
   from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { hall, datedCorner, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot,
   techDoor, techSouthPanes, northPane }
   from './hallPlan'
@@ -385,7 +386,8 @@ export function hallNameplate(scene, terrace) {
     at = geometry.attributes.position,
     middle = facetDepth(0, westPierSpan)
   for (let i = 0; i < at.count; i++) at.setZ(i, facetDepth(at.getX(i), westPierSpan) - middle)
-  const mesh = new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.28 }))
+  const mesh = new Mesh(geometry,
+    dimAtNight(new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.28 })))
   mesh.position.set(-77.5 - middle - 0.04, terrace + 3.33, 92)
   mesh.rotation.y = -Math.PI / 2
   mesh.userData.prepareShader = true

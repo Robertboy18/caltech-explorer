@@ -1,4 +1,4 @@
-"""Bake soft sky exposure on the game's 68 olive sprays using GLES 3.
+"""Bake soft sky exposure on the game's olive sprays using GLES 3.
 Run OLIVE_PROBE=1 SCENES=motion VISUAL_ONLY=1 node scripts/realism.mjs olive.
 Pipe the resulting olive-probe.json to this script on an idle rendering
 machine with NVIDIA hardware EGL and Pillow. Only generated positions and leaf
@@ -113,7 +113,7 @@ void main() {
 FRAGMENT = """#version 300 es
 precision highp float;
 uniform highp sampler2D leaves;
-uniform vec3 panels[204];
+uniform vec3 panels[CARDS*3];
 out vec4 result;
 void main() {
   int k=int(gl_FragCoord.x);
@@ -126,7 +126,7 @@ void main() {
   float r=sqrt(1.-y*y);
   vec3 direction=vec3(r*cos(a),y,r*sin(a));
   float sky=1.;
-  for(int i=0;i<68;i++){
+  for(int i=0;i<CARDS;i++){
     if(i==card) continue;
     vec3 origin=panels[i*3], u=panels[i*3+1], v=panels[i*3+2];
     vec3 normal=cross(u,v);
@@ -143,13 +143,15 @@ void main() {
   result=vec4(sky,sky*max(direction.x,0.),sky*max(-direction.x,0.),1.);
 }
 """
-WIDTH, HEIGHT = 68 * 4, 4096
+HEIGHT = 4096
 
 
 def render(program, packet):
     positions = packet["positions"]
-    if len(positions) != 68 * 18:
-        raise ValueError("expected 68 two-triangle sprays")
+    cards = len(positions) // 18
+    if len(positions) != cards * 18:
+        raise ValueError("expected two-triangle sprays")
+    WIDTH = cards * 4
     vectors = []
     for i in range(0, len(positions), 18):
         vectors.extend(positions[i : i + 3])
@@ -180,7 +182,9 @@ def render(program, packet):
     bind("glGenerateMipmap", None, U)(target)
     bind("glUseProgram", None, U)(program)
     loc = bind("glGetUniformLocation", Int, U, S)(program, b"panels[0]")
-    bind("glUniform3fv", None, Int, Int, P)(loc, 204, (c.c_float * 612)(*vectors))
+    bind("glUniform3fv", None, Int, Int, P)(
+        loc, cards * 3, (c.c_float * (cards * 9))(*vectors)
+    )
     bind("glViewport", None, Int, Int, Int, Int)(0, 0, WIDTH, HEIGHT)
     bind("glDrawArrays", None, U, Int, Int)(4, 0, 3)
     out = (c.c_ubyte * (4 * WIDTH * HEIGHT))()
@@ -207,4 +211,5 @@ def render(program, packet):
 if __name__ == "__main__":
     source = json.loads(sys.stdin.read(1_000_000))
     display, context, renderer, version = hardware()
-    link((VERTEX, FRAGMENT), lambda program: render(program, source))
+    fragment = FRAGMENT.replace("CARDS", str(len(source["positions"]) // 18))
+    link((VERTEX, fragment), lambda program: render(program, source))

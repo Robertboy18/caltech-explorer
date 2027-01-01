@@ -54,7 +54,8 @@ export function seedFrontage(x,z) {
 function otherFrontages(x,z,h,pad){
   // Keep the raised terrace accessible from the two lateral flights.
   if(h<2.7 && Math.abs(x+43.78)<pad+.1 && Math.abs(z-36.23)<7+pad)return true
-  if(h>2.5)return false
+  // Nothing here is taller than the Wilson service court wall.
+  if(h>2.85)return false
   if(h<1.3 && Math.abs(x+196)<11+pad && Math.abs(z+272.25)<1.65+pad)return true
   if(h<2.41 && Math.abs(x+235)<1.9+pad && Math.abs(z+303)<1.8+pad)return true
   // Indexed, not destructured: this runs several times a frame.

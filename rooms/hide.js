@@ -17,6 +17,7 @@ import { packPose } from '../src/together/protocol.js'
 import spots from './hideSpots.json' with { type: 'json' }
 import { ground, arrivalBlock, cannonBase } from './playfield.js'
 import { cannonHeight } from './objects.js'
+import { onWalkway } from './walkways.js'
 import { walkStep, obstructed } from './motion.js'
 import { releaseWorld, disembark } from './world.js'
 import { tourCommand } from './tours.js'
@@ -102,6 +103,7 @@ export function forbidden(s, p, msg) {
 }
 
 function footing(x, z, y) {
+  if (onWalkway(x, z, y)) return centi(y)
   const near = around.flatMap((u) => around.map((v) => ground(x + u, z + v)))
   return centi(Math.max(Math.min(...near) - give, Math.min(Math.max(...near) + give, y)))
 }
@@ -167,7 +169,7 @@ function begin(s, r, now) {
     // A move from wherever they were must not count as a landing.
     delete p.exiting
     p.pose = stand(area, seekers.includes(p.id) ? base : gather, s.carts, taken)
-    Object.assign(p, { lastMove: now, credit: undefined, trail: undefined, tagAt: undefined })
+    Object.assign(p, { lastMove: now, credit: undefined, owed: undefined, trail: undefined, tagAt: undefined })
     return tell([p.id], 'place', { pose: p.pose })
   })
 }
@@ -350,8 +352,10 @@ const actions = {
     let hit,
       least = Infinity
     for (const id of r.players) {
-      if (!uncaught(s, id)) continue
-      for (const spot of lately(find(s, id), now)) {
+      const target = find(s, id)
+      // Nobody with a dropped link is on a screen to be tagged.
+      if (!uncaught(s, id) || !target || target.until) continue
+      for (const spot of lately(target, now)) {
         const d = apart(spot, p.pose)
         if (d < least && inTagReach(p.pose, spot) && inSight(s, p.pose, spot)) {
           hit = id
@@ -398,8 +402,12 @@ export function roundStep(s, p, pose, now) {
     p.lastMove = now
   } else {
     const role = r.seekers.includes(p.id) ? gait.run : gait.walk
-    const pace = old.crouch && pose.crouch ? gait.crouch : role
-    if (!walkStep(s, p, next, now, pace * leeway)) return false
+    // Standing up is paced as a crouch too, or changing stance in every other
+    // message would walk a crouched body at full speed. Part of that step was
+    // walked upright, though, so the rest of the role's pace is lent to it.
+    const pace = old.crouch ? gait.crouch : role
+    const upright = pose.crouch ? pace : role
+    if (!walkStep(s, p, next, now, pace * leeway, upright * leeway)) return false
     const deck = cannonHeight(s, next, now)
     if (deck != null) next = { ...next, y: cannonBase + deck }
   }

@@ -1,6 +1,7 @@
 import { trackEdge } from '../world/athletics/trackSurface'
 import { districtColor } from '../world/city/districtBlocks'
 import { ladderShader } from '../world/grounds/hillCrossing'
+import { roadMarkShader } from '../world/grounds/roadMarkings'
 import { flightMaterials } from '../engine/flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
@@ -149,7 +150,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         uniform float night, damp;
       #endif
       ` +
-      joints + courtPaving + lindeGrid + ladderShader +
+      joints + courtPaving + lindeGrid + ladderShader + roadMarkShader +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -476,6 +477,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
    }
    float roadFootprint=length(fwidth(campus));
+   vec2 roadSpan=fwidth(campus);
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
    vec2 road=texture2D(roads,roadUV).rg;
    float verge=(road.r*255.-128.)/127.;
@@ -497,6 +499,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        cover=mix(exact,cover,smoothstep(.21,.65,roadFootprint));
      }
      base=mix(base,stripe,cover);
+     vec2 marks=roadMarks(campus,roadSpan);
+     base=mix(mix(base,vec3(.87,.56,.069),marks.x),vec3(.98,.91,.74),marks.y);
      lawnMask=0.;
      pavement=0.;
    }else if(verge<.62){
@@ -534,11 +538,13 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // Open tree wells and bark behind the bleachers. Keep the two
    // concrete pads and crosswalks in the underlying Facilities map.
    bool courtBeds=x> -39.95 && x< -35.20 && z>210.48 && z<364.86;
+   // Bare soil, not lawn, along the Braun Athletic Center's Wilson front.
+   bool braunSoil=x> -237.4 && x< -227.5 && z>391.3 && z<446.2;
    // Under a trunk the baked shade reduces the contrast of the
    // planting mask. Recover the bed there without tinting the curb.
    if(courtBeds || chenBed) lawnMask=max(lawnMask,smoothstep(.002,.016,base.g-max(base.r,base.b)));
-   if((northBeds || wilsonMedian || gateBeds || courtBeds || chenBed) && lawnMask>.01){
-     vec3 chips=chenBed?vec3(.272,.214,.156):courtBeds?vec3(.165,.113,.081):
+   if((northBeds || wilsonMedian || gateBeds || courtBeds || chenBed || braunSoil) && lawnMask>.01){
+     vec3 chips=chenBed?vec3(.33,.22,.135):braunSoil?vec3(.235,.16,.104):courtBeds?vec3(.165,.113,.081):
        gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
      if(courtBeds) chips*=clamp(.52+1.74*base.g,.61,1.);
      base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);

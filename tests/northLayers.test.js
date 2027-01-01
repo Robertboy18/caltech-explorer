@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { bechtel } from '../src/world/bechtel/bechtel'
 import { residenceFloor } from '../src/world/bechtel/northResidence'
 import { createContacts } from '../src/gameplay/contacts'
@@ -382,4 +383,22 @@ test.each([
     else expect(obstruction(at,empty,floor,p.x,p.z)).toBeFalsy()
   }
   expect(spawn.mode).toBe(mode)
+})
+
+// onUpperWalk lives in main.js, which cannot load without the page.
+function onUpperWalk(p, footing) {
+  const [source] = readFileSync('src/main.js', 'utf8').match(/function onUpperWalk\(\)\{[\s\S]*?\n\}/)
+  return new Function('stairY', 'mode', 'rooms', 'fleet', 'footing', 'p', 'ground', 'inCatalina',
+    source + '\nreturn onUpperWalk()')(undefined, 0, {}, {}, footing, p, ground, () => false)
+}
+
+test('the ground-level stair passage still counts as the ground for routes and prompts', () => {
+  const p = { x: right, z: -323.36 }
+  const floor = residenceFloor(ground, p)
+  expect(floor.level()).toBe(0)
+  expect(onUpperWalk(p, floor)).toBe(false)
+  Object.assign(p, { x: right, z: north })
+  floor.restore(2)
+  expect(floor.level()).toBe(2)
+  expect(onUpperWalk(p, floor)).toBe(true)
 })

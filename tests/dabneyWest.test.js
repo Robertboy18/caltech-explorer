@@ -27,9 +27,9 @@ function front(start = 3) {
     tread:steps.add, contacts,
   }
   historicFront(batch, { code:'040', base:grade, h:10.5 }, x,z,X,Z, () => grade)
-  const blocked = (u,depth,y) => {
+  const blocked = (u,depth,y,radius=.06) => {
     const [a,h,b] = pt(u,y,depth)
-    return contacts.hits(a,b,.06,h,h+.01)
+    return contacts.hits(a,b,radius,h,h+.01)
   }
   const tread = (u,d) => {
     const [a,,b] = pt(u,0,d)
@@ -118,4 +118,23 @@ test('the pulls attach to the timber and the two upper posts stand clear of maso
   for(const {across,out,r} of posts.filter(p=>p.r<.04 && p.out<1.28))
     expect(boxes.some(b=>Math.abs(across-b.across)<b.w/2 && b.h>.32 &&
       Math.abs(b.y-1.33)<b.h/2 && b.out+b.d/2>=out-r)).toBe(false)
+})
+
+test('nobody on foot can bring the lens into the caps of the west door cheeks', () => {
+  const { boxes,blocked } = front()
+  const caps = boxes.filter(b => b.c === '#aa9f8f')
+  expect(caps).toHaveLength(6)
+  // A corner of the near plane reaches .33 m from the eye, and the upper
+  // cap stands at eye height. A walker's body is .22 m wide of centre.
+  for (const cap of caps)
+    for (const side of [-1,1])
+      for (const out of [cap.out-cap.d/2+.05, cap.out, cap.out+cap.d/2-.05])
+        expect(blocked(cap.across+side*(cap.w/2+.33), out, .5, .22),
+          [cap.across,out,side].map(v => v.toFixed(2)).join()).toBe(true)
+  // The way up between each handrail and its cheek stays open.
+  for (const s of [-1,1])
+    for (const out of [.82,1.34,2,2.71,3]) {
+      expect(blocked(s*.55, out, 1.4, .22)).toBe(false)
+      if (out > 1.5 && out < 2.3) expect(blocked(s*1.7, out, 1.4, .22)).toBe(false)
+    }
 })

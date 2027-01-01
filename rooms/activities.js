@@ -235,7 +235,9 @@ export function tickActivities(s, now) {
         )
       }
       changed = true
-    } else if (shootingOut(s) && !h.ball && now - (h.last ?? h.start) > unshot) {
+      // Starting again does not renew the wait for a first throw.
+    } else if (shootingOut(s) && !h.ball &&
+        now - (h.last ?? h.start - (shootingOut(s).held?.[h.id] ?? 0)) > unshot) {
       // Others are waiting for the station.
       roundOver(s, h, now, true)
       changed = finish(a, 'hoops', 'Practice ended.')

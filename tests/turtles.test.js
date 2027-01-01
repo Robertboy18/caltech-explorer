@@ -90,6 +90,23 @@ test('each basin can be culled per camera and its bounds contain swimming loops 
   }
 })
 
+test('turtles behind the camera keep swimming without asking for a repaint', () => {
+  const {scene,update,budget}=frame()
+  const camera=new T.PerspectiveCamera(65,16/9,.1,500)
+  camera.position.set(8,1,107)
+  camera.lookAt(8,0,97)
+  expect(update(0,camera.position,camera,camera)).toBe(true)
+  camera.lookAt(8,1,150)
+  const bodies=scene.children.find(m=>m.material.isMeshStandardMaterial)
+  const matrix=bodies.instanceMatrix.version
+  expect(update(50,camera.position,camera,camera)).toBe(false)
+  // A turn, mirror or window can still draw them before the next tick.
+  expect(budget()).toBeGreaterThan(0)
+  expect(bodies.instanceMatrix.version).toBeGreaterThan(matrix)
+  // Indoors the camera is not where the window looks from.
+  expect(update(100,camera.position,camera,null)).toBe(true)
+})
+
 test('red-eared sliders have individual adult-scale shells and rest on the stones or in water',()=>{
   const {scene,update}=frame()
   update(2500,{x:14,y:1,z:89})

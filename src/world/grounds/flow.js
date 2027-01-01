@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 
 export const flowTime = { value: 0 }
 
@@ -54,7 +55,7 @@ export function jets(scene, x, y, z) {
         `,
           )
       }
-      const cloud = new T.Points(g, mat)
+      const cloud = new T.Points(g, dimAtNight(mat))
       cloud.position.set(x, y, z)
       cloud.userData.jetRadius = radius
       scene.add(cloud)

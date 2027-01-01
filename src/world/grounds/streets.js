@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { crossingPosts, crossingLights } from './crossingSignals'
 import { tennisStop, stopSolids } from '../athletics/tennisVerge'
 import { junctions } from '../../materials/surfacePixels'
@@ -28,6 +29,8 @@ export const wilsonBlade = {
   x: junctions[0][0] - 10, z: junctions[0][1] - 9, a: pi / 2,
   width: 1.041, tall: .29, height: 3, edge: .085,
 }
+// A lamp farther off than this is about a pixel across. Estimated.
+const lampSight = 200
 export function phase(seconds, axis) {
   const t = (seconds + axis * 24) % 48
   return t < 19 ? 2 : t < 22 ? 1 : 0
@@ -300,7 +303,9 @@ export function streetLights(scene, ground) {
   scene.add(
     new T.Mesh(
       g,
-      new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 1 / 255, depthWrite: false }),
+      dimAtNight(
+        new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 1 / 255, depthWrite: false }),
+      ),
     ),
   )
   const bulbs = new T.InstancedMesh(
@@ -316,11 +321,24 @@ export function streetLights(scene, ground) {
     bulbs.setMatrixAt(k, m.makeRotationY(a).scale(size).setPosition(x, y, z))
   })
   scene.add(bulbs)
+  const lamps = lights.map(([x, y, z, , , , radius = .164]) =>
+    new T.Sphere(new T.Vector3(x, y, z), radius))
+  const frustum = new T.Frustum(), projection = new T.Matrix4()
+  function inView(view) {
+    view.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse))
+    return lamps.some((lamp) =>
+      lamp.center.distanceTo(view.position) < lampSight && frustum.intersectsSphere(lamp))
+  }
   let last = -1
-  return (now) => {
+  // Returns true when lamps in `view` change, so that a still view is
+  // repainted. Leave it out to hear of every change.
+  return (now, view) => {
     const t = Math.floor(now / 1000) % 48
-    if (t === last) return
-    last = t
+    const state = phase(t, 0) * 3 + phase(t, 1)
+    if (state === last) return false
+    last = state
     lights.forEach(([, , , , axis, j], k) =>
       bulbs.setColorAt(
         k,
@@ -332,5 +350,6 @@ export function streetLights(scene, ground) {
       ),
     )
     bulbs.instanceColor.needsUpdate = true
+    return !view || inView(view)
   }
 }

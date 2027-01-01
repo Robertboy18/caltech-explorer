@@ -24,7 +24,7 @@ const asking = 5000, returning = 3000
 /**
  * @param {object} options
  * @param {()=>object|undefined} options.room  the joined room (main's social):
- *   football, send(msg), now(), drawn(id)
+ *   football, send(msg), now(), drawn(id), racing(), hiding()
  * @param {Element|undefined} options.root  the #hud element
  * @param {{x:number, z:number}} options.p  my player
  * @param {()=>({x:number, z:number, yaw:number}|null)} options.pose  null while
@@ -149,8 +149,11 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
     place({ x, z, yaw: yawFromFace(record.pitch, 0, -1) })
   }
 
+  // A round of hide-and-seek holds whoever is in it: no cards, and no moving.
+  const hiding = () => Boolean(room()?.hiding?.())
+
   function watch() {
-    if (!record) return
+    if (!record || hiding()) return
     watching = waived = record.id
     countdown = null
     unlock()
@@ -178,7 +181,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   // Whether standing where I am should put me in the match.
   const pulled = () => running() && !stale() && !mine() && !soloActive() && canPlay() && !full(record) &&
-    !room()?.racing?.() &&
+    !room()?.racing?.() && !hiding() &&
     ![waived, dismissed, watching].includes(record.id) &&
     outsideBy(court(record.pitch, record.format), p.x, p.z) <= joinsWithin
 
@@ -192,7 +195,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
   }
 
   function shown() {
-    if (!running() || holding()) return null
+    if (!running() || holding() || hiding()) return null
     const dismiss = () => {
       dismissed = record.id
       countdown = null

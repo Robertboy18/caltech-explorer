@@ -4,10 +4,10 @@ import { frameHud } from './ui/frameHud'
 import { spaceAt } from './interiors/buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './app/drag'
-import { leaveKey } from './app/keys'
+import { leaveKey, shiftHeld } from './app/keys'
 import { lightweight, profiles, qualityController, readQuality } from './engine/quality'
 import { checkForUpdate, installButton, saveCampus } from './app/install'
-import { frameStats } from './engine/frameStats'
+import { frameStats, movement } from './engine/frameStats'
 import { carts } from './gameplay/carts'
 import { roll, stopRolling, cruise } from './gameplay/momentum'
 import { fountainClock } from './world/grounds/flow'
@@ -16,7 +16,7 @@ import { kelloggClock } from './world/throop/throopClock'
 import { terraceBeds } from './world/keck/keckEngineering'
 import { instituteBeds } from './world/beckman/institute'
 import { alignPaths } from './world/grounds/alignPaths'
-import { followOrbit, seatYaw, squatDrop } from './gameplay/bike'
+import { followOrbit, ridingPitch, seatYaw, squatDrop } from './gameplay/bike'
 import { renderBikeShadow, prepareRiderShadow } from './engine/bikeShadow'
 import {
   cannonAboard,
@@ -33,8 +33,8 @@ import { parseView, report, viewLink } from './app/report'
 import { keepPlace, keptPlace } from './app/resume'
 import { roomObjects } from './interiors/roomObjects'
 import { cannonCrew } from './gameplay/cannonCrew'
-import { hardStop, walkUp } from './together/movement'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './gameplay/motion'
+import { hardStop, walkUp, cartCrowded, knocks, firmly } from './together/movement'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin, cartRolls } from './gameplay/motion'
 import { catalinaWalk, inCatalina } from './world/catalina/catalinaAccess'
 import { patioChair } from './world/catalina/catalinaPatio'
 import { residenceFloor } from './world/bechtel/northResidence'
@@ -50,7 +50,7 @@ import { lobbyDoors } from './world/watson/watson'
 import { slidingDoors } from './world/spalding/spalding'
 import { streetLights } from './world/grounds/streets'
 import { surfaceBake } from './materials/surfaceBake'
-import { flightBlocked, obstruction } from './gameplay/navigation'
+import { flightBlocked, obstruction, viewBlocked } from './gameplay/navigation'
 import { loadHeights, loadTerrain } from './engine/heights'
 import { chat, student, studentCount } from './gameplay/students'
 import { friends, friendChanges } from './gameplay/friends'
@@ -120,7 +120,7 @@ const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).
 // Read before any wait. A new release can reload the page during startup, and a
 // new visit must have forgotten the last one's place before it does.
 const kept = keptPlace(location.hash, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
-const [data, terrain, stars, relief, points, events] = await Promise.all([
+let [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
   load('stars'),
@@ -219,6 +219,8 @@ const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain, ground.edge)
+// Only the build reads the height grids. Let their megabytes go.
+terrain = relief = null
 await fields.finish()
 await shaders
 shaders = undefined
@@ -444,7 +446,7 @@ const sight = (x, z, y) =>
     : (mode === 1 && (inFlightShade(x, z, y) || beamAtLens(x, z, y))) ||
       (mode !== 1 && gardenScreen(x, z, y, ground)) ||
       (fleet.active && fleet.parked(x, z, .09, y)) ||
-      obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
+      viewBlocked(buildingAt, wet, ground, x, z, y, cannonMetal)
 const bikeSolid = (x, z, wheel, shared, surface = ground) =>
   fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius,
     surface===footing ? cartClearance(x,z) : undefined) ||
@@ -467,9 +469,23 @@ function aroundPeople(from, dx, dz, dt) {
   const end = walkUp(from, to, people, dt, match.elbow())
   return [end.x - from.x, end.z - from.z]
 }
+// A cart too slow to knock anyone down stops short of them, as a room requires.
+function cartStopped(x, z, from) {
+  if (fleet.blocked(x, z, p.yaw, from)) return true
+  if (social?.connected ? firmly(p.speed, social.world.motion.rules) : knocks(p.speed)) return false
+  const floor = ground(from.x, from.z)
+  const people = [
+    ...updateWalkers.near()
+      // A companion halts right at the tail, and must not pin the cart there.
+      .filter((v) => !v.fall && v.buddy?.owner !== 1 && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
+      .map((v) => ({ x: v.X, z: v.Z })),
+    ...(social?.near(from) ?? []),
+  ]
+  return cartCrowded(from, { x, z, yaw: p.yaw }, people)
+}
 function onUpperWalk(){
   if (stairY === undefined)
-    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() !== undefined
+    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() > 0
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
   return stairY>ground(p.x,p.z)+clearance
 }
@@ -961,7 +977,7 @@ const soccer = kickaround(scene, ground, $('#hud'), () => social?.connected
   : undefined, {
   p,
   canKick: () => mode === 0 && canPlay(),
-  sprint: () => !!(keys.ShiftLeft || sprinting),
+  sprint: () => shiftHeld(keys) || sprinting,
   audio: () => musicOutput() ?? ambient.output,
 })
 // A match against the CPUs on either pitch.
@@ -975,7 +991,7 @@ const match = matchPlay({
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
   !photo && !p.seat && !p.knockdown && !p.fall && !roundHeld
 const kickOffer = () => mode === 0 && canPlay()
-  ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
+  ? soccer.offer(p, () => shiftHeld(keys) || sprinting) : undefined
 const rooms = places(p, replay, () => {
   // A round has the prompt to itself: a tag, or nothing. No doors or seats.
   if (roundHeld) return hide.offer()
@@ -1051,6 +1067,7 @@ const navigation = directions({
     bikeBlocked,
     cartBlocked: (x, z) => fleet.parked(x, z, .52) ||
       obstruction(buildingAt, wet, ground, x, z, undefined, true, false, .52),
+    cartRolls: (from, to) => cartRolls(ground, from, to),
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
@@ -1092,6 +1109,8 @@ const navigation = directions({
 hide.attach(hideHud($('#hud')))
 const practice = soloHide({
   scene, ground, p, cam, modal,
+  // Up a walkway's stair or on the cannon, the visitor is out of ground reach.
+  height: () => stairY ?? perch ?? footing(p.x, p.z),
   // Computer players walk the ground itself, not the visitor's stairs.
   blocked: (x, z) => fleet.parked(x, z, .22) || obstruction(buildingAt, wet, ground, x, z),
   place(pose) {
@@ -1300,7 +1319,7 @@ onkeydown = (e) => {
       if (!e.repeat) games.shoot()
       return
     }
-    if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
+    if (games.frozen || !/^(Key[WASD]|Shift(Left|Right)|Arrow.+)$/.test(e.code)) return
   }
   // Space and F kick a ball in reach. Neither does anything else on foot.
   soccer.down(e.code, e.repeat)
@@ -1430,7 +1449,7 @@ const miniView = { x: 0, z: 0, r: 128, mini: true }
 const miniCanvas = $('#mini canvas')
 let friendsMoved = false
 let mapX, mapZ, mapYaw, mapTime = -Infinity
-let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
+let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false, turnedAt = -Infinity
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
 // Most losses restore within a moment. Say something when this one does not.
@@ -1462,7 +1481,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   clearTimeout(lostTimer)
   lostNotice.replaceChildren()
   renderer.info.autoReset = false
-  if (graphics.choice === 'auto') graphics.select('auto', performance.now())
+  graphics.restored(performance.now())
   applyGraphics()
   drawn = null
   rooms.invalidate()
@@ -1480,7 +1499,7 @@ function frame(now) {
   // A queued frame can predate initialization or WebGL restoration.
   // Running exponential camera damping backwards can invert the view.
   now = Math.max(now, last)
-  updateSignals(now)
+  if (updateSignals(now, cam) && !photo) drawn = null
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
@@ -1491,7 +1510,7 @@ function frame(now) {
   }
   // The interval ending now belongs to the preceding render. Never train
   // on sky animation, hover, loading, cached frames or a hidden tab.
-  const measuring = activeFrame && !document.hidden && !dialog.open
+  const measuring = !document.hidden && !dialog.open && movement(activeFrame, now - turnedAt)
   stats.record(delta * 1000, measuring && now > startup + 1200, renderer.info.render)
   renderer.info.reset()
   if (graphics.observe(now, measuring)) {
@@ -1513,7 +1532,7 @@ function frame(now) {
   social?.move(dt)
   if (games.frozen) reset()
   syncCrouch(dt)
-  const fast = keys.ShiftLeft || sprinting
+  const fast = shiftHeld(keys) || sprinting
   let step = dt * (match.speed(fast) ?? hide.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
   if (crouch.on) step = Math.min(step, dt * gait.crouch)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
@@ -1561,9 +1580,9 @@ function frame(now) {
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
     s = 0
-    p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
+    p.pitch = ridingPitch(p.pitch, p.firstPerson, !!fleet.active)
   }
-  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
+  if(fleet.active && oldYaw!==p.yaw && cartStopped(p.x,p.z,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
   let a = Math.sin(framed ?? p.yaw),
     b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
@@ -1609,7 +1628,7 @@ function frame(now) {
       dx,
       dz,
       (x, z) => {
-        if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if(fleet.active)return cartStopped(x,z,p)
         if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt
@@ -1744,7 +1763,8 @@ function frame(now) {
     photo || starGuide, fleet.active, walk)
   if (onMatchCamera) match.camera(cam, dt)
   setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
-  if (doors(p,dt)) drawn = null
+  // Flying over or standing indoors does not open the doors on campus.
+  if (doors(mode === 1 || rooms.inside ? null : p, dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
@@ -1766,7 +1786,7 @@ function frame(now) {
         ? null : state.friend
     if (!nearby) talk.hidden = true
     marketPrompts.update(!games.running && !photo && !roundHeld)
-    animate = swim(now, cam.position, cam) || state.active
+    animate = swim(now, cam.position, cam, rooms.inside ? null : cam) || state.active
     friendsMoved = true
     lastUpdate = now
   } else if (photo && !drawn) {
@@ -1829,6 +1849,7 @@ function frame(now) {
   previousYaw = p.yaw
   previousPitch = p.pitch
   previousOrbit = p.orbit
+  if (turning) turnedAt = now
   if (rooms.inside) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.

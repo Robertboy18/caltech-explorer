@@ -149,7 +149,8 @@ export function photographicLight(renderer) {
   }
   vec3 smallest(vec3 a, vec3 b){return abs(a.z)<abs(b.z)?a:b;}
   float occlusion(float d, float noise){
-    if(d>310.)return 0.;
+    // Window glass writes no depth, so a room's views keep the far plane.
+    if(d>310.||d>=limits.y*.999)return 0.;
     vec2 dx=vec2(stepUV.x,0.),dy=vec2(0.,stepUV.y);
     vec3 P=vec3((at-.5)*lens,-1.)*d;
     vec3 X=smallest(positionAt(at+dx)-P,P-positionAt(at-dx));
@@ -240,13 +241,18 @@ export function photographicLight(renderer) {
       }
     }
     const background = scene.background, autoClear = renderer.autoClear
+    let done
     try {
       backdrop(renderer)
+      // A mirror clears to the scene's background. Draw the floor while the
+      // room still has its sky, before the campus pass is protected below.
+      done = reflectAhead(renderer, scene, cam, true)
       renderer.clearDepth()
       renderer.autoClear = false
       scene.background = null
       renderer.render(scene, cam)
     } finally {
+      done?.()
       renderer.autoClear = autoClear
       scene.background = background
     }

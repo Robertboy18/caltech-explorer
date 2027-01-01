@@ -70,7 +70,8 @@ test('the close red spikes stand below the lettering inside the Del Mar bed', ()
     quad(a,b,c,d,color) { for (const v of [a,b,c,c,d,a]) record(...v,color) }
   },grid.elevation)
   expect(near).toBe(vertices.length)
-  expect(near/3).toBeLessThan(1800)
+  // Chips and crowded stalks, all in the close batch.
+  expect(near/3).toBeLessThan(4000)
   expect(vertices.filter(v => v[3] === '#cf5140').length).toBeGreaterThan(60)
   const bed = data.surfaces[280][1]
   const cap = grid.elevation(-230.45,-343.32) + 1.94
@@ -199,4 +200,9 @@ test('the lamp arm and diamond stop flight without blocking the ground below', (
     expect(contacts.hits(x,z,.03,y-.02,y+.02)).toBe(true)
     expect(contacts.hits(x,z,.03,.44,2.18)).toBe(false)
   }
+})
+
+test('the Wilson service court wall is solid to its top course', () => {
+  for (const h of [0, 2.4, 2.7, 2.85]) expect(frontageBarrier(-230, -296, h, .22, () => 0), String(h)).toBe(true)
+  expect(frontageBarrier(-230, -296, 2.9, .22, () => 0)).toBe(false)
 })

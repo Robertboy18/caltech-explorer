@@ -11,6 +11,8 @@ const high = levels.indexOf('high')
 // motion proves there is room, spend that headroom on the image instead.
 const sharpness = [1, 1.25, 1.5]
 const compactPixels = 900000
+// How long Auto waits to probe upward after a level proves too much.
+const backoff = 90000
 export const lightweight = level => level === 'low' || level === 'performance'
 const key = 'caltech.quality'
 
@@ -26,7 +28,7 @@ export function readQuality() {
 
 export function pixelRatio(level, dpr, width, height) {
   const { scale, pixels } = profiles[level]
-  const native = lightweight(level) ? 1 : Math.min(level === 'maximum' ? 2 : 1.5, dpr)
+  const native = Math.min(lightweight(level) ? 1 : level === 'maximum' ? 2 : 1.5, dpr)
   return Math.min(native * scale, Math.sqrt(pixels / Math.max(1, width * height)))
 }
 
@@ -90,7 +92,24 @@ export function qualityController(initial = readQuality(), compact = false) {
       /* Session only. */
     }
   }
+  // Memory pressure may have taken the graphics context, so its return never
+  // raises the level. Auto keeps the levels it has given up, gives back what it
+  // had earned above the start (a phone's extra sharpness too) and waits before
+  // climbing again.
+  function restored(now) {
+    if (choice === 'auto') {
+      index = Math.min(index, start)
+      extra = 0
+      retryAt = now + backoff
+    }
+    reset(now)
+  }
   function observe(now, active) {
+    // A gap in a turn. The next interval starts here. See movement().
+    if (active === null) {
+      if (last !== undefined) last = now
+      return false
+    }
     if (active) {
       if (last === undefined && now - lastActive > 2500) {
         clear()
@@ -126,7 +145,9 @@ export function qualityController(initial = readQuality(), compact = false) {
     }
     samples.push(dt)
     windowMs += dt
-    if (!periodic && (windowMs < 1200 || (samples.length < 12 && stalls < 6))) return false
+    // At a few frames a second, waiting for twelve samples takes too long.
+    const sparse = samples.length < 12 && stalls < 6 && windowMs < 2400
+    if (!periodic && (windowMs < 1200 || sparse)) return false
     samples.sort((a, b) => a - b)
     const median = samples[Math.floor(samples.length * 0.5)]
     const p85 = samples[Math.floor(samples.length * 0.85)]
@@ -152,7 +173,7 @@ export function qualityController(initial = readQuality(), compact = false) {
         slow = 0
         return false
       }
-      if (now - promotedAt < 18000) retryAt = now + 90000
+      if (now - promotedAt < 18000) retryAt = now + backoff
       // Drop resolution before changing the scene. A serious stall goes
       // straight to Low instead of waiting for several more sample windows.
       if (extra) {
@@ -184,6 +205,7 @@ export function qualityController(initial = readQuality(), compact = false) {
       return target
     },
     select,
+    restored,
     renderRatio,
     observe,
     reset,

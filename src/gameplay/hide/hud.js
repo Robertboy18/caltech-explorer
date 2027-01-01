@@ -42,7 +42,9 @@ function title({ phase, role }) {
   return role === 'seeker' ? 'Seek' : 'Stay hidden'
 }
 
-const fate = (row) => (row.seeker ? 'seeker' : row.found ? 'found' : 'never found')
+// Someone who left was not outlasting anyone.
+const fate = (row) =>
+  row.out ? 'left' : row.seeker ? 'seeker' : row.found ? 'found' : 'never found'
 
 /** @param {Element} root  where the banner and results go */
 export function hideHud(root) {

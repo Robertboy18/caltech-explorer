@@ -629,7 +629,7 @@ export function surfaces(c, data, atlas = false) {
   if (atlas) libraryPaving(c, true)
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
-  if (atlas) wilson(c)
+  if (atlas) wilson(c, true)
   // The drive between Braun and the track changes to asphalt at
   // the gate. Keep the concrete at the pool crossing and farther west.
   for (const [kind, ring] of data.surfaces) {

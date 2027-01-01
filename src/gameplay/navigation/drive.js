@@ -197,9 +197,10 @@ export async function driveRoute(graph, from, goals, fits, pause = async () => {
 
 /**
  * Whether the cart can go straight from a to b, probed where its own collision
- * test probes. `blocked` pads each point as that test does.
+ * test probes. `blocked` pads each point as that test does, and `rolls` says
+ * whether its tyres can follow the ground from one pose to the other.
  */
-export function cartFits(blocked, margin = 0) {
+export function cartFits(blocked, margin = 0, rolls = () => true) {
   const side = cartHalfWidth / 2 + margin
   const rows = [-side, 0, side]
   const overhang = cartHalfLength * 0.8 + margin
@@ -209,6 +210,8 @@ export function cartFits(blocked, margin = 0) {
     const d = distance(a, b)
     const fx = (b[0] - a[0]) / (d || 1),
       fz = (b[1] - a[1]) / (d || 1)
+    const yaw = Math.atan2(fx, -fz)
+    if (!rolls({ x: a[0], z: a[1], yaw }, { x: b[0], z: b[1], yaw })) return false
     // The body hangs over both ends of the drive.
     for (let s = -overhang; ; s += step) {
       const along = Math.min(s, d + overhang)

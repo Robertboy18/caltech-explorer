@@ -121,6 +121,7 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   } = p
   return {
@@ -143,6 +144,7 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   }
 }
@@ -226,8 +228,11 @@ export function enter(s, key, token, now, owner = false) {
     // The new link holds nothing of who was where.
     blank(s, p.id)
     wake(s, now)
-    if (p.owner) s.host = p.id
-    else designate(s, now)
+    if (p.owner) {
+      // A private draft goes only to the host it was submitted to.
+      if (s.host !== p.id) for (const other of s.players) other.pending = null
+      s.host = p.id
+    } else designate(s, now)
     settle(s, now)
     return p
   }

@@ -12,17 +12,20 @@ vi.mock('../rooms/hideSpots.json', () => ({
       linde: { base: [-150.25, 178.5, 0], gather: [-160.75, 186.25, 0], spots: [] },
       // A start point inside a building still has to put people on open ground.
       houses: { base: [235, 125, 0], gather: [238, 125, 0], spots: [] },
+      catalina: { base: [-330, -230, 0], gather: [-336, -237, 0], spots: [] },
     },
   },
 }))
 
 import { lobby, enter, leave, handle, snapshot, persist, restore, attachment, hold } from '../rooms/state.js'
-import { hideTick } from '../rooms/hide.js'
+import { hideTick, roundStep } from '../rooms/hide.js'
 import { levelled } from '../rooms/hideView.js'
 import { walkStep } from '../rooms/motion.js'
 import { arrivalLevel, cannonBase } from '../rooms/playfield.js'
 import { cannonHeight } from '../rooms/objects.js'
 import { cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
+import { catalinaWalk, stairLane, stairRun } from '../src/world/catalina/catalinaAccess.js'
+import { walkways } from '../rooms/walkways.js'
 import { ground, staticBlock } from '../rooms/playfield.js'
 import { areaFor, inArea, times, scoreRound } from '../src/rules/hide.js'
 import { parkingSpots } from '../src/gameplay/cartStops.js'
@@ -226,7 +229,7 @@ test('speed is capped by role, and the seeker stands still while the others hide
   expect(Math.hypot(seeker.pose.x - post.x, seeker.pose.z - post.z)).toBeLessThan(0.2)
   expect(move(seeker, { ...seeker.pose, yaw: 1 }).event.type).toBe('move')
   expect(seeker.pose.yaw).toBe(1)
-  expect(walk(hider, 5, 1000)).toBe(0)
+  expect(walk(hider, 5, 1000, { crouch: false })).toBe(0)
   tick(times.hiding)
   expect(walk(hider, 5, 6000)).toBe(0)
   expect(walk(hider, 8, 4000)).toBeGreaterThan(3)
@@ -612,4 +615,132 @@ test('a player in a round can walk up the Fleming cannon', () => {
     }
   }
   expect(refused).toEqual([])
+})
+
+test('the rounding allowance is not had again with every step', () => {
+  const s = lobby(crypto.randomUUID(), 0)
+  const p = { id: 1, pose: at(-150.25, 178.5), lastMove: 0, credit: 0 }
+  // 18 steps a second for two seconds, each as long as one alone may be.
+  const step = 5.5 / 18 + 0.029
+  let gone = 0
+  for (let i = 1; i <= 36; i++) {
+    const next = at(p.pose.x + (i % 2 ? -step : step), p.pose.z)
+    if (walkStep(s, p, next, (i * 1000) / 18, 5.5)) {
+      p.pose = next
+      gone += step
+    }
+  }
+  expect(gone).toBeGreaterThan(8)
+  expect(gone).toBeLessThan(2 * 5.5 + 0.04)
+  // Turning on the spot is never too fast, whatever is still owed.
+  p.credit = 0
+  expect(walkStep(s, p, at(p.pose.x + 0.029, p.pose.z), p.lastMove, 2.75)).toBe(true)
+  expect(walkStep(s, p, p.pose, p.lastMove, 11)).toBe(true)
+})
+
+test('standing up in every other message does not lend a crouched walk speed', () => {
+  const { people, seek, move, walk } = rig(2)
+  const [, hider] = people
+  seek()
+  // An honest change of stance in mid-stride is not turned back.
+  expect(walk(hider, 2.5, 2000, { crouch: true })).toBe(0)
+  expect(walk(hider, 5, 1000, { crouch: false })).toBe(0)
+  expect(walk(hider, 2.5, 1000, { crouch: true })).toBe(0)
+  let corrected = 0
+  for (let i = 0; i < 40; i++) {
+    const x = hider.pose.x + (i % 8 < 4 ? -0.5 : 0.5)
+    const result = move(hider, { ...hider.pose, x, crouch: i % 2 === 0 })
+    if (result.event.type === 'correct') corrected++
+  }
+  expect(corrected).toBeGreaterThan(5)
+})
+
+test('standing up straight into a run is not turned back', () => {
+  for (const seeking of [false, true]) {
+    const { s, people, seek, walk } = rig(2)
+    seek()
+    const p = people.find((v) => s.hide.seekers.includes(v.id) === seeking)
+    expect(walk(p, 2.5, 1000, { crouch: true })).toBe(0)
+    // A slow link has left no time in hand.
+    p.credit = 0
+    expect(walk(p, seeking ? 10 : 5, 2000, { crouch: false })).toBe(0)
+  }
+})
+
+test('standing only long enough to move is no faster than the crouching in between', () => {
+  const { s, people, seek, wall } = rig(2)
+  seek()
+  const hider = people.find((p) => !s.hide.seekers.includes(p.id))
+  let now = wall(), gone = 0, way = 1
+  // Seven messages in eight are crouched and still. The other stands and goes
+  // as far as the room will allow.
+  for (let i = 0; i < 160; i++) {
+    now += 100
+    const crouch = i % 8 !== 7
+    const go = (d) => roundStep(s, hider, { ...hider.pose, x: hider.pose.x + way * d, crouch }, now)
+    let d = crouch ? 0 : 6
+    while (!go(d)) d = Math.max(0, d - 0.05)
+    gone += d
+    if (d) way = -way
+  }
+  // Sixteen seconds at those paces, the time in hand at the start and one step lent.
+  expect(gone).toBeGreaterThan(30)
+  expect(gone).toBeLessThan(20 * (0.7 * 2.75 + 0.1 * 5.5) + 0.6 * 5.5 + 0.6 * 2.75)
+})
+
+test('a hider climbs a Catalina stair, and is then out of reach from the court below', () => {
+  const r = rig(2)
+  r.seek('catalina')
+  const [seeker, hider] = r.people
+  // The stair at the south court's gallery, and the walker's own footing on it.
+  const t = walkways.towers.find((o) => Math.hypot(o.x + 343.34, o.z + 241.07) < 0.1)
+  const world = (u, v) => [t.x + t.c * u - t.s * v, t.z + t.s * u + t.c * v]
+  const lane = stairLane / 2, landing = stairRun + 0.4
+  const route = [[-lane, -0.18], [-lane, landing], [lane, landing], [lane, -0.18]]
+  let [x, z] = world(...route[0])
+  let y = t.foot
+  hider.pose = at(x, z, { y })
+  const climb = (u, v) => {
+    const [tx, tz] = world(u, v)
+    const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.25)
+    const [fx, fz] = [x, z]
+    for (let i = 1; i <= n; i++) {
+      x = fx + ((tx - fx) * i) / n
+      z = fz + ((tz - fz) * i) / n
+      y = catalinaWalk(walkways, x, z, y, { hits: () => false })
+      expect(Number.isFinite(y)).toBe(true)
+      const result = r.move(hider, { ...hider.pose, x, z, y })
+      expect(result?.event?.type).not.toBe('correct')
+      expect(Math.abs(hider.pose.y - y)).toBeLessThan(0.02)
+    }
+  }
+  for (const [u, v] of route.slice(1)) climb(u, v)
+  expect(hider.pose.y).toBeGreaterThan(6.5)
+  // Sight is judged from where they stand, not from the court under them.
+  expect(levelled(hider.pose)).toBe(hider.pose)
+  seeker.pose = at(hider.pose.x, hider.pose.z + 3)
+  hider.trail = []
+  expect(mailed(r.tag(seeker), 'miss')).toHaveLength(1)
+  expect(r.s.hide.found).toEqual({})
+})
+
+test('a height claimed beside a walkway is still brought down to the ground', () => {
+  const r = rig(2)
+  r.seek('catalina')
+  const [, hider] = r.people
+  hider.pose = at(-336, -236)
+  r.move(hider, { ...hider.pose, x: -336.3, y: 6.82 })
+  expect(hider.pose.x).toBe(-336.3)
+  expect(hider.pose.y).toBeLessThan(4.7)
+  expect(levelled({ x: -336, z: -236, y: 6.82, yaw: 0 }).y).toBeLessThan(4.7)
+})
+
+test('a hider whose link has dropped cannot be tagged where they were', () => {
+  const r = rig(3)
+  r.seek()
+  const [seeker, hider] = r.people
+  r.face(seeker, hider)
+  leave(r.s, hider, r.wall())
+  expect(mailed(r.tag(seeker), 'miss')).toHaveLength(1)
+  expect(r.s.hide.found).toEqual({})
 })

@@ -8,6 +8,11 @@ export function barnPoint(u, v) {
   return [-13.19 + u*c + v*s, 465.985 - u*s + v*c]
 }
 
+export function barnLocal(x, z) {
+  const dx = x + 13.19, dz = z - 465.985
+  return [dx*c - dz*s, dx*s + dz*c]
+}
+
 // Retain the fall toward the garden beyond the retaining wall. Extra
 // samples apply to this corner only, not whole strips across the map.
 export const barnPatch = height => ({

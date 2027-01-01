@@ -15,7 +15,7 @@ vi.mock('../src/world/houses/northPorch', () => ({ northPorch() {} }))
 vi.mock('../src/world/houses/houseCourts', () => ({ houseSteps() {} }))
 vi.mock('../src/world/jorgensen/jorgensenEntry', () => ({ labEntry() {} }))
 vi.mock('../src/world/annenberg/annenberg', () => ({ stairTreads() {} }))
-vi.mock('../src/world/grounds/lilyEntry', () => ({ lilyEntry() {} }))
+vi.mock('../src/world/grounds/lilyEntry', async (original) => ({ ...(await original()), lilyEntry() {} }))
 vi.mock('../src/world/throop/pondBridges.js', () => ({ pondDeck() {} }))
 vi.mock('../src/world/grounds/westLawn', () => ({ stairPaths: (paths) => paths }))
 

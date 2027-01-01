@@ -76,8 +76,12 @@ export function quakes(events, load) {
     active.panel = true
     const { q } = active
     const scale = Math.round(1.25 / q.maxD)
+    // Closing another visitor's replay only stops following it. The room's
+    // host may end it too.
+    const theirs = room?.host && room.data.quake && room.data.quake.id !== room.id
     $('#activity').innerHTML =
-      `<section><header><h3>M${q.mag.toFixed(1)} · ${q.title}</h3><button id="stop" aria-label="Stop replay">${icon('close')}</button></header>CI.PAS · ${q.km} km · Peak ${q.pga} m/s²<canvas width="600" height="84"></canvas><div class="row"><label for="amp">Amplification</label><output></output></div><input type="range" id="amp" min="1" max="${scale * 2}" value="${scale}"></section>`
+      `<section><header><h3>M${q.mag.toFixed(1)} · ${q.title}</h3><button id="stop" aria-label="Stop replay">${icon('close')}</button></header>CI.PAS · ${q.km} km · Peak ${q.pga} m/s²<canvas width="600" height="84"></canvas><div class="row"><label for="amp">Amplification</label><output></output></div><input type="range" id="amp" min="1" max="${scale * 2}" value="${scale}">${theirs ? '<button id="stopAll">Stop for everyone</button>' : ''}</section>`
+    if (theirs) $('#stopAll').onclick = () => room.send('endQuake')
     $('#stop').onclick = () => {
       if (!room) return stop()
       if (room.data.quake?.id === room.id) room.send('endQuake')

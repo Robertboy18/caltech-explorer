@@ -1,12 +1,16 @@
 import { test, expect } from 'vitest'
-import { acceptMove, advanceMotion, talkTo, studentPosition } from '../rooms/motion.js'
+import { acceptMove, advanceMotion, talkTo, studentPosition, walkStep } from '../rooms/motion.js'
 import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
-import { tickObjects } from '../rooms/objects.js'
-import { ground, routes, staticBlock } from '../rooms/playfield.js'
-import { applyFall, studentAt } from '../src/together/movement.js'
+import { tickObjects, cannonHeight } from '../rooms/objects.js'
+import { ground, routes, staticBlock, cannonBase } from '../rooms/playfield.js'
+import { readFileSync } from 'node:fs'
+import { applyFall, cartCrowded, studentAt } from '../src/together/movement.js'
+import { cartHalfLength } from '../src/gameplay/cartStops.js'
 import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
-import { helperDelay } from '../src/gameplay/roomRules.js'
+import { helperDelay, cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
+import { buddyAt, companion } from '../src/gameplay/buddy.js'
+import { stridePhase } from '../src/gameplay/stroll.js'
 
 function setup() {
   const a = { id: 1 }
@@ -407,4 +411,166 @@ test('each new hour reaches the room, so the crowd changes with it', () => {
   expect(advanceMotion(s, 2000)).toBe(true)
   expect(world.motion.hour).toBe(8)
   expect(routes.filter((r) => studentPosition(world.motion, r.id, 2000)).length).toBeGreaterThan(before)
+})
+
+test('a knocked down companion stays with their friend until the room clears the fall', () => {
+  const { s, m, a, move, pose } = setup()
+  // Walking east along the Mall, well off their own route, when the bike arrives.
+  const buddy = companion(2, { x: -24, z: -28 }, 0)
+  Object.assign(buddy, { line: [{ x: -21, z: -28 }], speed: 1.5 })
+  m.students[0] = { buddy }
+  move(a, pose(-26, -28, 2), 0)
+  expect(move(a, pose(-24.8, -28, 2), 100).changed).toBe(true)
+  const { task } = m.students[0]
+  expect(task.kind).toBe('fall')
+  // They stop walking at once, not at the next tick.
+  expect(buddy.line).toEqual([])
+  expect(buddy.x).toBeCloseTo(task.x)
+  // A client's clock reaches the end of the fall before the room says so.
+  for (const t of [task.until, task.until + 40]) {
+    const shown = studentPosition(structuredClone(m), 0, t),
+      at = buddyAt(buddy, t)
+    expect(Math.hypot(shown.x - at.x, shown.z - at.z)).toBeLessThan(0.2)
+  }
+})
+
+test('a visitor on a bike can keep talking to a student, until they board a cart', () => {
+  const { s, m, a, pose } = setup()
+  const at = studentPosition(m, 0, 0)
+  a.pose = pose(at.x + 1, at.z, 2)
+  expect(talkTo(s, a, 0, 0)).toBe(true)
+  advanceMotion(s, 50)
+  expect(m.students[0].task?.kind).toBe('talk')
+  s.carts.push({ driver: a.id, x: at.x + 1, z: at.z, yaw: 0 })
+  advanceMotion(s, 100)
+  expect(m.students[0].task).toBeUndefined()
+})
+
+test('a cannon helper walks forwards on the way back to their footway', () => {
+  const { m } = setup()
+  const from = studentPosition(m, 0, 0)
+  m.students[0] = {
+    task: {
+      kind: 'help',
+      period: m.period,
+      via: { x: from.x + 3, z: from.z },
+      x: from.x + 3,
+      z: from.z + 4,
+      yaw: 0,
+      time: 0,
+      arriveAt: 3500,
+      until: 12000,
+    },
+  }
+  let last = studentPosition(m, 0, 0)
+  for (let t = 50; t < 12000; t += 50) {
+    const at = studentPosition(m, 0, t)
+    // The legs cycle with the distance walked, so it only ever grows.
+    expect(at.step).toBeGreaterThanOrEqual(last.step)
+    expect(at.step - last.step).toBeLessThan(0.2)
+    last = at
+  }
+})
+
+test('a cannon helper finishes the task with their legs where the route has them', () => {
+  const { m } = setup()
+  const from = studentPosition(m, 0, 0)
+  const help = (via, to) => ({
+    task: {
+      kind: 'help', period: m.period, via, ...to,
+      yaw: 0, time: 0, arriveAt: 3500, until: 12000,
+    },
+  })
+  const legs = (at) => [Math.sin(stridePhase * at.step), Math.cos(stridePhase * at.step)]
+  m.students[0] = help({ x: from.x + 3, z: from.z }, { x: from.x + 3, z: from.z + 4 })
+  const last = legs(studentPosition(m, 0, 11999.999))
+  const next = legs(studentPosition(m, 0, 12000))
+  expect(last[0]).toBeCloseTo(next[0], 3)
+  expect(last[1]).toBeCloseTo(next[1], 3)
+  // Already at the gun, there is no walk to count.
+  m.students[0] = help({ x: from.x, z: from.z }, { x: from.x, z: from.z })
+  expect(studentPosition(m, 0, 11000).step).toBe(from.step)
+})
+
+test('a flight does not come down inside something solid', () => {
+  const { a, b, move, pose } = setup()
+  const over = (x, z) => ({ ...pose(x, z, 1), y: ground(x, z) + 39 })
+  expect(staticBlock(-18, 17)).toBe(true)
+  expect(staticBlock(-18, 15)).toBe(false)
+  expect(move(a, over(-18, 17), 0, true).pose).toBeTruthy()
+  for (const mode of [0, 2]) expect(move(a, pose(-18, 17, mode), 300).pose).toBeNull()
+  // Coming down beside it, from over the roof or the open, is still a landing.
+  expect(move(a, pose(-18, 15), 400).pose).toBeTruthy()
+  expect(move(a, over(-18, 15), 500).pose).toBeTruthy()
+  expect(move(a, pose(-18, 15), 700).pose).toBeTruthy()
+  // So is coming down on an upper walk, over ground that is solid underneath.
+  expect(staticBlock(53.5, -287.6)).toBe(true)
+  expect(move(b, over(53.5, -287.6), 0, true).pose).toBeTruthy()
+  const upper = { ...pose(53.5, -287.6), y: ground.westDeck.base + 4.13 }
+  expect(move(b, upper, 300).pose).toEqual(upper)
+})
+
+test('a walker who leaves the cannon deck sideways is not put back inside the gun', () => {
+  const { s, a, move, pose } = setup()
+  const gun = (u, v) => {
+    const c = Math.cos(cannonAngle), n = Math.sin(cannonAngle)
+    const at = pose(cannonX + v * n + u * c, cannonZ + v * c - u * n)
+    const deck = cannonHeight(s, at, 0)
+    return deck === undefined ? at : { ...at, y: cannonBase + deck }
+  }
+  // A step the screen allows: the straight line to it clips a solid cell.
+  const up = gun(-0.285, 1.719), off = gun(-0.53, 2.048)
+  expect(cannonHeight(s, up, 0)).toBeDefined()
+  expect(cannonHeight(s, off, 0)).toBeUndefined()
+  expect(staticBlock(off.x, off.z)).toBe(false)
+  expect(walkStep(s, { id: 9, pose: up, credit: 0.5 }, off, 300, 5.5)).toBe(true)
+  expect(move(a, up, 0, true).pose).toEqual(up)
+  expect(move(a, off, 300).pose).toEqual(off)
+})
+
+test('stepping off the cannon does not leave anyone inside something solid', () => {
+  const { s, a, move, pose } = setup()
+  // `u` to the side of the gun and `v` back along it.
+  const gun = (u, v) => {
+    const c = Math.cos(cannonAngle), n = Math.sin(cannonAngle)
+    const at = pose(cannonX + v * n + u * c, cannonZ + v * c - u * n)
+    const deck = cannonHeight(s, at, 0)
+    return deck === undefined ? at : { ...at, y: cannonBase + deck }
+  }
+  const on = gun(0, 0), beside = gun(-0.6, 0)
+  expect(cannonHeight(s, on, 0)).toBeDefined()
+  expect(cannonHeight(s, beside, 0)).toBeUndefined()
+  for (const at of [on, beside]) expect(staticBlock(at.x, at.z)).toBe(true)
+  expect(move(a, on, 0, true).pose).toEqual(on)
+  expect(move(a, beside, 300).pose).toBeNull()
+  expect(walkStep(s, { id: 9, pose: on, credit: 0.5 }, beside, 300, 5.5)).toBe(false)
+  // Further back the way off is open ground.
+  const end = gun(0, 2), clear = gun(-1, 2)
+  expect(cannonHeight(s, clear, 0)).toBeUndefined()
+  expect(staticBlock(clear.x, clear.z)).toBe(false)
+  expect(walkStep(s, { id: 9, pose: end, credit: 0.5 }, clear, 300, 5.5)).toBe(true)
+  expect(move(a, end, 600, true).pose).toEqual(end)
+  expect(move(a, clear, 900).pose).toEqual(clear)
+})
+
+test.each([0, .4, .7])('a slow cart stops on its own screen before the room refuses it, %s m aside', (aside) => {
+  const { s, a, b, pose, move } = setup()
+  s.carts.push({ driver: a.id, x: -28, z: -28, yaw: Math.PI / 2 })
+  // A driver is seated where the cart is. The room refuses them a jump.
+  let from = (a.pose = pose(-28, -28, 2))
+  a.lastMove = 0
+  move(b, pose(-23, -28 + aside), 0, true)
+  let t = 0
+  for (; t < 60; t++) {
+    const to = pose(from.x + .1, -28, 2)
+    if (cartCrowded(from, to, [b.pose])) break
+    expect(move(a, to, (t + 1) * 100).pose).toMatchObject(to)
+    from = to
+  }
+  // It came right up to them, and backing away stays open.
+  expect(-23 - from.x).toBeLessThan(cartHalfLength + .45)
+  expect(cartCrowded(from, pose(from.x - .1, -28, 2), [b.pose])).toBe(false)
+  const main = readFileSync('src/main.js', 'utf8')
+  expect(main).toContain('if(fleet.active)return cartStopped(x,z,p)')
+  expect(main).toContain('return cartCrowded(from, ')
 })

@@ -67,6 +67,7 @@ import { accessPlan, catalinaWalk, stairLane, stairRun, levelAt } from '../src/w
 import { plantCourts } from '../src/world/catalina/catalinaCourt'
 import { drawAccess } from '../src/world/catalina/catalinaSteps'
 import { catalinaBuilding } from '../src/world/catalina/catalina'
+import { walkways } from '../rooms/walkways'
 import { createContacts } from '../src/gameplay/contacts'
 
 const plan = accessPlan(housing, grid.elevation)
@@ -358,5 +359,19 @@ test('every residential address and common room faces an unobstructed courtyard 
     const floor = grid.elevation(x, z)
     expect(contacts.hits(x, z, 1.1, floor, floor + 2.1), visit.name).toBe(false)
     expect(at(visit.x, visit.z)?.cat, visit.name).toBe(i)
+  }
+})
+
+test('the private room knows the same walkways and stairs as the campus', () => {
+  for (const kind of ['galleries', 'links', 'towers']) {
+    expect(walkways[kind]).toHaveLength(plan[kind].length)
+    plan[kind].forEach((built, i) => {
+      for (const [key, value] of Object.entries(built)) {
+        if (typeof value !== 'number') continue
+        // Stair feet come from the room's coarser ground.
+        const give = key === 'foot' ? 0.15 : 0.005
+        expect(Math.abs(walkways[kind][i][key] - value), `${kind} ${i} ${key}`).toBeLessThan(give)
+      }
+    })
   }
 })

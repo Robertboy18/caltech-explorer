@@ -184,3 +184,23 @@ test('a refused end of a turn does not talk over the reason already given', () =
   expect(got(1, 'notice').map((n) => n.text)).toEqual(['The station is kept for the shoot-out.'])
   expect(got(1, 'state').length).toBe(states + 1)
 })
+
+// A snapshot sent for a block or a request would show when it happened.
+test('what changes on a phone sends nobody the room again, and is still kept', () => {
+  const { worker, say, got, data } = runtime(3)
+  const [a, b] = worker.state.players.map((p) => p.id)
+  const heard = (type) => [0, 1, 2].map((i) => got(i, type).length)
+  // Each was sent the room once, as it woke.
+  const before = heard('state')
+  say(1, { type: 'phone', action: 'block', id: a, command: 7 })
+  expect(heard('state')).toEqual(before)
+  expect(heard('phone')).toEqual([0, 1, 0])
+  expect(got(1, 'phone').at(-1).blocked).toEqual([a])
+  expect(data.get('room').phone.blocks).toEqual([[b, a]])
+  // The command is not taken twice after the room sleeps.
+  expect(worker.sockets.get(b).deserializeAttachment().command).toBe(7)
+  // A request from someone blocked reaches nobody else either.
+  say(0, { type: 'phone', action: 'invite', id: b })
+  expect(heard('state')).toEqual(before)
+  expect(heard('phone')).toEqual([1, 1, 0])
+})

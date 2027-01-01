@@ -9,7 +9,7 @@ export const [, teakFrame, teakTop] = patioTeak
 
 export const graphite = '#292b2d',
   oak = '#bf8052'
-export function pane(glass, f, u, z, w, h, base = 0) {
+export function pane(glass, f, u, z, w, h, base = 0, room) {
   const p = f.pt
   glass.quad(
     p(u, base, z),
@@ -17,6 +17,8 @@ export function pane(glass, f, u, z, w, h, base = 0) {
     p(u + w, h + base, z),
     p(u, h + base, z),
     '#517383',
+    1,
+    room,
   )
 }
 export function table(b, x, y, z, count = 4, work = false, timber = false) {

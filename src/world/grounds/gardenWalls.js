@@ -17,13 +17,20 @@ const garden=[
   [24,37.1,25.3,37.1,'gate'],[24,39.8,25.3,39.8,'gate'],
 ]
 const gateAngle=z=>z<3 || z===37.1 ? .38 : -.38
-// The hedge on the east wall spreads beyond its masonry. Only a lens
-// needs this clearance. Flight above the stone keeps the original limits.
-const hedgeX=25.3, hedgeStart=6, hedgeEnd=36
+// The hedge on the east wall spreads beyond its masonry, at eye height.
+// A lens keeps this far from the wall line, and anyone on the ground keeps
+// their own half width further still. Flight above the stone keeps the
+// original limits.
+const hedgeX=25.3, hedgeStart=6, hedgeEnd=36, hedgeReach=.78
+export function gardenHedge(x,z,pad){
+  const r=hedgeReach+pad
+  return Math.abs(x-hedgeX)<r && z>hedgeStart-r && z<hedgeEnd+r
+}
 export function gardenScreen(x,z,y,ground) {
   // The sidewalk has a bench built into the wall at x=25.82. Keep its
   // top and every camera orbit out towards the library clear.
-  if(x<hedgeX-.78 || x>hedgeX+.41 || z<hedgeStart-.78 || z>hedgeEnd+.78) return false
+  if(x<hedgeX-hedgeReach || x>hedgeX+.41 || z<hedgeStart-hedgeReach || z>hedgeEnd+hedgeReach)
+    return false
   const height=y-ground(hedgeX,z)
   return height>1.29 && height<2.66
 }

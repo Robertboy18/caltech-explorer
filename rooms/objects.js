@@ -60,7 +60,9 @@ export function cannonOnSpine(pose) {
   const v = x * s + z * c
   if (Math.abs(x * c - z * s) <= deckReach(v) + 0.01 && v >= -3 && v <= 3.46) return v
 }
-export function cannonHeight(room, pose, now) {
+// `slack` also takes a spot that near an end of the spine, where rounding to
+// centimetres can leave a sample that was on it.
+export function cannonHeight(room, pose, now, slack = 0) {
   const v = cannonOnSpine(pose)
   if (v === undefined) return
   const { phase, start, reach } = room.world.objects.cannon
@@ -73,7 +75,17 @@ export function cannonHeight(room, pose, now) {
         : phase === 'rising'
           ? liftAt(t, cannonDrop, releaseAngle(reach, cannonDrop))
           : 0
-  return deckHeight(v, tilt, phase === 'down')
+  const down = phase === 'down'
+  return deckHeight(v, tilt, down) ??
+    deckHeight(v - slack, tilt, down) ?? deckHeight(v + slack, tilt, down)
+}
+// Between the carriage and each wheel, either side of the axle, there is room
+// to stand where the room's half-metre map is solid. These are the gun's own
+// collision edges for a walker, with the rounding of a sent position allowed.
+export function besideAxle(x, z) {
+  const dx = x - cannonX, dz = z - cannonZ
+  const u = Math.abs(dx * c - dz * s), v = Math.abs(dx * s + dz * c)
+  return u > 0.458 && u < 0.598 && v > 0.315 && v < 0.93
 }
 
 function seatAt(pose, x, z) {

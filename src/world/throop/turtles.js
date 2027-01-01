@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { pondLevel, basking } from './garden'
+import { dimAtNight } from '../../engine/lighting'
 
 // Keep each loop on the flat part of its basin, clear of the channel.
 export const swims = [
@@ -16,16 +17,26 @@ export const swims = [
 export function turtles(scene) {
   const body = new T.SphereGeometry(1, 12, 8), paint = new T.MeshStandardMaterial({ roughness: .68 })
   const wake = new T.RingGeometry(.973, 1, 36)
-  const foam = new T.MeshBasicMaterial({ transparent: true, opacity: .22, color: 0xd3f4ec, depthWrite: false })
+  const foam = dimAtNight(
+    new T.MeshBasicMaterial({ transparent: true, opacity: .22, color: 0xd3f4ec, depthWrite: false }))
   const groups = [false, true].map(east => {
     const pool = rows => rows.map((p,i)=>[...p,i]).filter(([x])=>(x>16)===east)
     return basin(scene, pool(swims), pool(basking), body, paint, wake, foam)
   })
-  return (time, eye, camera) => {
+  const frustum = new T.Frustum(), projection = new T.Matrix4()
+  // Returns true when a pond in `view` moved and needs repainting. Leave it
+  // out where another camera draws the ponds, as through a window.
+  return (time, eye, camera, view) => {
+    if (view) {
+      view.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(
+        projection.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse))
+    }
+    const seen = view ? frustum : undefined
     const lens = camera?.projectionMatrix.elements[5] ?? 1.5
     const zoom = lens / 1.5 * (scene.userData.graphics === 'maximum' ? 1.65 : 1)
-    const west = groups[0](time,eye,zoom)
-    const east = groups[1](time,eye,zoom)
+    const west = groups[0](time,eye,zoom,seen)
+    const east = groups[1](time,eye,zoom,seen)
     return west || east
   }
 }
@@ -131,7 +142,7 @@ function basin(scene, loops, rocks, body, paint, wake, foam) {
     attribute.addUpdateRange(0, count*attribute.itemSize)
     attribute.needsUpdate = true
   }
-  return (time, eye, zoom) => {
+  return (time, eye, zoom, seen) => {
     const dx = eye.x-bound.center.x, dy = (eye.y??0)-bound.center.y, dz = eye.z-bound.center.z
     mesh.visible = ripples.visible = dx*dx + dy*dy + dz*dz < (54 + bound.radius)**2
     if (!mesh.visible) return false
@@ -186,6 +197,6 @@ function basin(scene, loops, rocks, body, paint, wake, foam) {
       upload(ripples.instanceMatrix, wakes)
       upload(ripples.instanceColor, wakes)
     }
-    return true
+    return !seen || seen.intersectsSphere(bound)
   }
 }

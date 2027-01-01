@@ -1,3 +1,5 @@
+import { roomGlow } from '../../engine/lighting'
+
 // The return between Avery's west wing and north gallery has an eight-sided
 // lantern. LA B23 puts the peak at about 16.2 m and the eave at 15 m.
 // Fit its lower face to the existing chamfer so the court stays walkable.
@@ -73,12 +75,13 @@ export function averyTower(b,o) {
 // Their destination is unknown, so this doesn't add an entrance.
 export function averyDoors(len,base,plane,box) {
   const center = len/2
-  const panel = (u,v,w,h,s,color) => plane(center+u-w/2,base+v,w,h,s,color)
+  const panel = (u,v,w,h,s,color,room) => plane(center+u-w/2,base+v,w,h,s,color,undefined,room)
   const bar = (u,v,w,h,d,thick,color=sash) => box(center+u,base+v,w,h,d,thick,color)
   for (const y of [0,3.6]) {
     panel(0,y,1.89,2.79,.033,sash)
+    const room = roomGlow(len, base+y)
     for (const side of [-1,1]) {
-      panel(.45*side,y+.15,.824,2.31,.055,'#415c6b')
+      panel(.45*side,y+.15,.824,2.31,.055,'#415c6b',room)
       for (const h of [.9,1.74]) bar(.45*side,y+h,.84,.036,.083,.04)
       if (!y) {
         bar(.45*side,.114,.854,.17,.071,.052,metal)
@@ -117,17 +120,18 @@ export function averyEntry(edge,pitch) {
 export function averyEntrance({u,leaves,width},grade,head,plane,box) {
   const frame = '#384a43', glass = '#415c6b'
   const height = Math.min(3.1,Math.max(2.3,head-grade))
-  const panel = (a,v,w,h,s,color) => plane(u+a-w/2,grade+v,w,h,s,color)
+  const panel = (a,v,w,h,s,color,room) => plane(u+a-w/2,grade+v,w,h,s,color,undefined,room)
   const bar = (a,v,w,h,s,d,color) => box(u+a,grade+v,w,h,s,d,color)
   panel(0,0,width,height,.04,frame)
+  const room = roomGlow(u, grade, leaves)
   for (let i=0; i<leaves; i++) {
     const a = (i-(leaves-1)/2)*leaf
-    panel(a,.3,.58,1.72,.07,glass)
+    panel(a,.3,.58,1.72,.07,glass,room)
     bar(a+(a>0?-.33:.33),1.06,.04,.42,.09,.11,'#a39175')
   }
   if (leaves===2) panel(0,.02,.018,2.08,.06,sash)
   bar(0,2.13,width,.07,.08,.06,frame)
-  if (height>2.55) panel(0,2.2,width-.16,height-2.28,.07,glass)
+  if (height>2.55) panel(0,2.2,width-.16,height-2.28,.07,glass,room)
   for (const s of [-1,1]) bar(s*(width/2+.05),height/2,.1,height,.11,.22,'#e6d9bf')
   bar(0,height+.06,width+.2,.12,.11,.25,'#e4d9c2')
   bar(0,-.13,width+.2,.3,.15,.3,'#c8b695')

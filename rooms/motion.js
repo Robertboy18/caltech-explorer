@@ -1,5 +1,6 @@
 import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/gameplay/northLevels.js'
 import { advanceBuddy } from './buddies.js'
+import { wait } from '../src/gameplay/buddy.js'
 import { worldHour } from './clock.js'
 import {
   ground,
@@ -13,14 +14,16 @@ import {
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
-import { cannonHeight } from './objects.js'
+import { besideAxle, cannonHeight, cannonOnSpine } from './objects.js'
+import { onWalkway } from './walkways.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
-import { cartHalfLength, cartHalfWidth } from '../src/gameplay/cartStops.js'
+import { cartHalfWidth } from '../src/gameplay/cartStops.js'
 import { axle, bikeRadius, canRide, tyreRadius } from '../src/gameplay/motion.js'
 import {
   cartImpact,
+  carDistance,
   fallenAt,
   knocks,
   studentAt,
@@ -84,7 +87,9 @@ export function advanceMotion(s, now) {
     if (task.until > now) {
       if (task.kind !== 'talk') continue
       const p = s.players.find((p) => p.id === task.owner && !p.until)
-      if (p?.pose && !p.pose.room && p.pose.mode === 0 && distance(p.pose, task) < 7) continue
+      // Visitors talk on foot or from a bike, not from the air or a cart.
+      if (p?.pose && !p.pose.room && p.pose.mode !== 1 && !boarded(s, p.id) &&
+          distance(p.pose, task) < 7) continue
     }
     endTask(record, now)
     changed = true
@@ -155,7 +160,7 @@ function crossesGallery(a,b,margin=0) {
 // Check only the half-centimetre square this sample could represent. Never
 // use it for a spawn, jump, or server-chosen alternate position.
 function stepBlocked(x,z) {
-  if (!staticBlock(x,z)) return false
+  if (!staticBlock(x,z) || besideAxle(x,z)) return false
   const e=.005
   if (!nearDetail(x,z,e)) return true
   return staticBlock(x-e,z-e) && staticBlock(x+e,z-e) &&
@@ -168,6 +173,19 @@ export function obstructed(a, b) {
     if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
   return false
 }
+
+// How far a step goes the way its end faces. A bike or cart that mostly goes
+// sideways has not ridden there.
+const forward = (a, b) => (b.x - a.x) * Math.sin(b.yaw) - (b.z - a.z) * Math.cos(b.yaw)
+const skids = (travel, d) => Math.abs(travel) + 0.6 < d
+
+// Rounding to centimetres can move a walker this far off an end of the gun.
+const deckSlack = 0.01
+
+// A step off the cannon starts inside the gun's footprint, so the sweep says
+// nothing about it. It still has to end on open ground.
+const offGunIntoSolid = (old, pose) =>
+  cannonOnSpine(old) !== undefined && stepBlocked(pose.x, pose.z)
 
 // Approach the station directly, or walk along the Mall before turning
 // across the paving. Keep a deterministic return trip for late joiners.
@@ -459,17 +477,6 @@ function arrival(s, p, pose, deck, exact) {
   return step
 }
 
-function carDistance(v, c) {
-  const dx = v.x - c.x,
-    dz = v.z - c.z
-  const a = Math.cos(c.yaw),
-    b = Math.sin(c.yaw)
-  return Math.hypot(
-    Math.max(0, Math.abs(dx * a + dz * b) - cartHalfWidth),
-    Math.max(0, Math.abs(dx * b - dz * a) - cartHalfLength),
-  )
-}
-
 function contacts(s, p, old, pose, now, car, travel, seconds) {
   const motion = s.world.motion
   const bike = !car && pose.mode === 2
@@ -523,6 +530,7 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
       } else {
         const data = (motion.students[id] ??= {})
         if (data.task) endTask(data, now)
+        if (data.buddy) wait(data.buddy, now)
         data.task = { ...event, period: motion.period, kind: 'fall', until: now + recoveryTime }
       }
       changed = true
@@ -587,22 +595,49 @@ function crossesObstacle(a, b) {
   return false
 }
 
+// Samples that a slow link delivers together are merged into one straight step.
+// Says when that step would be turned back though the way taken may be clear:
+// through a wall, a rail or a parked cart, or sideways on wheels.
+export function cutsCorner(s, p, pose) {
+  const old = p.pose
+  if (!old || old.room !== pose.room) return false
+  if (pose.room) return crossesObstacle(old, pose)
+  if (pose.mode === 2 && skids(forward(old, pose), distance(old, pose))) return true
+  const driving = s.carts.some((c) => c.driver === p.id)
+  return crossesGallery(old, pose, packedMargin) ??
+    ((!stepBlocked(old.x, old.z) && obstructed(old, pose)) || blocksCar(s, p, old, pose, driving))
+}
+
 // A hide-and-seek player's step is only ever a walk: no spawns, mounts or rooms,
 // at their role's own speed. Time not used is banked for `bank` seconds, so that
-// messages held up by a slow link still count when they arrive together.
+// messages held up by a slow link still count when they arrive together. A step
+// may be `lent` a faster speed. The metres beyond `speed` are then owed, paid
+// back out of new time, and nothing more is lent until they are.
 const bank = 0.6, opening = 0.5
-export function walkStep(s, p, pose, now, speed) {
+const aloft = (at) => onWalkway(at.x, at.z, at.y)
+export function walkStep(s, p, pose, now, speed, lent = speed) {
   const old = p.pose
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
   const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
   const d = distance(old, pose)
-  if (d > budget * speed + 0.03) return false
-  // The cannon's barrel is walked along, though its footprint is solid.
-  if (cannonHeight(s, pose, now) == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))
+  const owed = p.owed ?? 0
+  // The slack for rounding is a loan, paid back out of later time. Someone who
+  // owes can still turn on the spot.
+  const reach = (pace) => Math.max(0, budget * pace + 0.03)
+  if (d > reach(owed ? speed : lent)) return false
+  // The cannon's barrel is walked along, though its footprint is solid. So are
+  // the Catalina flights, which the ground mask holds as walls. A step off the
+  // barrel can cross its footprint, so only its landing is judged.
+  if (cannonHeight(s, pose, now, deckSlack) == null && !(aloft(old) && aloft(pose)) &&
+      (offGunIntoSolid(old, pose) || (cannonHeight(s, old, now, deckSlack) == null &&
+        !stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
+  const borrowed = Math.max(0, d - reach(speed))
+  const repaid = Math.max(0, Math.min(owed, Math.min(elapsed, budget) * speed - d))
   p.lastMove = now
-  p.credit = Math.max(0, budget - d / speed)
+  p.credit = budget - (d - borrowed + repaid) / speed
+  p.owed = owed + borrowed - repaid
   return true
 }
 
@@ -684,11 +719,19 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
-    if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    const aboard = cannonHeight(s, pose, now, deckSlack) != null
+    // A step off the barrel can cross its footprint, so only the landing counts.
+    const leaving = cannonHeight(s, old, now, deckSlack) != null
+    if (gallery ?? (!aboard && !leaving && !stepBlocked(old.x, old.z) && obstructed(old, pose)))
+      return reject()
+    // A landing from flight, like a step off the cannon, may start over
+    // something solid. Wherever it began, it must not end inside.
+    if (!aboard && (offGunIntoSolid(old, pose) || (old.mode === 1 &&
+        (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? stepBlocked(pose.x,pose.z))))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
-  const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)
-  if (!transition && pose.mode === 2 && Math.abs(travel) + 0.6 < d) return reject()
+  const travel = forward(old, pose)
+  if (!transition && pose.mode === 2 && skids(travel, d)) return reject()
   const result =
     !transition && pose.mode !== 1 && d > 0.001
       ? contacts(s, p, old, pose, now, driving, travel, Math.max(0.045, elapsed))

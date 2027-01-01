@@ -1,3 +1,9 @@
+// What the interval behind a frame says. True: that frame drew movement.
+// False: the view was at rest. Null: a brief gap in a turn, as pointer events
+// often arrive slower than a fast display refreshes. A gap neither counts nor
+// ends the run of moving frames.
+export const movement = (drew, sinceTurn) => drew || (sinceTurn < 50 ? null : false)
+
 // A rolling local sample. Store only durations and renderer counters.
 // A non-moving frame breaks the chain, so the next interval never counts
 // the time spent in a menu, a loading screen or an inactive tab.
@@ -14,6 +20,7 @@ export function frameStats() {
   }
   return {
     record(ms, active, render) {
+      if (active === null) return
       if (moving && active && ms > 0 && Number.isFinite(ms)) {
         intervals[cursor] = ms
         calls[cursor] = render.calls

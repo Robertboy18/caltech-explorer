@@ -22,7 +22,8 @@ function record(draw) {
     })
   draw({
     box(x, y, z, w, h, d, color, ...turns) {
-      expect(turns.every((turn) => !turn)).toBe(true)
+      // The eleventh argument is the room value of a window, not a turn.
+      expect(turns.slice(0, 3).every((turn) => !turn)).toBe(true)
       add(x, y, z, w, h, d, color, 'box')
     },
     cyl: (x, y, z, r, h, color) => add(x, y, z, 2 * r, h, 2 * r, color, 'cyl'),
