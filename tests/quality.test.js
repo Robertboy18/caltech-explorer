@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { pixelRatio, qualityController, readQuality } from '../src/engine/quality'
 
 function stream(compact = false) {
@@ -9,7 +11,7 @@ function stream(compact = false) {
     for (let i = 0; i < n; i++) if (q.observe((now += ms), active)) changes++
     return changes
   }
-  return { q, feed }
+  return { q, feed, time: () => now }
 }
 
 test('Auto starts at High and ignores menus, warmup, single stalls and reused canvases', () => {
@@ -180,4 +182,51 @@ test('30 Hz, constrained screens and manual graphics never overspend the pixel b
     q.select('auto', 0)
     expect(ratio()).toBe(pixelRatio('low', 3, w, h))
   }
+})
+
+// Run the page's own handler, with the rest of the page stubbed.
+function restoreContext(graphics, now) {
+  const [, handler] = readFileSync('src/main.js', 'utf8')
+    .match(/addEventListener\('webglcontextrestored', \(\) => \{\n([\s\S]*?)\n\}\)\n/)
+  runInNewContext(handler, {
+    graphics,
+    performance: { now: () => now },
+    clearTimeout() {},
+    lostTimer: 0,
+    lostNotice: { replaceChildren() {} },
+    renderer: { info: {} },
+    applyGraphics() {},
+    rooms: { invalidate() {} },
+  })
+}
+
+test('a restored graphics context keeps a level Auto had lowered', () => {
+  const { q, feed, time } = stream()
+  feed(44, 600)
+  expect(q.level).toBe('low')
+  restoreContext(q, time())
+  expect(q.level).toBe('low')
+  expect(q.choice).toBe('auto')
+})
+
+test('a restored context never returns above the starting level, unless it was chosen', () => {
+  const { q, feed, time } = stream()
+  feed(16.67, 820)
+  expect(q.level).toBe('maximum')
+  restoreContext(q, time())
+  expect(q.level).toBe('high')
+  q.select('maximum', time())
+  restoreContext(q, time())
+  expect(q.level).toBe('maximum')
+})
+
+test('a phone starts again at Low after a restored context', () => {
+  const { q, feed, time } = stream(true)
+  const ratio = () => q.renderRatio(2.75, 412, 839)
+  ratio()
+  feed(16.67, 3600)
+  expect(ratio()).toBeGreaterThan(1)
+  restoreContext(q, time())
+  expect(q.level).toBe('low')
+  expect(ratio()).toBe(0.66)
 })

@@ -1462,7 +1462,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   clearTimeout(lostTimer)
   lostNotice.replaceChildren()
   renderer.info.autoReset = false
-  if (graphics.choice === 'auto') graphics.select('auto', performance.now())
+  graphics.recover(performance.now())
   applyGraphics()
   drawn = null
   rooms.invalidate()

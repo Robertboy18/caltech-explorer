@@ -90,6 +90,15 @@ export function qualityController(initial = readQuality(), compact = false) {
       /* Session only. */
     }
   }
+  // A restored graphics context keeps the levels Auto has given up. Anything
+  // it had earned above the start is given back, as that may have caused it.
+  function recover(now) {
+    if (choice === 'auto') {
+      index = Math.min(index, start)
+      extra = 0
+    }
+    reset(now)
+  }
   function observe(now, active) {
     if (active) {
       if (last === undefined && now - lastActive > 2500) {
@@ -187,5 +196,6 @@ export function qualityController(initial = readQuality(), compact = false) {
     renderRatio,
     observe,
     reset,
+    recover,
   }
 }
