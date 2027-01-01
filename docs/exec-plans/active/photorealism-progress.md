@@ -33,5 +33,6 @@
   - Companions and runners pass through carts and bikes. Seated figures keep full detail for a flyer overhead, and terraces draw about 10% more triangles at every quality level.
   - Parked cars add up to 20,000 triangles and 10 draw calls at street views. Chen's windows away from the corner are guessed.
   - Frame rate was not measured for this batch.
+- Night and motion recheck added entries 41-51 to the fix list. Not started. Street lamps (entry 30) is the most visible gap at night.
 - The room server bundles the room surveys, so a release needs a Worker deploy.
 

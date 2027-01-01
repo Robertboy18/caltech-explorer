@@ -631,3 +631,139 @@ LIMITS: The renders are from ccfa87d. I assumed later commits (file moves and bu
 - city-people: The Wilson/California intersection in a render: no existing view frames it.
 - city-people: Rain, marine layer, sunset colours and the night sky were not compared against frames.
 - city-people: Walker counts and motion in the running app: no browser or render was run.
+
+# Night and motion recheck, 2027-01-01
+
+Gemini's 168 serious night notes and 16 motion notes, checked against the current build: 96 night notes were already fixed, 19 were not defects, 51 still showed and 1 was unclear. Of the motion notes, 5 were fixed, 8 were not defects and 3 still happen. Street lamps are already entry 30; the recheck extends it to the large Pasadena lots and avenues.
+
+## 41. Fleming and Ricketts fronts: lanterns do not light their own stucco
+
+small · noticeable
+
+portal() applies the vestibule bounce b.uplight(start, ...) to everything built since before walls(), including the two tall front wall boxes (values 0.050-0.088, and 0.076-0.211 on the box over the door). glazing.js:507 gives lamp-map light only where glow<=0, so the stucco gets none, although the map holds 160/255 at that wall. The stone surround, added later, is lit. This causes the cool stucco behind the lanterns, the warm wash up to the eave, the hard-edged vertical strip over the door and the cool vestibule walls beside a tan vault. Verified by running portal() and sampling the built light map. Ricketts shares the code. Left over after entry 6 (marked done), which did not cover this cause.
+
+**Fix.** Keep the front-face vertices out of the uplight (return 0 where v <= house.face + 0.001), and drop or narrow the vestibule uplight on plaster so the pendant's lamp-map light reaches the side walls. Render-check the vault-to-wall seam. Check other positive b.uplight ranges (cloister.js, ricketts.js) for the same gate.
+
+**Seen in.** fleming-corner2, fleming-lintel, fleming-profile, fleming-upper2
+
+Files: `src/world/houses/housePortals.js`, `src/materials/glazing.js`
+
+## 42. Walkers stick on round tree trunks
+
+small · noticeable
+
+Reproduced headless with move() and obstruction(): at the olive, headings 90-270 degrees give no movement over 60 frames (a pocket between the trunk and the hedge barrier; north stays free). At the pond tree, headings 0-90 give none. move() tries only the x step and then the z step, so on the diagonal side of a circular contact both are refused although the tangent is open.
+
+**Fix.** When both axis steps are blocked, try the step rotated about 30 and 60 degrees each way, scaled by the cosine, and take the first clear one. Leave slide=false (bikes) as it is, check flight and the connected-room step still agree, and add a test with a circular contact.
+
+**Seen in.** motion: olive trunk and east hedge (24.29, 27.57), motion: pond-side tree (28.67, 69.45)
+
+Files: `src/gameplay/geo.js`
+
+## 43. Parking garages and the field garage mouth are black
+
+small · noticeable
+
+Confirmed: every deck bay of the large garage on the right in rsc-sidewalk, and the far structure in rsc-parkway, is black. The ramp mouth in sbo-ramp is a flat black rectangle in the middle of the view. Holliston bays are backed by a '#272523' quad and the drive ends in a '#373837' wall, neither with any night light (the mouth is also dark by day, by design).
+
+**Fix.** Give the bay backing and soffit a dim warm wash with b.uplight, or thin lit strips under each slab, and a dim lit interior panel at the drive mouth. Avoid real bulb fixtures on upper decks: the light map has no occlusion and would throw pools outside.
+
+**Seen in.** rsc-sidewalk, rsc-parkway, sbo-ramp, sbo-plaza
+
+Files: `src/world/holliston/hollistonGarage.js`, `src/world/athletics/parkingDrive.js`
+
+## 44. Campus lots, drives, patios and a statue have no lamps at all
+
+medium · noticeable
+
+Confirmed in all but rsc-front's far side: the gym drive and lot, the Avery patio and courtyard, the plaza by Kerckhoff and the Resnick forecourt have only blue ambient and window glow. The Braun beaver statue is near-black (8,6,7 against 43,38,34 by day) and the light map reads 0 at its position. Not a numbered entry; the earlier review set lot lamps aside as needing photos of the real fixtures.
+
+**Fix.** From photos, add the real fixtures (post lamps, porch and patio lights) to pathLamps.js or the building builders. Add a small low uplight at the beaver statue, or if none exists in life, a slight night lift for bronze (finish 14).
+
+**Seen in.** gdr-arrow, gdr-corner, bg-roof, avf-patio, avx-air, kerck-landing25, rsc-front, gym-name
+
+Files: `src/world/grounds/pathLamps.js`, `src/world/braun/braunGarden.js`, `src/world/avery/avery.js`, `src/materials/glazing.js`
+
+## 45. Tennis floodlights glow but the courts stay dim
+
+small · noticeable
+
+Confirmed: the heads glow, with only small pale pools on the courts. Measured on the built light map, only 15% and 9% of the two court sites get meaningful light and the court centres read 0. The lenses are ordinary '#fffae3' bulbs, so each footprint is capped at 6.8 m (lighting.js:347) under heads 8.3 m up beside the court. southField.js instead registers wide aimed beams.
+
+**Fix.** Push beam entries [x, top, z, radius, power] from each pole toward its court half, as southField.js does, and tune the radius and power in a render. Whether these courts are lit at 9:30 pm in life is not verified.
+
+**Seen in.** ten-banner, ten-seat
+
+Files: `src/world/athletics/courtModels.js`, `src/engine/lighting.js`
+
+## 46. Navy horizon band and tan far blocks at night
+
+small · noticeable
+
+Confirmed: a hard saturated navy strip (25,37,72) sits under a warm grey sky (63,56,63). valley.js fades far terrain toward the night fog colour 0x26375e (sky.js:204), but the city-sky horizon is brownish grey. Separately, distant blocks read as flat warm tan because skyline.js averages the window grid to .094 of warm emission over whole walls (left over after entry 3).
+
+**Fix.** At night, fade the far terrain toward the sky's horizon colour instead of the navy fog, and lower or cool the averaged window term at range. Compare ring-se and civ-east; leave day and dark-sky mode unchanged.
+
+**Seen in.** ring-s, ring-se, ring-sw, ring-w, civ-east
+
+Files: `src/world/city/valley.js`, `src/engine/sky.js`, `src/world/city/skyline.js`
+
+## 47. Lit doors and glazing cast no light outside
+
+medium · noticeable
+
+Confirmed: arched doors glow amber while the brick porch, pots and stucco in front stay dark blue; Resnick's glazing stops abruptly at the concrete and steps. Windows are emission only and add nothing to the light map. The fix list left this out as minor.
+
+**Fix.** Register weak, wide beam entries just outside the few large ground-floor openings (garden doors, Resnick entrances), tied to whether that opening is lit.
+
+**Seen in.** garden-threshold, rsc-front, rsc-parkway
+
+Files: `src/engine/lighting.js`, `src/engine/build.js`, `src/world/resnick/resnick.js`
+
+## 48. Lamp pools are too strong and pass round corners
+
+medium · noticeable · follows entry 7
+
+Confirmed: the Fleming brick plaza is orange and brighter at night (117,74,54) than by day (70,58,58), and East Bridge paving is brighter than its daytime shade (164,140,127 against 137,136,144). The light map stamps plain circles with no occlusion, so tint leaks past corners (faint at wn-entrance) and patio chairs cast no shadow. Entry 7 asked for a softer pool colour and a retune after entry 6; the progress log also lists light through thin walls.
+
+**Fix.** First lower ground-pool strength (the 183 peak or poolColor) to about .75 and compare. Later, if wanted, skip light-map texels whose line to the bulb crosses a wall contact. Furniture shadows are not worth the cost.
+
+**Seen in.** fleming-corner2, eb-step, wn-entrance, broad-terrace
+
+Files: `src/engine/lighting.js`
+
+## 49. South Lake plaza canopies show glowing stripes and rims
+
+small · minor · follows entry 7
+
+Confirmed in crops: pas-plaza shows cream stripes through the canopy tops (depth fighting between the lit quad and the unlit one 0.3 m above), and pas-south shows a thin lit rim from above. The entry 7 fix is in place but not sufficient at this distance.
+
+**Fix.** Inset the lit quads from the unlit top by a few tenths of a metre and widen the gap to about 0.6 m, or drop the canopy uplight.
+
+**Seen in.** pas-plaza, pas-south, pas-court
+
+Files: `src/world/city/officeCourt.js`
+
+## 50. Broadleaf crown cards seen edge-on draw as dark wires
+
+small · minor
+
+Confirmed in the day render too: thin straight dark lines cross the jacarandas, one reaching the beaver's hand. The edge-on fade at grove.js:186-190 runs only for olive crowns (if (mature)). The earlier review left this for a geometry pass.
+
+**Fix.** Apply the same edge-on alpha fade to the other spray crowns, then check from above and at range that crowns do not thin noticeably.
+
+**Seen in.** crown-hedge
+
+Files: `src/world/grounds/grove.js`
+
+## 51. Top quarter of upright palm trunks is not solid
+
+small · minor
+
+Reproduced: flightBlocked on the trunk axis is true 9 m above ground and false from 11 to 15.5 m. build.js:1495 stops upright trunk contacts at 0.75 of tree height, while a palm shaft runs to the full height. Fronds passing through the beaver are expected, as foliage is not solid. The fix list mentions this only under its rejected claims.
+
+**Fix.** Use the full height for palm contacts (k === 1), then run the route and survey tests and rebake if they report stale data.
+
+**Seen in.** motion: palm at (-427.7, -30.25)
+
+Files: `src/engine/build.js`
