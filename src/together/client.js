@@ -86,7 +86,8 @@ export function together(api) {
   function sync(msg) {
     anchor = msg.now + delay
     stamp = performance.now()
-    for (const controller of shared) controller.sync(state.world, id, state.players)
+    for (const controller of shared)
+      controller.sync(state.world, id, state.players, state.host === id)
     api.match?.sync(state.world, id, state.players)
     api.environment(state.world, now(), state.host === id)
     invalidate()

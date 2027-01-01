@@ -174,6 +174,16 @@ test('giving up and starting again does not hold the station for good', () => {
   expect(station().id).toBe(b.id)
 })
 
+test('time sat on the station carries over to the next start', () => {
+  const { s, a, activity, station, tick, go } = play()
+  activity(a, 'start')
+  activity(a, 'end', { start: station().start }, go + 29100)
+  activity(a, 'start', {}, go + 29200)
+  tick(go + 31000)
+  expect(station()).toBeNull()
+  expect(s.race.time[a.id]).toBe(0)
+})
+
 test('the wait for the next to shoot starts when the station comes free', () => {
   const { s, a, b, go, round, tick } = play()
   round(a, go + 80000, 3)
