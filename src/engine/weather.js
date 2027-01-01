@@ -129,7 +129,8 @@ export function weatherSystem(scene, ground, buildingAt, options) {
     spray,
     last = 0,
     travel = 0,
-    previousWind = options.wind
+    previousWind = options.wind,
+    wasShared = false
   // The same world also renders through indoor windows. That camera is
   // offset from the visitor's saved outdoor position, sometimes by a wing.
   scene.onBeforeRender = (_renderer, _scene, cam) => {
@@ -145,8 +146,11 @@ export function weatherSystem(scene, ground, buildingAt, options) {
       // Integrate displacement. Multiplying a new speed by total session
       // time would teleport every cloud and raindrop as the slider moves.
       if(shared) travel=shared.travel+(now-shared.at)*.001*shared.wind
-      else travel += (seconds - last) * previousWind
+      // A room's clock and this tab's clock start apart. Skip the one step
+      // between them on leaving a room.
+      else if (!wasShared) travel += (seconds - last) * previousWind
       last = seconds
+      wasShared = !!shared
       previousWind = options.wind
       air.cloudShift.value.set(-0.00094 * travel, 0.00034 * travel)
       air.rainShift.value.set((0.57 * travel) % 28, (-0.207 * travel) % 28)

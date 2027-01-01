@@ -7,6 +7,8 @@ import { ground, routes, staticBlock } from '../rooms/playfield.js'
 import { applyFall, studentAt } from '../src/together/movement.js'
 import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
 import { helperDelay } from '../src/gameplay/roomRules.js'
+import { buddyAt, companion } from '../src/gameplay/buddy.js'
+import { stridePhase } from '../src/gameplay/stroll.js'
 
 function setup() {
   const a = { id: 1 }
@@ -407,4 +409,83 @@ test('each new hour reaches the room, so the crowd changes with it', () => {
   expect(advanceMotion(s, 2000)).toBe(true)
   expect(world.motion.hour).toBe(8)
   expect(routes.filter((r) => studentPosition(world.motion, r.id, 2000)).length).toBeGreaterThan(before)
+})
+
+test('a knocked down companion stays with their friend until the room clears the fall', () => {
+  const { s, m, a, move, pose } = setup()
+  // Walking east along the Mall, well off their own route, when the bike arrives.
+  const buddy = companion(2, { x: -24, z: -28 }, 0)
+  Object.assign(buddy, { line: [{ x: -21, z: -28 }], speed: 1.5 })
+  m.students[0] = { buddy }
+  move(a, pose(-26, -28, 2), 0)
+  expect(move(a, pose(-24.8, -28, 2), 100).changed).toBe(true)
+  const { task } = m.students[0]
+  expect(task.kind).toBe('fall')
+  // They stop walking at once, not at the next tick.
+  expect(buddy.line).toEqual([])
+  expect(buddy.x).toBeCloseTo(task.x)
+  // A client's clock reaches the end of the fall before the room says so.
+  for (const t of [task.until, task.until + 40]) {
+    const shown = studentPosition(structuredClone(m), 0, t),
+      at = buddyAt(buddy, t)
+    expect(Math.hypot(shown.x - at.x, shown.z - at.z)).toBeLessThan(0.2)
+  }
+})
+
+test('a visitor on a bike can keep talking to a student, until they board a cart', () => {
+  const { s, m, a, pose } = setup()
+  const at = studentPosition(m, 0, 0)
+  a.pose = pose(at.x + 1, at.z, 2)
+  expect(talkTo(s, a, 0, 0)).toBe(true)
+  advanceMotion(s, 50)
+  expect(m.students[0].task?.kind).toBe('talk')
+  s.carts.push({ driver: a.id, x: at.x + 1, z: at.z, yaw: 0 })
+  advanceMotion(s, 100)
+  expect(m.students[0].task).toBeUndefined()
+})
+
+test('a cannon helper walks forwards on the way back to their footway', () => {
+  const { m } = setup()
+  const from = studentPosition(m, 0, 0)
+  m.students[0] = {
+    task: {
+      kind: 'help',
+      period: m.period,
+      via: { x: from.x + 3, z: from.z },
+      x: from.x + 3,
+      z: from.z + 4,
+      yaw: 0,
+      time: 0,
+      arriveAt: 3500,
+      until: 12000,
+    },
+  }
+  let last = studentPosition(m, 0, 0)
+  for (let t = 50; t < 12000; t += 50) {
+    const at = studentPosition(m, 0, t)
+    // The legs cycle with the distance walked, so it only ever grows.
+    expect(at.step).toBeGreaterThanOrEqual(last.step)
+    expect(at.step - last.step).toBeLessThan(0.2)
+    last = at
+  }
+})
+
+test('a cannon helper finishes the task with their legs where the route has them', () => {
+  const { m } = setup()
+  const from = studentPosition(m, 0, 0)
+  const help = (via, to) => ({
+    task: {
+      kind: 'help', period: m.period, via, ...to,
+      yaw: 0, time: 0, arriveAt: 3500, until: 12000,
+    },
+  })
+  const legs = (at) => [Math.sin(stridePhase * at.step), Math.cos(stridePhase * at.step)]
+  m.students[0] = help({ x: from.x + 3, z: from.z }, { x: from.x + 3, z: from.z + 4 })
+  const last = legs(studentPosition(m, 0, 11999.999))
+  const next = legs(studentPosition(m, 0, 12000))
+  expect(last[0]).toBeCloseTo(next[0], 3)
+  expect(last[1]).toBeCloseTo(next[1], 3)
+  // Already at the gun, there is no walk to count.
+  m.students[0] = help({ x: from.x, z: from.z }, { x: from.x, z: from.z })
+  expect(studentPosition(m, 0, 11000).step).toBe(from.step)
 })

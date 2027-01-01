@@ -93,6 +93,30 @@ test('walkers pass a stationary visitor and return to the path', () => {
   expect(passed).toBe(true)
 })
 
+test('a walker edges back beside a post instead of jumping onto the footway', () => {
+  const ground = () => 0
+  // A post just off the footway, on the side this walker steps to.
+  ground.railBlocked = (x, z, radius) => Math.hypot(x + 20.6, z + 26.7) < 0.1 + radius
+  const tick = walkers(new Scene(), { buildings: [], paths: [] }, ground, () => false)
+  const player = { x: -22, z: -26, yaw: 0 }
+  let last,
+    aside = 0,
+    sideways = 0,
+    farthest = -Infinity
+  for (let i = 0; i < 800; i++) {
+    const { friend } = tick(i * 50, player, false, 9, player, {}, 0, 'walk')
+    if (last) sideways = Math.max(sideways, Math.abs(friend.Z - last.z))
+    aside = Math.max(aside, Math.abs(friend.Z + 26))
+    farthest = Math.max(farthest, friend.X)
+    last = { x: friend.X, z: friend.Z }
+    expect(ground.railBlocked(friend.X, friend.Z, 0.31)).toBe(false)
+  }
+  expect(aside).toBeGreaterThan(0.7)
+  expect(sideways).toBeLessThanOrEqual(0.12)
+  // Easing back lets them carry on past it.
+  expect(farthest).toBeGreaterThan(-20.3)
+})
+
 test('flight height simplifies a walker without oscillating at the boundary or overriding Maximum', () => {
   const scene = new Scene()
   const tick = walkers(scene, { buildings: [], paths: [] }, () => 0, () => false)
