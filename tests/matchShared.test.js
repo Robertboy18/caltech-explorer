@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { packFrame } from '../src/match/wire.js'
 import { toPitch } from '../src/gameplay/soccer.js'
-import { button, byId } from './matchDomRig.js'
+import { button, byId, click } from './matchDomRig.js'
 import { state } from './matchOnlineRig.js'
 import { field, record, rig, sat } from './matchSharedRig.js'
 
@@ -324,6 +324,30 @@ describe('while a race is being run', () => {
     expect(r.actions()).toEqual(['watch'])
     expect(r.text()).not.toContain('Joining in')
     racing = false
+    r.run(0.1)
+    expect(r.text()).toContain('Joining in 5')
+  })
+})
+
+describe('during hide-and-seek', () => {
+  test('no match card is shown, nobody is pulled in, and watching does not move them', () => {
+    const r = rig()
+    let hiding = false
+    r.social.hiding = () => hiding
+    r.sync(record())
+    r.stand(0, field.halfWidth + 60)
+    r.run(0.1)
+    // A press already on its way when the round takes hold.
+    const watch = button(r.root, 'Watch')
+    hiding = true
+    click(watch)
+    expect(r.world.placed).toEqual([])
+    expect(r.shared.role()).toBeNull()
+    r.stand(0, field.halfWidth + 10)
+    r.run(8)
+    expect(r.card()).toBeFalsy()
+    expect(r.actions()).toEqual(['watch'])
+    hiding = false
     r.run(0.1)
     expect(r.text()).toContain('Joining in 5')
   })

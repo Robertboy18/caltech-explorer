@@ -869,6 +869,8 @@ export function together(api) {
     // A runner beside a pitch is not to be pulled into the match.
     hoopsReserved: () => active && hoopsReserved(race.view()),
     racing: () => active && underWay(race.view()),
+    // In a round of hide-and-seek, here or in practice.
+    hiding: () => active && hide.restricted(),
     blocks,
     separate,
     near,

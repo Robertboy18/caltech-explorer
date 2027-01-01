@@ -41,7 +41,8 @@ export function frameBuffer() {
      * @param {object} msg  a match message
      * @param {number} arrived  room time in ticks
      * @returns {null|{frame:object, fresh:boolean}} null if it is not newer;
-     *   fresh: the first of a match, or of a room that has started again
+     *   fresh: the first of a match, of a court that has changed size, or of a
+     *   room that has started again
      */
     add(msg, arrived) {
       const unpacked = unpackFrame(msg)
@@ -49,7 +50,9 @@ export function frameBuffer() {
       const frame = { ...unpacked, pending: Array.isArray(msg.pending) ? msg.pending : [] }
       const last = latest()
       if (last && frame.id === last.id && frame.n <= last.n) return null
-      const fresh = !last || frame.id !== last.id || frame.tick < last.tick - rewound
+      // A lobby that grows keeps its id, and its slots no longer line up.
+      const fresh = !last || frame.id !== last.id || frame.players.length !== last.players.length ||
+        frame.tick < last.tick - rewound
       const sample = arrived - frame.tick
       if (fresh) {
         frames = []

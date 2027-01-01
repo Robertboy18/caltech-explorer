@@ -5,6 +5,8 @@ import { takerSpot } from '../src/match/restarts.js'
 import { spotOf } from '../src/match/state.js'
 import { toWorld } from '../src/gameplay/soccer.js'
 import { FLAGS } from '../src/match/wire.js'
+import { assign, createMatch } from '../src/match/state.js'
+import { resize } from '../rooms/matchSeats.js'
 
 const apart = (a, b) => Math.hypot(a.u - b.u, a.v - b.v)
 // Settle me in a slot, then stand somewhere.
@@ -383,4 +385,21 @@ describe('my acts', () => {
     expect(r.run(50).paused).toBeNull()
     expect(FLAGS.stunned).toBe(1)
   })
+})
+
+test('a lobby that grows draws nothing of the smaller court', () => {
+  const r = rig()
+  const small = assign(createMatch({ id: 'm1', format: 2, minutes: 3 }), 3, '7')
+  r.send(small)
+  r.run(200)
+  // The same match and tick, with ten slots and me in another of them.
+  const grown = resize(small, 5)
+  const slot = grown.players.findIndex((p) => p.human === '7')
+  expect(slot).toBeGreaterThan(small.players.length)
+  r.send(grown)
+  expect(r.run(20).players).toHaveLength(10)
+  // Kicked off at once, a press still finds me.
+  r.send({ ...grown, phase: 'live' })
+  r.run(20)
+  expect(() => r.host.act({ kind: 'shot', yaw: 0, power: 0.5 })).not.toThrow()
 })
