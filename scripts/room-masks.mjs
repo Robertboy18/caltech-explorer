@@ -1,4 +1,4 @@
-import { atRoomExit } from '../src/roomBoundary.js'
+import { atRoomExit } from '../src/interiors/roomBoundary.js'
 
 // Flood the corner lattice from the actual door. An enclosed utility
 // closet may have an empty floor but no path to the visitor space.

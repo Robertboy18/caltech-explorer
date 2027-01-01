@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { tolmanShades } from '../src/tolmanShades'
+import { createContacts } from '../src/gameplay/contacts'
+import { tolmanShades } from '../src/world/tolman/tolmanShades'
 
 // The surveyed range across the court, 4.98 to 5.054, as a gentle fall north.
 const ground = (x, z) => 5.02 + 0.01 * (z + 226)

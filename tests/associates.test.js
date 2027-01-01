@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { mappedStairs, stepIndex } from '../src/stairs'
-import { walkingRoutes } from '../src/walkers'
-import { alignPaths } from '../src/alignPaths'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { mappedStairs, stepIndex } from '../src/gameplay/stairs'
+import { walkingRoutes } from '../src/gameplay/walkers'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 import data from '../public/data/campus.json'
-import { benchInReach } from '../src/benchReach'
+import { benchInReach } from '../src/gameplay/benchReach'
 import { grid, survey } from './terrainFixture'
-import { associatesCourt, associatesTrees, associatesPaving, treeWells } from '../src/world/associates'
-import { gardenFloor } from '../src/world/associatesPlan'
+import { associatesCourt, associatesTrees, associatesPaving, treeWells } from '../src/world/grounds/associates'
+import { gardenFloor } from '../src/world/grounds/associatesPlan'
 
 const g=grid.elevation
 test('a brick perimeter frames the lower sand without painting the street or the two entrances',()=>{

@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { rosettes } from '../src/rosettes.js'
+import { rosettes } from '../src/world/grounds/rosettes.js'
 
 function planted() {
   const meshes = []

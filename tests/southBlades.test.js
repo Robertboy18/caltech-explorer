@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isWindow, reflects } from '../src/glazing'
-import { quantumSunshade } from '../src/southBlades.js'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { quantumSunshade } from '../src/world/other/southBlades.js'
 
 const EPS = 1e-6
 const AXES = [0, 1, 2]

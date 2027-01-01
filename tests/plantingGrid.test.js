@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { canopySpacing, bedClearance } from '../src/planting'
-import { roadWalks } from '../src/roadFronts'
+import { canopySpacing, bedClearance } from '../src/world/grounds/planting'
+import { roadWalks } from '../src/world/grounds/roadFronts'
 
 test('spacing includes later hand-placed trees and uses the exact trunk cutoff', () => {
   const trees = []

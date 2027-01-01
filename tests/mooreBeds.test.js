@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { mooreBeds } from '../src/mooreBeds.js'
-import { MOORE_BED, mooreBedContact } from '../src/mooreBedPlan.js'
+import { mooreBeds } from '../src/world/moore/mooreBeds.js'
+import { MOORE_BED, mooreBedContact } from '../src/world/moore/mooreBedPlan.js'
 
 const { left, right, north, south, wallTop, soilTop, top, gradeWest, gradeEast } = MOORE_BED
 const eps = 1e-6

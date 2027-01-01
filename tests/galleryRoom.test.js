@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { arrivalBlock, flightBlock } from '../rooms/playfield'
-import { center, hale, level } from '../src/galleryPlan'
+import { center, hale, level } from '../src/world/hall/galleryPlan'
 
 test.each([false,true])('the room keeps both gallery lanes and the crosswalk clear for bike=%s', bike => {
   for (const x of [center-.92,center+.92]) {

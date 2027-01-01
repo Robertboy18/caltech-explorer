@@ -1,6 +1,6 @@
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
-import { mooreBays, courtBays, mooreRun, courtRun } from '../src/mooreBays.js'
+import { mooreBays, courtBays, mooreRun, courtRun } from '../src/world/bechtel/mooreBays.js'
 
 const tints = ['#517383', '#315565', '#415c6b', '#374449']
 const EPS = 1e-6

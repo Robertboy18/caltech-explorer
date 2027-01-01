@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { brownBays, brownSolids } from '../src/brownBays'
-import { facadeBay } from '../src/facades'
+import { brownBays, brownSolids } from '../src/world/athletics/brownBays'
+import { facadeBay } from '../src/world/houses/facades'
 
 const base = -3.725,
   grade = -3.858
@@ -142,7 +142,7 @@ describe('Brown Gym north bays', () => {
   })
 
   it('sets one small light in the soffit over the door', async () => {
-    const { isBulb } = await import('../src/lighting')
+    const { isBulb } = await import('../src/engine/lighting')
     const { light, concrete } = draw(),
       { beam } = solids()
     expect(isBulb(light.color)).toBeTruthy()

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { diamondSeats, diamondScreens } from '../src/world/diamondSeats'
-import { benchInReach } from '../src/benchReach'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { fieldBarrier } from '../src/fields'
+import { diamondSeats, diamondScreens } from '../src/world/athletics/diamondSeats'
+import { benchInReach } from '../src/gameplay/benchReach'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { fieldBarrier } from '../src/world/athletics/fields'
 import { grid } from './terrainFixture'
 
 const ground=grid.elevation, x0=-204.85

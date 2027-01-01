@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historicFront } from '../src/historicFronts'
+import { historicFront } from '../src/world/dabney/historicFronts'
 
 // South edge of building 040 after build.js clips the low east wing at X 18.5.
 const clipped = [-18.37, 56.63, 18.5, 56.57]

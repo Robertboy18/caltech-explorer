@@ -1,15 +1,15 @@
 import { expect, test } from 'vitest'
-import { stepIndex, walkingSurface } from '../src/stairs'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
 import campus from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex } from '../src/geo'
-import { ride, passableStep } from '../src/motion'
-import { obstruction, flightBlocked } from '../src/navigation'
-import { waterEdges } from '../src/water'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex } from '../src/gameplay/geo'
+import { ride, passableStep } from '../src/gameplay/motion'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
+import { waterEdges } from '../src/gameplay/water'
 import { grid, survey } from './terrainFixture'
 import { approaches } from '../src/wayfinding/approaches'
-import { oliveEntries, firestoneFront } from '../src/oliveLabs'
-import { streetGardens, powellMarker } from '../src/wilsonLabs'
+import { oliveEntries, firestoneFront } from '../src/world/galcit/oliveLabs'
+import { streetGardens, powellMarker } from '../src/world/wilson/wilsonLabs'
 
 const ground = grid.elevation
 const at = buildingIndex(['045', '050', '079'].map((code) => {

@@ -19,10 +19,10 @@ import {
   elbowRoom,
   hardStop,
 } from '../src/together/movement.js'
-import { walkers } from '../src/walkers'
-import { createContacts } from '../src/contacts'
-import { obstruction } from '../src/navigation'
-import { canRide, ride, bikeRadius, tyreRadius, keepsRoomMargin } from '../src/motion'
+import { walkers } from '../src/gameplay/walkers'
+import { createContacts } from '../src/gameplay/contacts'
+import { obstruction } from '../src/gameplay/navigation'
+import { canRide, ride, bikeRadius, tyreRadius, keepsRoomMargin } from '../src/gameplay/motion'
 
 function room() {
   const a = { id: 1 }

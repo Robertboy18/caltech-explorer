@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { hameetman } from '../src/hameetman'
-import { buildingIndex, roofAt, settledAltitude } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
+import { hameetman } from '../src/world/hameetman/hameetman'
+import { buildingIndex, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 

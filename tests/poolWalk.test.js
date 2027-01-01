@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { plantingMask } from '../src/planting'
-import { alignPaths } from '../src/alignPaths'
-import { entrySurfaces } from '../src/surfaces'
-import { poolHerbs } from '../src/poolSteps'
-import { poolLamps } from '../src/pathLamps'
+import { plantingMask } from '../src/world/grounds/planting'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
+import { poolHerbs } from '../src/world/grounds/poolSteps'
+import { poolLamps } from '../src/world/grounds/pathLamps'
 import { steps, walk } from './terrainFixture'
 
 test('the south walk reaches the bridge and supports the lawn-side light on all sides', () => {

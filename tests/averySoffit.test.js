@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { averySoffit } from '../src/averySoffit.js'
+import { averySoffit } from '../src/world/avery/averySoffit.js'
 
 // Runs under either test runner.
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test')

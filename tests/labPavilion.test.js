@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { jorgensen } from '../src/jorgensen'
-import { apronEdge, labGuardHit, rampAngle, rampMarker, rampLevel, rampCoords } from '../src/jorgensenPlan'
-import { labSteps } from '../src/jorgensenRamp'
+import { jorgensen } from '../src/world/jorgensen/jorgensen'
+import { apronEdge, labGuardHit, rampAngle, rampMarker, rampLevel, rampCoords } from '../src/world/jorgensen/jorgensenPlan'
+import { labSteps } from '../src/world/jorgensen/jorgensenRamp'
 
 function approach() {
   const boxes = [], shrubs = [], stops = [], marks = [], mounds = []

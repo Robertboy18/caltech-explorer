@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mappedStairs, stepIndex } from '../src/stairs.js'
+import { mappedStairs, stepIndex } from '../src/gameplay/stairs.js'
 
 // Keep the other hand-built stairs out, so only the fixture flights are measured.
-vi.mock('../src/gatesStairs', () => ({ gatesStairs() {} }))
-vi.mock('../src/biologyEast', () => ({ biologyEast() {}, biologyLanding() {} }))
-vi.mock('../src/lindeLanding', () => ({ lindeLanding() {} }))
-vi.mock('../src/dabneySteps', () => ({ dabneySteps() {} }))
-vi.mock('../src/downs', () => ({ downsSteps() {} }))
-vi.mock('../src/keckEngineering', () => ({ terraceHeight() {} }))
-vi.mock('../src/poolSteps', () => ({ poolSteps() {} }))
-vi.mock('../src/beckman', () => ({ eastAuditoriumSteps() {} }))
-vi.mock('../src/hallSteps', () => ({ hallSteps: [], courtStairs: [], courtFoot: 0, courtHead: 0, courtWidth: 0 }))
-vi.mock('../src/northPorch', () => ({ northPorch() {} }))
-vi.mock('../src/houseCourts', () => ({ houseSteps() {} }))
-vi.mock('../src/jorgensenEntry', () => ({ labEntry() {} }))
-vi.mock('../src/annenberg', () => ({ stairTreads() {} }))
-vi.mock('../src/lilyEntry', () => ({ lilyEntry() {} }))
-vi.mock('../src/pondBridges.js', () => ({ pondDeck() {} }))
-vi.mock('../src/westLawn', () => ({ stairPaths: (paths) => paths }))
+vi.mock('../src/world/gates/gatesStairs', () => ({ gatesStairs() {} }))
+vi.mock('../src/world/beckman/biologyEast', () => ({ biologyEast() {}, biologyLanding() {} }))
+vi.mock('../src/world/linde/lindeLanding', () => ({ lindeLanding() {} }))
+vi.mock('../src/world/dabney/dabneySteps', () => ({ dabneySteps() {} }))
+vi.mock('../src/world/other/downs', () => ({ downsSteps() {} }))
+vi.mock('../src/world/keck/keckEngineering', () => ({ terraceHeight() {} }))
+vi.mock('../src/world/grounds/poolSteps', () => ({ poolSteps() {} }))
+vi.mock('../src/world/beckman/beckman', () => ({ eastAuditoriumSteps() {} }))
+vi.mock('../src/world/hall/hallSteps', () => ({ hallSteps: [], courtStairs: [], courtFoot: 0, courtHead: 0, courtWidth: 0 }))
+vi.mock('../src/world/houses/northPorch', () => ({ northPorch() {} }))
+vi.mock('../src/world/houses/houseCourts', () => ({ houseSteps() {} }))
+vi.mock('../src/world/jorgensen/jorgensenEntry', () => ({ labEntry() {} }))
+vi.mock('../src/world/annenberg/annenberg', () => ({ stairTreads() {} }))
+vi.mock('../src/world/grounds/lilyEntry', () => ({ lilyEntry() {} }))
+vi.mock('../src/world/throop/pondBridges.js', () => ({ pondDeck() {} }))
+vi.mock('../src/world/grounds/westLawn', () => ({ stairPaths: (paths) => paths }))
 
 const crossing = 146.4
 const south = 152

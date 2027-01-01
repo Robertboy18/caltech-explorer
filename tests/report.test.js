@@ -1,7 +1,7 @@
 import { test, expect, vi } from 'vitest'
 
-vi.mock('../src/ui', () => ({ $: () => null, modal() {}, dialog: {} }))
-const { acceptPhotos, issueURL, latLon, limits, parseView, reportText, viewLink } = await import('../src/report')
+vi.mock('../src/app/ui', () => ({ $: () => null, modal() {}, dialog: {} }))
+const { acceptPhotos, issueURL, latLon, limits, parseView, reportText, viewLink } = await import('../src/app/report')
 
 const view = { x: 197.71, z: 97.82, yaw: 2.116 + 4 * Math.PI, pitch: 0.025, alt: 1.77, mode: 0 }
 
@@ -85,7 +85,7 @@ test('only images within the size and count limits are kept', () => {
 })
 
 test('draft guard survives stale storage, allows recovery and stores no report text', async () => {
-  const { beginReport } = await import('../src/report')
+  const { beginReport } = await import('../src/app/report')
   const setItem = vi.fn(() => { throw Error('quota') })
   vi.stubGlobal('localStorage', { getItem: () => '[1000]', setItem })
   try {

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cartMotor } from '../src/cartMotor'
+import { cartMotor } from '../src/audio/cartMotor'
 
 afterEach(() => vi.unstubAllGlobals())
 

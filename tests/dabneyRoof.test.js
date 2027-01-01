@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import data from '../public/data/campus.json'
-import { Batch, structure } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, roofAt, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
-import { stepIndex } from '../src/stairs'
+import { Batch, structure } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
 
 const o = structuredClone(data.buildings.find(b=>b.code==='040'))

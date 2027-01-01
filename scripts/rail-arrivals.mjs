@@ -2,9 +2,9 @@
 // campus, including the path alignment pass, planted trees and furnishings.
 import { enter, handle, lobby } from '../rooms/state.js'
 import { staticBlock, ground as elevation } from '../rooms/playfield.js'
-import { benchInReach } from '../src/benchReach.js'
-import { lindeBenches } from '../src/lindeBenches.js'
-import { patioChair } from '../src/catalinaPatio.js'
+import { benchInReach } from '../src/gameplay/benchReach.js'
+import { lindeBenches } from '../src/world/linde/lindeBenches.js'
+import { patioChair } from '../src/world/catalina/catalinaPatio.js'
 
 const now = 120000,
   reach = 1.65

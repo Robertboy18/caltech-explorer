@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { jorgensen } from '../src/jorgensen'
-import { jorgensenSign } from '../src/jorgensenRamp'
+import { createContacts } from '../src/gameplay/contacts'
+import { jorgensen } from '../src/world/jorgensen/jorgensen'
+import { jorgensenSign } from '../src/world/jorgensen/jorgensenRamp'
 
 const ground = (x) => (x < 123 ? -0.1 : x > 124 ? 0.06 : 0)
 

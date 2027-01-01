@@ -66,9 +66,9 @@ test('the eastern return stays solid at ankle height all the way down the slope'
 })
 
 test('two clipped rows stand in bed 672, clear of the crosswalk below Arms', async () => {
-  const { armsGarden } = await import('../src/armsGarden')
-  const { createContacts } = await import('../src/contacts')
-  const { inside } = await import('../src/geo')
+  const { armsGarden } = await import('../src/world/arms/armsGarden')
+  const { createContacts } = await import('../src/gameplay/contacts')
+  const { inside } = await import('../src/gameplay/geo')
   const { default: data } = await import('../public/data/campus.json')
   const contacts = createContacts(),
     shrubs = []

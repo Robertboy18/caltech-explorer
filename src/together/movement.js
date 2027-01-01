@@ -1,8 +1,8 @@
 // Pure motion shared by the Worker and renderer. All timestamps use the
 // active room clock, independent of frame rate, camera or graphics preset.
-import {buddyAt} from '../buddy.js'
-import { paceRoute, turnout } from '../stroll.js'
-import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
+import {buddyAt} from '../gameplay/buddy.js'
+import { paceRoute, turnout } from '../gameplay/stroll.js'
+import { cartHalfLength, cartHalfWidth } from '../gameplay/cartStops.js'
 
 // A little over the fastest run in a match, in metres a second, and the longest
 // stall in which that much ground still passes for running.

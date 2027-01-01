@@ -9,8 +9,8 @@ import { loadWorld, root } from './hide-world.mjs'
 const world = await loadWorld()
 try {
   const [{ default: cover }, { solidsOf }] = await Promise.all([
-    world.load('hideCover.json'),
-    world.load('hideCover.js'),
+    world.load('gameplay/hideCover.json'),
+    world.load('gameplay/hideCover.js'),
   ])
   const text = JSON.stringify(surveyWorld(world, areas, { pieces: cover.pieces, solidsOf })) + '\n'
   await writeFile(root + 'rooms/hideSight.json', text)

@@ -5,8 +5,8 @@ import { step } from '../src/match/sim.js'
 import { release, setPlayer } from '../src/match/edit.js'
 import { court, faceFromYaw } from '../src/match/court.js'
 import { TIMES, ticks } from '../src/match/config.js'
-import { toPitch } from '../src/soccer.js'
-import { pitches } from '../src/pitches.js'
+import { toPitch } from '../src/gameplay/soccer.js'
+import { pitches } from '../src/world/athletics/pitches.js'
 import { distanceTo, memberOf, unseat } from './matchSeats.js'
 
 // Milliseconds: how far a pose is carried forward, and when it is too old to be

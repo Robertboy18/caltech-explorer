@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { biologyEast, biologyEastSteps } from '../src/biologyEast'
-import { stepIndex } from '../src/stairs'
+import { biologyEast, biologyEastSteps } from '../src/world/beckman/biologyEast'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const { foot, head, z, width, low, high, count } = biologyEastSteps
 const run = foot - head,

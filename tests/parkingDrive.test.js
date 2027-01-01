@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { grid, walk } from './terrainFixture'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import campus from '../public/data/campus.json'
-import { alignPaths } from '../src/alignPaths'
-import { driveSolids } from '../src/world/parkingDrive'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { driveSolids } from '../src/world/athletics/parkingDrive'
 
 const dry = () => false
 const blocked = (x,z,bike) => !!obstruction(dry,dry,walk,x,z,undefined,bike)

@@ -1,7 +1,7 @@
 import { Scene } from 'three'
 import { expect, test } from 'vitest'
-import { chat, student, studentCount } from '../src/students'
-import { cartImpact, walkers } from '../src/walkers'
+import { chat, student, studentCount } from '../src/gameplay/students'
+import { cartImpact, walkers } from '../src/gameplay/walkers'
 
 test('every student has a distinct professor and project', () => {
   const students = Array.from({ length: studentCount }, (_, i) => student(i))

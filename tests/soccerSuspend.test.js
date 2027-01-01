@@ -1,8 +1,8 @@
 // The free ball makes way while a match is on its pitch.
 import { expect, test } from 'vitest'
 import { Scene } from 'three'
-import { ballMesh, soccerPlay } from '../src/soccerPlay'
-import { toWorld } from '../src/soccer'
+import { ballMesh, soccerPlay } from '../src/gameplay/soccerPlay'
+import { toWorld } from '../src/gameplay/soccer'
 
 const [x, z] = toWorld(0, 0, 0)
 const beside = () => ({ x, z: z + 0.9, yaw: 0, pitch: 0 })

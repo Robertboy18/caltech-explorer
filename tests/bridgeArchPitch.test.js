@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hallArcades, hallBarrier } from '../src/hallArcades'
+import { hallArcades, hallBarrier } from '../src/world/hall/hallArcades'
 
 // Bridge's arcade: outer face Z123.8, floor datum 0.9, piers 0.68 deep.
 const face = 123.8,

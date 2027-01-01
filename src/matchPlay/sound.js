@@ -2,7 +2,7 @@
 // post, net, whistle and crowd, from view.events. Mute is kept in localStorage.
 // The audio session is left as it is, so a phone on silent stays silent.
 // navigator.vibrate where present.
-import { playbackDevice } from '../audioOutput.js'
+import { playbackDevice } from '../audio/audioOutput.js'
 import { synth } from './soundSynth.js'
 
 export const MUTE_KEY = 'caltech.matchMuted'

@@ -2,12 +2,12 @@ import { availableParallelism } from 'node:os'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
-import { packHeights, packTerrain } from './src/heights.js'
+import { packHeights, packTerrain } from './src/engine/heights.js'
 const terrainPreload = /<link rel="preload"[^>]*data\/terrain\.json[^>]*>/
 // Startup waits for all of its data, but main.js only asks once the whole module
 // graph has run, so the document asks first. Only the build has the packed files,
 // and only the browser knows whether it can read them: fetch exactly what
-// src/heights.js will, or a second download is wasted.
+// src/engine/heights.js will, or a second download is wasted.
 const preloads = ['stars', 'landmarks', 'events']
   .map((name) => `<link rel="preload" as="fetch" crossorigin href="./data/${name}.json?v=campus61" onload="window.campusProgress?.()" />`)
   .join('\n    ')
@@ -37,14 +37,14 @@ export default {
       enforce: 'pre',
       load(id) {
         const [file, query] = id.split('?')
-        if (file.endsWith('/src/interiorPhotos.json') && new URLSearchParams(query).has('catalog')) {
+        if (file.endsWith('/src/map/interiorPhotos.json') && new URLSearchParams(query).has('catalog')) {
           const groups = JSON.parse(readFileSync(file, 'utf8'))
           delete groups.unplaced
           for (const key of Object.keys(groups))
             groups[key] = groups[key].map(({ subject, related, photos }) => ({ subject, related, count: photos.length }))
           return 'export default ' + JSON.stringify(groups)
         }
-        if (file.endsWith('/src/interiorPhotos.json') && new URLSearchParams(query).has('subjects')) {
+        if (file.endsWith('/src/map/interiorPhotos.json') && new URLSearchParams(query).has('subjects')) {
           const sources = JSON.parse(readFileSync(file, 'utf8'))
           const terms = {}
           for (const [key, groups] of Object.entries(sources)) {
@@ -96,7 +96,7 @@ export default {
         order: 'post',
         handler(_, bundle) {
           // Version the entire playable snapshot, including un-hashed survey data.
-          const worker = readFileSync('src/offline-worker.js', 'utf8')
+          const worker = readFileSync('src/app/offline-worker.js', 'utf8')
           const files = [
             'app.webmanifest',
             'campus-192.png',

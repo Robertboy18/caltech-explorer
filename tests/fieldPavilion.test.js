@@ -1,6 +1,6 @@
 import { test, expect, vi } from 'vitest'
-import { Batch } from '../src/build'
-import { garageFront } from '../src/p3'
+import { Batch } from '../src/engine/build'
+import { garageFront } from '../src/world/athletics/p3'
 import { grid } from './terrainFixture'
 
 function built() {

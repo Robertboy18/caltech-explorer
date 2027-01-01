@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { Scene } from 'three'
-import { paceRoute, rejoinPhase, turnout } from '../src/stroll'
-import { walkers } from '../src/walkers'
-import { greeting } from '../src/students'
+import { paceRoute, rejoinPhase, turnout } from '../src/gameplay/stroll'
+import { walkers } from '../src/gameplay/walkers'
+import { greeting } from '../src/gameplay/students'
 
 test.each([0, 1, 4, 25])(
   'walker %i slows, turns without snapping and stays on the checked segment',

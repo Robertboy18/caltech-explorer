@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isBulb } from '../src/lighting'
-import { gatesWest, oliveLabFace } from '../src/oliveLabs.js'
+import { isBulb } from '../src/engine/lighting'
+import { gatesWest, oliveLabFace } from '../src/world/galcit/oliveLabs.js'
 
 const L = 15.19,
   h = 12.6,

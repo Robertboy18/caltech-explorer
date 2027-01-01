@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { auditoriumBarrier } from '../src/beckman'
-import { facade, landmark } from '../src/campus'
+import { auditoriumBarrier } from '../src/world/beckman/beckman'
+import { facade, landmark } from '../src/world/kit/campus'
 
 const centre = { x: -22, z: -165.6 }
 const base = 10

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { isBulb } from '../src/lighting'
-import { streetFace } from '../src/wilsonLabs'
+import { isBulb } from '../src/engine/lighting'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 // East entry canopy of building 078 (walking tour C45, 938-940 s).
 // u runs along the edge, v is height and s is the distance out from the wall.

@@ -1,6 +1,6 @@
 import { Scene } from 'three'
 import { expect, test } from 'vitest'
-import { slidingDoors } from '../src/spalding'
+import { slidingDoors } from '../src/world/spalding/spalding'
 
 test('the Spalding pair slides apart on approach and closes on departure', () => {
   const scene = new Scene()
@@ -14,7 +14,7 @@ test('the Spalding pair slides apart on approach and closes on departure', () =>
 })
 
 test('Spalding seating keeps the entrance approach clear', async () => {
-  const { terraceSeat } = await import('../src/spalding')
+  const { terraceSeat } = await import('../src/world/spalding/spalding')
   expect(terraceSeat(-156, 234.7, 0, .52)).toBe(true)
   for (const z of [227.3,229.415])
     for (let x = -160; x < -142; x += .25)
@@ -22,7 +22,7 @@ test('Spalding seating keeps the entrance approach clear', async () => {
 })
 
 test('Watson doors slide along each wall and leave the terrace accessible', async () => {
-  const { lobbyDoors } = await import('../src/watson')
+  const { lobbyDoors } = await import('../src/world/watson/watson')
   const scene = new Scene()
   const update = slidingDoors(scene, () => 0, lobbyDoors)
   expect(lobbyDoors).toHaveLength(3)

@@ -1,4 +1,4 @@
-import { dialog } from '../ui'
+import { dialog } from '../app/ui'
 import { viewer } from './view'
 import './style.css'
 

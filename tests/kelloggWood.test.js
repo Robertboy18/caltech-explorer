@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import '../src/campus'
-import { kellogg } from '../src/quads'
+import '../src/world/kit/campus'
+import { kellogg } from '../src/world/other/quads'
 
 const face = 127.71
 const sill = 1.16

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { roofAt, occupied } from '../src/geo'
+import { roofAt, occupied } from '../src/gameplay/geo'
 import { flightBlock } from '../rooms/playfield'
 import { roofSamples } from './roofSamples'
 const { o, top } = roofSamples('025')
@@ -77,8 +77,8 @@ test('the west shoulder reaches the slanted rear wall in client and room', () =>
   expect(flightBlock({ x, z, y: 13.1 })).toBe(true)
 })
 test('a saved flight clears the south crown and its higher parapet on the first reset', async () => {
-  const { buildingIndex, settledAltitude } = await import('../src/geo')
-  const { flightBlocked } = await import('../src/navigation')
+  const { buildingIndex, settledAltitude } = await import('../src/gameplay/geo')
+  const { flightBlocked } = await import('../src/gameplay/navigation')
   const { walk } = await import('./terrainFixture')
   const at = buildingIndex([o]),
     x = -127.47,
@@ -89,8 +89,8 @@ test('a saved flight clears the south crown and its higher parapet on the first 
   expect(settledAltitude(at, walk, { x, z, alt })).toBeCloseTo(alt, 4)
 })
 test('the overhanging east lip clears low flight but stops the eye at its own height', async () => {
-  const { buildingIndex } = await import('../src/geo')
-  const { flightBlocked } = await import('../src/navigation')
+  const { buildingIndex } = await import('../src/gameplay/geo')
+  const { flightBlocked } = await import('../src/gameplay/navigation')
   const { walk } = await import('./terrainFixture')
   const at = buildingIndex([o]),
     x = -120.68,

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { inside } from '../src/geo'
-import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/lighting'
-import { mallFurniture } from '../src/plazas'
-import { pathLamps } from '../src/pathLamps'
-import { pondPaving } from '../src/surfaces'
-import { mallBarrier } from '../src/mall'
+import { inside } from '../src/gameplay/geo'
+import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/engine/lighting'
+import { mallFurniture } from '../src/world/grounds/plazas'
+import { pathLamps } from '../src/world/grounds/pathLamps'
+import { pondPaving } from '../src/world/grounds/surfaces'
+import { mallBarrier } from '../src/world/hall/mall'
 import { lightTexel } from './lightTexel'
 
 test('each light footprint follows the highest surface under the fixture', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { facadeBay } from '../src/facades'
+import { facadeBay } from '../src/world/houses/facades'
 
 // Facilities #033W edge 2, walked from north to south with the path to the west.
 const start = [-106.83, 127.34],

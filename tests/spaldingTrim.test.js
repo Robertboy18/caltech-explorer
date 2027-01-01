@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { streetGardens } from '../src/wilsonLabs'
+import { streetGardens } from '../src/world/wilson/wilsonLabs'
 
 const red='#a9533d'
 // Uneven enough that a level strip would miss the expected heights.

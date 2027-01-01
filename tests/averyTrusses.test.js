@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { averyTrusses } from '../src/averyTrusses.js'
+import { averyTrusses } from '../src/world/avery/averyTrusses.js'
 
 const rows = [-4.86, -0.84, 3.18, 7.2]
 const left = -3.15,

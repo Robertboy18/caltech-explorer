@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { InstancedMesh, PerspectiveCamera, Scene } from 'three'
 import { matchFigures } from '../src/matchPlay/figures.js'
 import { figurePoser, kits } from '../src/matchPlay/poses.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { FLAGS } from '../src/match/wire.js'
 import { event, match, see, set } from './matchSceneRig.js'
 

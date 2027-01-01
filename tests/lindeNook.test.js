@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { Raycaster, Vector3 } from 'three'
-import { campusRoom } from '../src/campusRooms'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 let nook

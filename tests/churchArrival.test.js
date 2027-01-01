@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { churchBarrier, churchFront } from '../src/chemistry'
+import { churchBarrier, churchFront } from '../src/world/chemistry/chemistry'
 
 const panels = [], bars = [], boxes = []
 const center = 15.24 / 2

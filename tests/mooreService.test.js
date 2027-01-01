@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { roofSamples } from './roofSamples'
 import { grid, walk } from './terrainFixture'
-import { roofAt, buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { roofAt, buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { arrivalBlock, flightBlock } from '../rooms/playfield.js'
 
 const { o, top, wall } = roofSamples('014')

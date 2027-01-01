@@ -9,7 +9,7 @@ import { setRestart } from '../src/match/restarts.js'
 import { step } from '../src/match/sim.js'
 import { assign, createMatch, vacate } from '../src/match/state.js'
 import { TIMES, ticks } from '../src/match/config.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 const field = court(0, 3)
 const L = field.halfLength

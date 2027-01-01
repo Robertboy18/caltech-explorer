@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import campus from '../public/data/campus.json'
-import { labFront } from '../src/labCourt'
+import { labFront } from '../src/world/other/labCourt'
 
 // Record each front in wall coordinates: along, up and out from the plaster.
 function survey(code, start, end) {

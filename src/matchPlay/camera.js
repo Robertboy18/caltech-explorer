@@ -3,7 +3,7 @@
 // the side. A penalty or shootout kick is watched by all from behind the spot,
 // facing the goal being shot at. main.js owns the field of view.
 import { yawFromFace } from '../match/court.js'
-import { toPitch, toWorld } from '../soccer.js'
+import { toPitch, toWorld } from '../gameplay/soccer.js'
 
 // Behind and above the focus, high enough to see over my own figure to the ball,
 // looking far enough beyond it that the far goal is clear of the scoreboard.

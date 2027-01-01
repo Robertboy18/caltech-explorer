@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import { approaches } from '../src/wayfinding/approaches'
 import { landing } from '../src/wayfinding/landings'
-import { nearby, roomList } from '../src/interiors'
+import { nearby, roomList } from '../src/interiors/interiors'
 import data from '../public/data/campus.json'
 
 const rooms = roomList(data.buildings.map((b) => ({ ...b, holes: b.holes ?? [] })))

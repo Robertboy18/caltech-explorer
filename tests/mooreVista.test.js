@@ -1,9 +1,9 @@
 import { test, expect, afterEach, beforeEach, vi } from 'vitest'
 import { Matrix4, Vector3, Raycaster } from 'three'
-import { fromCampus } from '../src/pavilionPlan'
-import { campusRoom } from '../src/campusRooms'
+import { fromCampus } from '../src/world/bechtel/pavilionPlan'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
-import { entrySurfaces } from '../src/surfaces'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
 
 beforeEach(stubRoomCanvas)
 afterEach(() => vi.unstubAllGlobals())

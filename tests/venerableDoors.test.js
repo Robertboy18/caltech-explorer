@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import campus from '../public/data/campus.json'
-import { facadeBay } from '../src/facades'
-import { placeBuilding } from '../src/foundations'
+import { facadeBay } from '../src/world/houses/facades'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid } from './terrainFixture'
 import { approaches } from '../src/wayfinding/approaches'
 

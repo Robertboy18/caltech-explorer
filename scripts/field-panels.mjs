@@ -1,8 +1,8 @@
 // Offline only. Copy contacts from the actual outdoor scene instead of
 // reconstructing the furniture again in the Worker. A room stores only
 // the same six-number panels already used for low flights over campus.
-import { diamondRails } from '../src/fields.js'
-import { bounds, inside } from '../src/polygons.js'
+import { diamondRails } from '../src/world/athletics/fields.js'
+import { bounds, inside } from '../src/engine/polygons.js'
 
 export function fieldPanels(shapes,ground) {
   const panels=[]

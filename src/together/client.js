@@ -21,8 +21,8 @@ import { displayName } from './protocol'
 import { hide } from '../gameplay/hide/index.js'
 import { hideCard, hideClient, hideSection } from '../gameplay/hide/client'
 import { crouch } from '../gameplay/hide/crouch.js'
-import { canRide, tyreRadius, bikeRadius } from '../motion'
-import { cruise, stopRolling } from '../momentum'
+import { canRide, tyreRadius, bikeRadius } from '../gameplay/motion'
+import { cruise, stopRolling } from '../gameplay/momentum'
 
 // Predict locally, then reconcile with room decisions. Solo state stays
 // separate from shared vehicles, activities and interactive furniture.

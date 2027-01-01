@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { gardenBeds } from '../src/beds'
-import { inside } from '../src/geo'
-import { athenaeumWalk, libraryPaving, surfaces } from '../src/surfaces'
+import { gardenBeds } from '../src/world/grounds/beds'
+import { inside } from '../src/gameplay/geo'
+import { athenaeumWalk, libraryPaving, surfaces } from '../src/world/grounds/surfaces'
 import data from '../public/data/campus.json'
 
 // The planting beds are seeded by reading the painted ground map, one random

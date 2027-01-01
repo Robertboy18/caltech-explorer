@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { advance, newMatch, strike, contact, kickVelocity, toWorld, toPitch, ballRadius } from '../src/soccer.js'
-import { pitches } from '../src/pitches.js'
+import { advance, newMatch, strike, contact, kickVelocity, toWorld, toPitch, ballRadius } from '../src/gameplay/soccer.js'
+import { pitches } from '../src/world/athletics/pitches.js'
 import { createWorld, worldCommand } from '../rooms/world.js'
 import { validCommand } from '../src/together/protocol.js'
 import { ground } from '../rooms/playfield.js'

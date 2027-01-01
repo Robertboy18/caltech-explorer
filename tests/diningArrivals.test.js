@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, test, expect, vi } from 'vitest'
 import { stubRoomCanvas } from './roomCanvas'
-import { interior } from '../src/interiors'
+import { interior } from '../src/interiors/interiors'
 import { createWorld } from '../rooms/world'
 import { acceptMove } from '../rooms/motion'
 import { teammateLanding } from '../rooms/teleport'

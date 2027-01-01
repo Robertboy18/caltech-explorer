@@ -1,4 +1,4 @@
-import { $, modal, dialog } from '../ui'
+import { $, modal, dialog } from '../app/ui'
 
 const key = 'caltech_hunts_v1='
 function saved() {

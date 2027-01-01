@@ -1,12 +1,12 @@
 import { visits, data, ui } from './visitFixture'
 import { expect, test, vi } from 'vitest'
 import { surveyAccess } from '../src/together/protocol'
-import { places } from '../src/places'
-import { entryVisit } from '../src/interiors'
+import { places } from '../src/map/places'
+import { entryVisit } from '../src/interiors/interiors'
 import { approaches } from '../src/wayfinding/approaches'
-import { keepPlace, keptPlace } from '../src/resume'
-import { viewLink } from '../src/viewPose'
-import { dialog } from '../src/ui'
+import { keepPlace, keptPlace } from '../src/app/resume'
+import { viewLink } from '../src/app/viewPose'
+import { dialog } from '../src/app/ui'
 
 // The bronze Guggenheim pair, reached on foot.
 const door = { x: 69.5, z: 107.25, yaw: 3.141592, pitch: 0 }
@@ -275,7 +275,7 @@ async function roundTrip(door, landing, code) {
 }
 
 test.each([-2, -1, 0, 1, 2])('a reload inside Braun remembers door %d', async (bay) => {
-  const { gymLanding, gymPoint, gymPitch } = await import('../src/braunPlan')
+  const { gymLanding, gymPoint, gymPitch } = await import('../src/world/braun/braunPlan')
   const [x, z] = gymPoint(bay * gymPitch, 1.85)
   await roundTrip({ x, z, yaw: 0, pitch: 0 }, gymLanding(bay), '003')
 })
@@ -283,7 +283,7 @@ test.each([-2, -1, 0, 1, 2])('a reload inside Braun remembers door %d', async (b
 test.each([1.18, -1.18])(
   'a reload in the Cahill lobby preserves the offset of %f',
   async (offset) => {
-    const { cahillLanding } = await import('../src/cahillPlan')
+    const { cahillLanding } = await import('../src/world/cahill/cahillPlan')
     const landing = cahillLanding(offset)
     await roundTrip(landing, landing, '017')
   },

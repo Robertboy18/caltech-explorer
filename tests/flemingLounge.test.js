@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Raycaster, Vector3 } from 'three'
-import { campusRoom } from '../src/campusRooms'
-import { atRoomExit } from '../src/roomBoundary'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { atRoomExit } from '../src/interiors/roomBoundary'
 import { acrossRoom } from '../src/wayfinding/indoors'
 import { stubRoomCanvas } from './roomCanvas'
 

@@ -3,7 +3,7 @@ import { assign, cloneMatch, createMatch, formation, freeSlot, slotOf, spotOf, s
 import { addTouch, draw, emit, mayKick, release, setOwner, setPlayer } from '../src/match/edit.js'
 import { TIMES, V } from '../src/match/config.js'
 import { court } from '../src/match/court.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 const frozen = (o) => {
   if (o && typeof o === 'object') Object.values(o).forEach(frozen)

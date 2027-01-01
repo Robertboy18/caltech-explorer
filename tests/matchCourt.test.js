@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { court, faceFromYaw, inBox, yawFromFace } from '../src/match/court.js'
-import { kickVelocity, strike, newMatch } from '../src/soccer.js'
-import { pitches } from '../src/pitches.js'
+import { kickVelocity, strike, newMatch } from '../src/gameplay/soccer.js'
+import { pitches } from '../src/world/athletics/pitches.js'
 
 test('a court carries half sizes and goal measures for its format', () => {
   expect(court(0, 3)).toEqual({

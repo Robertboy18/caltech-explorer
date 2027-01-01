@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { roomKit } from '../src/roomKit'
-import { chair } from '../src/roomFurniture'
+import { roomKit } from '../src/interiors/roomKit'
+import { chair } from '../src/interiors/roomFurniture'
 
 test.each([0, 1.22, -Math.PI])('both rear legs connect the pad and the upholstered back at yaw %s', yaw => {
   const plain = () => new T.MeshBasicMaterial()

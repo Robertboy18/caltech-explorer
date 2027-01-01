@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment, hold } from '../rooms/state'
 import { parseInvite, nearby, packPose, nicknames, phrases, course } from '../src/together/protocol'
-import { parkingSpots } from '../src/cartStops'
+import { parkingSpots } from '../src/gameplay/cartStops'
 
 const now = 100000
 const invite = () => crypto.randomUUID() + '.' + crypto.randomUUID()

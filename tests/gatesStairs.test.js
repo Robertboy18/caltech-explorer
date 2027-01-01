@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { gatesPlan, gatesStairs } from '../src/gatesStairs.js'
-import { stepIndex } from '../src/stairs.js'
+import { gatesPlan, gatesStairs } from '../src/world/gates/gatesStairs.js'
+import { stepIndex } from '../src/gameplay/stairs.js'
 
 import { test } from 'vitest'
 

@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured, occupied, roofAt } from '../src/geo'
-import { hollistonFace } from '../src/holliston'
-import { stepIndex } from '../src/stairs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured, occupied, roofAt } from '../src/gameplay/geo'
+import { hollistonFace } from '../src/world/holliston/holliston'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
 
 function at(code, x, z) {

@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { flightPanels } from '../scripts/flight-panels.mjs'
-import { placeBuilding } from '../src/foundations'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid, walk } from './terrainFixture'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { barnPoint, barnBase, barnYaw, presses } from '../src/world/barnPlan'
-import { trackBarn } from '../src/world/trackBarn'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { barnPoint, barnBase, barnYaw, presses } from '../src/world/athletics/barnPlan'
+import { trackBarn } from '../src/world/athletics/trackBarn'
 
 // Check the actual solids between each fitting and the structure.
 function fittings() {

@@ -1,7 +1,7 @@
-import { transferAt } from '../fairchildPlan'
-import { roomObjects, useRoomObjects } from '../roomObjects'
-import { brewTime, returnTime } from '../roomRules'
-import { restoreCannon, saveCannon } from '../fleming'
+import { transferAt } from '../world/fairchild/fairchildPlan'
+import { roomObjects, useRoomObjects } from '../interiors/roomObjects'
+import { brewTime, returnTime } from '../gameplay/roomRules'
+import { restoreCannon, saveCannon } from '../world/fleming/fleming'
 
 // The room clock advances while menus are open and when a player is away
 // from an object. Reconstruct each view from the latest accepted action.

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { fields, fieldBarrier, pitches } from '../src/fields'
-import { Batch } from '../src/build'
+import { fields, fieldBarrier, pitches } from '../src/world/athletics/fields'
+import { Batch } from '../src/engine/build'
 import { grid } from './terrainFixture'
 
 const ground=grid.elevation

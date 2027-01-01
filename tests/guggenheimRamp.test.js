@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { guggenheimRamp } from '../src/guggenheimRamp'
-import { stepIndex } from '../src/stairs'
+import { guggenheimRamp } from '../src/world/galcit/guggenheimRamp'
+import { stepIndex } from '../src/gameplay/stairs'
 
 // Runs under either Vitest or the Node test runner.
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test')

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { Scene } from 'three'
-import { soccerPlay } from '../src/soccerPlay'
+import { soccerPlay } from '../src/gameplay/soccerPlay'
 import {
   contact, kickTop, kickVelocity, newMatch, passSpeed, passVelocity, toPitch, toWorld,
-} from '../src/soccer'
+} from '../src/gameplay/soccer'
 import { validCommand } from '../src/together/protocol'
-import { pitches } from '../src/pitches'
+import { pitches } from '../src/world/athletics/pitches'
 
 const [x, z] = toWorld(0, 0, 0)
 const speed = (move) => Math.hypot(move.vx, move.vz)

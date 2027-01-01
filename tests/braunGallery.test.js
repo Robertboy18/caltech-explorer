@@ -1,7 +1,7 @@
 import { Color, Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
-import { court } from '../src/braunCourt'
-import { gym } from '../src/braunGym'
+import { court } from '../src/world/braun/braunCourt'
+import { gym } from '../src/world/braun/braunGym'
 
 let room
 afterEach(() => {

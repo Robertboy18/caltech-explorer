@@ -7,7 +7,7 @@ import { act } from '../src/match/act.js'
 import { contacts } from '../src/match/fouls.js'
 import { unpackFrame } from '../src/match/wire.js'
 import { TIMES, ticks } from '../src/match/config.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { carrying, live as laws, set } from './matchLawsRig.js'
 
 const wall = 1_000_000

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { keckReturn } from '../src/keckReturn.js'
+import { keckReturn } from '../src/world/keck/keckReturn.js'
 
 import { test } from 'vitest'
 

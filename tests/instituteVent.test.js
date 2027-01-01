@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { instituteEnd } from '../src/institute'
+import { instituteEnd } from '../src/world/beckman/institute'
 
 const backing = '#1f2124', slat = '#484b4e'
 const len = 50, m = len / 2, w = 1.72

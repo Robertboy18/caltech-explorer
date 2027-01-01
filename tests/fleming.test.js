@@ -1,8 +1,8 @@
 import { Ray, Vector3 } from 'three'
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { obstruction } from '../src/navigation'
-import { flightElevation } from '../src/motion'
+import { createContacts } from '../src/gameplay/contacts'
+import { obstruction } from '../src/gameplay/navigation'
+import { flightElevation } from '../src/gameplay/motion'
 import {
   cannonAboard,
   cannonAside,
@@ -18,8 +18,8 @@ import {
   cannonStation,
   cannonTick,
   flemingCannon,
-} from '../src/fleming'
-import { fallTime, liftTime, muzzle, raisedAfter } from '../src/cannonTip'
+} from '../src/world/fleming/fleming'
+import { fallTime, liftTime, muzzle, raisedAfter } from '../src/gameplay/cannonTip'
 import { walk } from './terrainFixture'
 import { depot, relay } from '../src/rules/relay'
 

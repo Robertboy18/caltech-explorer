@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { pondRing, pondGeometry, pondLevel, bank } from '../src/garden'
-import { district, ranges } from '../src/distance'
-import { grain } from '../src/grain'
-import { addedSince, campusShaders, uploadTerrain, viewShaders } from '../src/light'
-import { clipped } from '../src/distance'
+import { pondRing, pondGeometry, pondLevel, bank } from '../src/world/throop/garden'
+import { district, ranges } from '../src/engine/distance'
+import { grain } from '../src/materials/grain'
+import { addedSince, campusShaders, uploadTerrain, viewShaders } from '../src/engine/light'
+import { clipped } from '../src/engine/distance'
 import data from '../public/data/campus.json'
 
 test('prepare one of each late program without moving objects out of their groups', () => {
@@ -177,7 +177,7 @@ test('grass, aggregate and wear share a repeatable mipmapped texture', () => {
 })
 
 test('turning restores shared foliage, colors, offscreen shadows and reflections', async () => {
-  const { clipped } = await import('../src/distance')
+  const { clipped } = await import('../src/engine/distance')
   const scene = new T.Scene()
   const cam = new T.PerspectiveCamera(60, 1, .1, 100)
   const trunk = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3)

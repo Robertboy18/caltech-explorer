@@ -1,12 +1,12 @@
 import { test, expect } from 'vitest'
 import { grid } from './terrainFixture'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { benchInReach } from '../src/benchReach'
-import { fieldBarrier } from '../src/fields'
-import { fieldSprig } from '../src/fieldGarden'
-import { diamondGarden, plantDiamond } from '../src/world/diamondGarden'
-import { diamondSeats } from '../src/world/diamondSeats'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { benchInReach } from '../src/gameplay/benchReach'
+import { fieldBarrier } from '../src/world/athletics/fields'
+import { fieldSprig } from '../src/world/athletics/fieldGarden'
+import { diamondGarden, plantDiamond } from '../src/world/athletics/diamondGarden'
+import { diamondSeats } from '../src/world/athletics/diamondSeats'
 
 const ground=grid.elevation
 // Measured between the two ends of the diagonal backstop.

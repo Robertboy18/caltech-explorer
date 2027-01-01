@@ -1,12 +1,12 @@
 import { expect, test, vi } from 'vitest'
 import { Vector3 } from 'three'
 import { grid } from './terrainFixture'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { gymSide } from '../src/braunPlaza'
-import { placeBuilding } from '../src/foundations'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { gymSide } from '../src/world/braun/braunPlaza'
+import { placeBuilding } from '../src/world/kit/foundations'
 import data from '../public/data/campus.json'
-import { braunLabels } from '../src/world/braunLabels'
+import { braunLabels } from '../src/world/braun/braunLabels'
 
 const gym=structuredClone(data.buildings.find(t=>t.code==='003'))
 placeBuilding(gym,grid.elevation)

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Box3, Raycaster, Vector3 } from 'three'
-import { finishRoom } from '../src/roomCache'
-import { redDoor } from '../src/redDoor'
-import { roomKit } from '../src/roomKit'
-import { hameetmanSpaces } from '../src/hameetmanRooms'
-import { storeLobby } from '../src/storeLobby'
-import { westStair } from '../src/hameetmanWest'
+import { finishRoom } from '../src/interiors/roomCache'
+import { redDoor } from '../src/world/hameetman/redDoor'
+import { roomKit } from '../src/interiors/roomKit'
+import { hameetmanSpaces } from '../src/world/hameetman/hameetmanRooms'
+import { storeLobby } from '../src/world/hameetman/storeLobby'
+import { westStair } from '../src/world/hameetman/hameetmanWest'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

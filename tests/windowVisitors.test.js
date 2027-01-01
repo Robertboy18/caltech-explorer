@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
 import { visitors } from '../src/together/peers'
-import { carts } from '../src/carts'
+import { carts } from '../src/gameplay/carts'
 
 test('a driver outside a window updates on the window clock, even on the final frame', () => {
   const scene = new T.Scene()

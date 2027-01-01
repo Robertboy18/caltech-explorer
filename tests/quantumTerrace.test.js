@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { terraceFurniture } from '../src/quantumTerrace.js'
+import { terraceFurniture } from '../src/world/quantum/quantumTerrace.js'
 
 const floor = 7.5
 const tables = [[0, 0], [4, -2], [-3, 5]]

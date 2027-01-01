@@ -4,7 +4,7 @@
 // on the screen for whoever role() says is playing or watching.
 import { V } from '../match/config.js'
 import { court, yawFromFace } from '../match/court.js'
-import { toWorld } from '../soccer.js'
+import { toWorld } from '../gameplay/soccer.js'
 import { outsideBy } from './area.js'
 import { roomHost } from './online.js'
 import { inviteCard } from './inviteCard.js'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 // Mapped west edge of #041. Outer rings run north to south on this side.
 const start = [36.7, 1.72],

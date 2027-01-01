@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { gymRoof } from '../src/aquatics'
+import { gymRoof } from '../src/world/athletics/aquatics'
 
 // The pool wing is not under test. An empty outline keeps it out of the way.
-vi.mock('../src/braunPlan', () => ({
+vi.mock('../src/world/braun/braunPlan', () => ({
   poolOutline: () => [],
   poolTop: () => 0,
 }))

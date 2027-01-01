@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest'
-import { fieldOfView, sweptCamera, recoverReach } from '../src/lens'
-import { buildingIndex, move } from '../src/geo'
-import { obstruction } from '../src/navigation'
-import { canRide } from '../src/motion'
-import { waterEdges } from '../src/water'
-import { placeBuilding } from '../src/foundations'
+import { fieldOfView, sweptCamera, recoverReach } from '../src/engine/lens'
+import { buildingIndex, move } from '../src/gameplay/geo'
+import { obstruction } from '../src/gameplay/navigation'
+import { canRide } from '../src/gameplay/motion'
+import { waterEdges } from '../src/gameplay/water'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid, walk } from './terrainFixture'
 import raw from '../public/data/campus.json'
-import { catalog, entryVisit } from '../src/interiors'
-import { photoKey, photoCount } from '../src/photoCatalog'
+import { catalog, entryVisit } from '../src/interiors/interiors'
+import { photoKey, photoCount } from '../src/map/photoCatalog'
 
 test('walk and cycle from the tiled gate to Arms without hitting a footprint seam', () => {
   const campus = structuredClone(raw)

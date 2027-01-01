@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Scene, ShaderLib } from 'three'
-import { libraryFloor } from '../src/fairchildFloor'
+import { libraryFloor } from '../src/world/fairchild/fairchildFloor'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

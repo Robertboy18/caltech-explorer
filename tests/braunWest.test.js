@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { braun } from '../src/chemistry'
+import { braun } from '../src/world/chemistry/chemistry'
 
 const o = { h: 16.9, base: 2.47645 }
 const screen = o.h * 0.59,

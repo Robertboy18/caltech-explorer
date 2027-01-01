@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { eastRacks, roofServices, solarBanks, westTie, westTab } from '../src/bechtelRoofPlan'
-import { bechtelRoof } from '../src/bechtelRoof'
-import { bechtel } from '../src/bechtel'
-import { eastLink, hallRoof, northLink, wings } from '../src/pavilionPlan'
+import { eastRacks, roofServices, solarBanks, westTie, westTab } from '../src/world/bechtel/bechtelRoofPlan'
+import { bechtelRoof } from '../src/world/bechtel/bechtelRoof'
+import { bechtel } from '../src/world/bechtel/bechtel'
+import { eastLink, hallRoof, northLink, wings } from '../src/world/bechtel/pavilionPlan'
 
 const base = 20
 // Adjoining wing outlines can differ by 2 cm at a shared wall.

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
-import { serviceLine } from '../src/storeLobby'
+import { serviceLine } from '../src/world/hameetman/storeLobby'
 
-vi.mock('../src/roomKit', () => ({ painted: () => null }))
+vi.mock('../src/interiors/roomKit', () => ({ painted: () => null }))
 
 const boxes = [],
   cushions = [],

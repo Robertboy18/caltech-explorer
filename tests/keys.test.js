@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { leaveKey } from '../src/keys'
+import { leaveKey } from '../src/app/keys'
 
 const field = (selector) => ({ matches: (query) => query.split(', ').includes(selector) })
 const body = field('body')

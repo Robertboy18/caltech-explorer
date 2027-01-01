@@ -2,9 +2,9 @@
 import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { matchCamera } from '../src/matchPlay/camera.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { yawFromFace } from '../src/match/court.js'
-import { fieldOfView } from '../src/lens.js'
+import { fieldOfView } from '../src/engine/lens.js'
 import { match, see, set } from './matchSceneRig.js'
 
 const ground = () => 0

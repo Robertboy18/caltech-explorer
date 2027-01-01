@@ -1,8 +1,8 @@
 import { beforeEach, afterEach, test, expect, vi } from 'vitest'
-import { interior } from '../src/interiors'
+import { interior } from '../src/interiors/interiors'
 import { indoorBlock } from '../rooms/playfield'
-import { liveEdge } from '../src/marketFurniture'
-import { marketSlab } from '../src/marketLight'
+import { liveEdge } from '../src/world/hameetman/marketFurniture'
+import { marketSlab } from '../src/world/hameetman/marketLight'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

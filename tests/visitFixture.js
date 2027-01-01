@@ -2,10 +2,10 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { stubRoomCanvas } from './roomCanvas'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { broadSite } from '../src/broadCafe'
-import { placeBuilding } from '../src/foundations'
-import { waterEdges } from '../src/water'
-import { directory } from '../src/directory'
+import { broadSite } from '../src/world/broad/broadCafe'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { waterEdges } from '../src/gameplay/water'
+import { directory } from '../src/map/directory'
 import { grid } from './terrainFixture'
 
 const ui = vi.hoisted(() => {
@@ -25,22 +25,22 @@ const ui = vi.hoisted(() => {
     },
   }
 })
-vi.mock('../src/ui', () => ({ $: ui.$, modal: vi.fn(), dialog: { open: false, close() {} } }))
+vi.mock('../src/app/ui', () => ({ $: ui.$, modal: vi.fn(), dialog: { open: false, close() {} } }))
 // Outdoor window views need a renderer and play no part in doorway prompts.
-vi.mock('../src/cafeView', async (original) => ({
+vi.mock('../src/interiors/cafeView', async (original) => ({
   ...(await original()),
   cafeView: () => ({ evict() {} }),
   courtyardView: () => () => {},
   windowDelay: () => 0,
 }))
-vi.mock('../src/hallView', () => ({
+vi.mock('../src/interiors/hallView', () => ({
   hallView: () => ({}),
   techView: () => ({}),
   diningView: () => ({}),
   loungeView: () => ({}),
   libraryView: () => ({}),
 }))
-vi.mock('../src/cahillLobby', async (original) => {
+vi.mock('../src/world/cahill/cahillLobby', async (original) => {
   const lobby = await original()
   return {
     ...lobby,

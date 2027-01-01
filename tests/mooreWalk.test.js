@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import { staticBlock } from '../rooms/playfield'
-import { treeBatches } from '../src/grove'
-import { plantMooreWalk, mooreTrees, annenbergTrees, residenceTrees } from '../src/mooreWalk'
+import { treeBatches } from '../src/world/grounds/grove'
+import { plantMooreWalk, mooreTrees, annenbergTrees, residenceTrees } from '../src/world/moore/mooreWalk'
 
 test('Moore Walk retains established street trees and the random sequence for distant trunks', () => {
   const trees = [

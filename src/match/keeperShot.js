@@ -1,6 +1,6 @@
 // Reading a shot: where it will go, whether the keeper gets to it, and what a
 // touch does to it.
-import { fly, ballRadius } from '../soccer.js'
+import { fly, ballRadius } from '../gameplay/soccer.js'
 import { DT, ticks } from './config.js'
 import { clamp } from './cpuSense.js'
 

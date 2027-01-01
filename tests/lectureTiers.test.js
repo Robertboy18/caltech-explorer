@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as T from 'three'
-import { campusRoom } from '../src/campusRooms'
-import { lectureBend, lectureHeight, lectureTiers } from '../src/lectureTiers'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { lectureBend, lectureHeight, lectureTiers } from '../src/world/lectures/lectureTiers'
 import { stubRoomCanvas } from './roomCanvas'
 
 const built = vi.hoisted(() => ({ boxes: [], deck: undefined }))
 
 // Record the real geometry as the room is built, before the kit batches it.
-vi.mock('../src/roomKit', async (original) => {
+vi.mock('../src/interiors/roomKit', async (original) => {
   const actual = await original()
   return {
     ...actual,

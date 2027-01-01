@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { Box3, PerspectiveCamera, Vector3 } from 'three'
-import { courtyardView } from '../src/cafeView'
-import { cullCourtyard } from '../src/distance'
-import { windowClip } from '../src/windowClip'
+import { courtyardView } from '../src/interiors/cafeView'
+import { cullCourtyard } from '../src/engine/distance'
+import { windowClip } from '../src/engine/windowClip'
 
 const pane = new Box3(new Vector3(0.75, 0.4, -5.2), new Vector3(1.75, 1.2, -5))
 const lens = () => new PerspectiveCamera(68, 16 / 9, 0.035, 34000)

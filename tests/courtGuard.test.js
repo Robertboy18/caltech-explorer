@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { courtGuard } from '../src/courtGuard.js'
-import { isBulb } from '../src/lighting.js'
+import { courtGuard } from '../src/world/hameetman/courtGuard.js'
+import { isBulb } from '../src/engine/lighting.js'
 
 import { test } from 'vitest'
 

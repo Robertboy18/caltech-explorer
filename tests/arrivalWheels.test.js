@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { data, visits } from './visitFixture'
-import { inside } from '../src/geo'
-import { oval } from '../src/athletics'
-import { createContacts } from '../src/contacts'
-import { bikeRadius, canRide, tyreRadius } from '../src/motion'
+import { inside } from '../src/gameplay/geo'
+import { oval } from '../src/world/athletics/athletics'
+import { createContacts } from '../src/gameplay/contacts'
+import { bikeRadius, canRide, tyreRadius } from '../src/gameplay/motion'
 
 test('the Wilson 315 approach lines up with the porch from the paved walk', () => {
   const place = visits.find((v) => v.code === '122')

@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { patioChair } from '../src/catalinaPatio'
-import { cloister } from '../src/cloister'
+import { createContacts } from '../src/gameplay/contacts'
+import { patioChair } from '../src/world/catalina/catalinaPatio'
+import { cloister } from '../src/world/houses/cloister'
 
 const x = 204.44 + 4.5 * 3.106,
   z = 110.86

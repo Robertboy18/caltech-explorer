@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { roomKit } from '../src/roomKit'
-import { gardenWindow } from '../src/roomDetails'
-import { fleming, lloyd } from '../src/houseRooms'
+import { roomKit } from '../src/interiors/roomKit'
+import { gardenWindow } from '../src/interiors/roomDetails'
+import { fleming, lloyd } from '../src/world/houses/houseRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())

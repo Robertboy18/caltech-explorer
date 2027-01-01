@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { buildingSpaces, spaceAt, spaceKey } from '../src/buildingSpaces'
-import { viewLink, parseView } from '../src/viewPose'
+import { buildingSpaces, spaceAt, spaceKey } from '../src/interiors/buildingSpaces'
+import { viewLink, parseView } from '../src/app/viewPose'
 import { knownRoom, indoorBlock } from '../rooms/playfield'
 import { roomPath } from '../src/wayfinding/indoors'
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { arrivalBlock, staticBlock } from '../rooms/playfield'
 import { enter, lobby } from '../rooms/state'
 import { objectAction } from '../rooms/objects'
-import { chenBenches } from '../src/chenBenches'
+import { chenBenches } from '../src/world/chen/chenBenches'
 
 const grade = 4.85
 

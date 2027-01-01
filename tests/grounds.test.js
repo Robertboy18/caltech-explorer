@@ -1,11 +1,11 @@
-import { bikes } from '../src/east'
+import { bikes } from '../src/world/athenaeum/east'
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { deckBarrier, deckGrade, fence, lanes } from '../src/aquatics'
-import { parks, parkingBarrier } from '../src/parking'
-import { plantingMask } from '../src/planting'
-import { inside, move, occupied, bounds } from '../src/geo'
+import { deckBarrier, deckGrade, fence, lanes } from '../src/world/athletics/aquatics'
+import { parks, parkingBarrier } from '../src/world/grounds/parking'
+import { plantingMask } from '../src/world/grounds/planting'
+import { inside, move, occupied, bounds } from '../src/gameplay/geo'
 
 const blocked = plantingMask(data)
 
@@ -120,7 +120,7 @@ test('parked bikes have solid frames and spokes in the correct plane', () => {
 })
 
 test('planting rows match the exact polygon at bends, band edges and holes', async () => {
-  const { plantingRing } = await import('../src/planting')
+  const { plantingRing } = await import('../src/world/grounds/planting')
   let samples = 0
   for (const [, ...rings] of data.surfaces) {
     for (const ring of rings) {

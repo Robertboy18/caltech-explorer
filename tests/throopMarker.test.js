@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { entranceLetters } from '../src/entranceLetters'
-import { gardenDetails } from '../src/throopGarden'
+import { entranceLetters } from '../src/world/grounds/entranceLetters'
+import { gardenDetails } from '../src/world/throop/throopGarden'
 
 function marker() {
   const panels = [], marks = []

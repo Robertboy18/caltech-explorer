@@ -1,9 +1,9 @@
 import { test, expect, vi } from 'vitest'
-import { crossingPaint, hollistonPaint, roadCoverage } from '../src/surfacePixels'
-import { crossingPaint as mapPaint } from '../src/streets'
-import { fillLots } from '../src/parking'
+import { crossingPaint, hollistonPaint, roadCoverage } from '../src/materials/surfacePixels'
+import { crossingPaint as mapPaint } from '../src/world/grounds/streets'
+import { fillLots } from '../src/world/grounds/parking'
 
-vi.mock('../src/parking', () => ({ fillLots: vi.fn() }))
+vi.mock('../src/world/grounds/parking', () => ({ fillLots: vi.fn() }))
 
 // Footways 834, 555, 836 and 835, from curb to curb.
 const axes = [
@@ -256,7 +256,7 @@ test('the terrain mask clips the same ladders to asphalt before adding lots', ()
 })
 
 test('street level resolves the seven P3 bars in the northern part of the athletics walk', async () => {
-  const { ladderShader } = await import('../src/hillCrossing')
+  const { ladderShader } = await import('../src/world/grounds/hillCrossing')
   const field = ladderShader.split('p.y>260.')[1].split('}else{')[0]
   const span = Math.hypot(7.97, 4.19)
   for (const n of [-44.355, 280.415, 7.97/span, -4.19/span, (span-.9)/2, 1.54, (span-1.5)/6])
@@ -265,7 +265,7 @@ test('street level resolves the seven P3 bars in the northern part of the athlet
 })
 
 test('the close-up street shader uses the same curb ends, paint widths and first and last bars as the map', async () => {
-  const { ladderLines, ladderShader } = await import('../src/hillCrossing')
+  const { ladderLines, ladderShader } = await import('../src/world/grounds/hillCrossing')
   const yellow = paint().filter((r) => atCahill(r) || atHill(r))
   expect(ladderLines).toHaveLength(6)
   let bars = 0

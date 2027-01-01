@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { browneExterior, browneGarden } from '../src/browne'
-import { diningEntry, northLanding, porchX, porchZ } from '../src/brownePlan'
+import { browneExterior, browneGarden } from '../src/world/browne/browne'
+import { diningEntry, northLanding, porchX, porchZ } from '../src/world/browne/brownePlan'
 
-import { createContacts } from '../src/contacts'
-import { bikeRadius } from '../src/motion'
-import { inside } from '../src/polygons'
-import { entrySurfaces } from '../src/surfaces'
+import { createContacts } from '../src/gameplay/contacts'
+import { bikeRadius } from '../src/gameplay/motion'
+import { inside } from '../src/engine/polygons'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
 
 const boxes = []
 const contacts = createContacts()

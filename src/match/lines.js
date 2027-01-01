@@ -1,5 +1,5 @@
 // Where the ball passed over a line, and whether that was a goal.
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 /** Where the ball first passed wholly over a line, or null if it has not. */
 export function crossing(field, before, after) {

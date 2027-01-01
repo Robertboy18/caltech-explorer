@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
 import data from '../public/data/campus.json'
-import { Batch, structure } from '../src/build'
-import { placeBuilding } from '../src/foundations'
-import { createContacts } from '../src/contacts'
+import { Batch, structure } from '../src/engine/build'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid } from './terrainFixture'
 
 const gym = structuredClone(data.buildings.find(o => o.code === '001'))

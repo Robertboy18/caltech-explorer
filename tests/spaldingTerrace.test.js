@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { eastFront, spaldingTrees, spaldingTerrace, terraceSeat } from '../src/spalding'
-import { isBulb } from '../src/lighting'
+import { eastFront, spaldingTrees, spaldingTerrace, terraceSeat } from '../src/world/spalding/spalding'
+import { isBulb } from '../src/engine/lighting'
 import { grid } from './terrainFixture'
 
 test('six low, light parasols shade fixed tables clear of the direct stair approach', () => {

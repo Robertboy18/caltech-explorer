@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { facadeBay } from '../src/facades'
-import { averyWallEdge } from '../src/avery'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { facadeBay } from '../src/world/houses/facades'
+import { averyWallEdge } from '../src/world/avery/avery'
 
 const o = structuredClone(campus.buildings.find(b => b.code === '099'))
 placeBuilding(o,grid.elevation)

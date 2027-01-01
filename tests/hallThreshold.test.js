@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import raw from '../public/data/campus.json'
-import { catalog, nearby } from '../src/interiors'
+import { catalog, nearby } from '../src/interiors/interiors'
 import { approaches } from '../src/wayfinding/approaches'
-import { hall } from '../src/hallPlan'
+import { hall } from '../src/world/hall/hallPlan'
 
 const list = catalog(raw.buildings, [])
 const code = (x, z) => nearby(list, { x, z })?.code

@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { Group } from 'three'
-import { diningBackdrop } from '../src/cafePatio'
-import { cafeOrigin } from '../src/cafeView'
-import { isBulb } from '../src/lighting'
+import { diningBackdrop } from '../src/world/hameetman/cafePatio'
+import { cafeOrigin } from '../src/interiors/cafeView'
+import { isBulb } from '../src/engine/lighting'
 
 function view(base) {
   const boxes = [],

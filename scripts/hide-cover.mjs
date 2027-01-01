@@ -1,4 +1,4 @@
-// Proposes natural cover for hide-and-seek and writes src/hideCover.json.
+// Proposes natural cover for hide-and-seek and writes src/gameplay/hideCover.json.
 //   node scripts/hide-cover.mjs            every area
 //   node scripts/hide-cover.mjs linde      only those named, keeping the rest
 //   node scripts/hide-cover.mjs --check    judge what is there against the built campus
@@ -15,7 +15,7 @@ import { areaFrames, encodeArea, sceneTriangles, surveyTriangles } from './hide-
 import { packViews, reachable, readViews, viewRange } from './hide-reach.mjs'
 import { loadWorld, root } from './hide-world.mjs'
 
-const file = root + 'src/hideCover.json'
+const file = root + 'src/gameplay/hideCover.json'
 const args = process.argv.slice(2),
   named = args.filter((a) => !a.startsWith('--')),
   apart = args.find((a) => a.startsWith('--out='))?.slice(6),
@@ -380,8 +380,8 @@ function survey(area, { grid, reach, views }, legal) {
   return { natural, pockets }
 }
 
-const { Batch } = await world.load('build.js'),
-  { hideCover } = await world.load('hideCover.js')
+const { Batch } = await world.load('engine/build.js'),
+  { hideCover } = await world.load('gameplay/hideCover.js')
 
 // The survey of one piece alone, drawn as the game draws it.
 function drawn(piece, frame) {
@@ -513,7 +513,7 @@ async function judgeAll(pieces) {
   for (const why of rules.crowding(pieces)) report('', why)
   // Campus walkers choose their routes from what is solid.
   const walking = async (w) => {
-    const { walkingRoutes } = await w.load('walkers.js')
+    const { walkingRoutes } = await w.load('gameplay/walkers.js')
     return walkingRoutes(w.data, w.ground, w.wet, w.buildingAt)
   }
   const bare = JSON.stringify(await walking(world))
@@ -540,7 +540,7 @@ try {
       chosen.push(...propose(area, [...rest, ...chosen], more ? current.filter((p) => p.area === area.id) : []))
     const out = apart ? chosen : [...rest, ...chosen]
     await writeFile(apart ?? file, '{"pieces":[\n' + out.map((p) => JSON.stringify(p)).join(',\n') + '\n]}\n')
-    console.log(apart ?? 'src/hideCover.json', out.length, 'pieces')
+    console.log(apart ?? 'src/gameplay/hideCover.json', out.length, 'pieces')
   }
 } finally {
   await world.close()

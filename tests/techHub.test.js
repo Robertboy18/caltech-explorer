@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Matrix4, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three'
-import { interior } from '../src/interiors'
-import { atRoomExit } from '../src/roomBoundary'
+import { interior } from '../src/interiors/interiors'
+import { atRoomExit } from '../src/interiors/roomBoundary'
 import { roomPath } from '../src/wayfinding/indoors'
-import { techView } from '../src/hallView'
+import { techView } from '../src/interiors/hallView'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room

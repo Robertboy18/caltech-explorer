@@ -1,13 +1,13 @@
 import { test, expect } from 'vitest'
-import { streetFace, streetGardens } from '../src/wilsonLabs'
-import { stepIndex, walkingSurface } from '../src/stairs'
-import { ride, passableStep } from '../src/motion'
+import { streetFace, streetGardens } from '../src/world/wilson/wilsonLabs'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
+import { ride, passableStep } from '../src/gameplay/motion'
 import { grid, survey } from './terrainFixture'
-import { createContacts } from '../src/contacts'
+import { createContacts } from '../src/gameplay/contacts'
 
-import { buildingIndex } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
-import { obstruction } from '../src/navigation'
+import { buildingIndex } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { obstruction } from '../src/gameplay/navigation'
 import data from '../public/data/campus.json'
 
 const g = grid.elevation

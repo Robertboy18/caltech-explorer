@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { gardenCanopy } from '../throopGarden'
-import { pondLevel, pondRing } from '../garden'
-import { pondBridges, pondDeck } from '../pondBridges'
-import { sculpture } from '../waterForms'
+import { gardenCanopy } from '../world/throop/throopGarden'
+import { pondLevel, pondRing } from '../world/throop/garden'
+import { pondBridges, pondDeck } from '../world/throop/pondBridges'
+import { sculpture } from '../world/grounds/waterForms'
 import { miniature } from './miniature'
 import { hall } from './hall'
-import { leafGeometry, spray } from '../grove'
+import { leafGeometry, spray } from '../world/grounds/grove'
 
 // West elevation faces the viewer. East is down the knoll to the orchard.
 // Register the old ridge line to the long axis of the modern reflecting pool.

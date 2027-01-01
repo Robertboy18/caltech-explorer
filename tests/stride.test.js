@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
-import { axle } from '../src/motion'
+import { avatars } from '../src/gameplay/avatar'
+import { receiveBikeShadow, renderBikeShadow } from '../src/engine/bikeShadow'
+import { axle } from '../src/gameplay/motion'
 
 function walk() {
   const body = new T.Scene()

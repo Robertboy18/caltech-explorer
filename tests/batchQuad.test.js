@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { Batch } from '../src/build'
+import { Batch } from '../src/engine/build'
 
 const corners = [[1.5, 2, -3], [4.25, 2, -3], [4.25, 3.75, -3], [1.5, 3.75, -3]]
 // A skewed face: no corner flags for a window that is not an upright rectangle.

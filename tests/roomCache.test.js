@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { deferredRoom, lastRoomCache, roomCache } from '../src/roomCache'
+import { deferredRoom, lastRoomCache, roomCache } from '../src/interiors/roomCache'
 
 test('a building with an alternate first floor still prewarms the primary visit after each trip', () => {
   const idle = [], built = []

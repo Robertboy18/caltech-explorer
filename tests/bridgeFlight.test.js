@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
-import { alignPaths } from '../src/alignPaths'
-import { hallBarrier } from '../src/hallArcades'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { hallBarrier } from '../src/world/hall/hallArcades'
 import { walk } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
+import { placeBuilding } from '../src/world/kit/foundations'
 import campus from '../public/data/campus.json'
 
 test('both ends of the paved Bridge crossing meet the gallery through the same open bay', () => {
@@ -39,8 +39,8 @@ test.each([
   }
 })
 
-import { createContacts } from '../src/contacts'
-import { Batch, structure } from '../src/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { Batch, structure } from '../src/engine/build'
 import { Scene } from 'three'
 import { grid } from './terrainFixture'
 import { data } from './visitFixture'

@@ -1,10 +1,10 @@
 import { Box3, CylinderGeometry, Matrix4, Scene, Triangle, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
-import { gymFacade, gymPlaza } from '../src/braunPlaza'
-import { Batch } from '../src/build'
-import { tileMesh } from '../src/distance'
-import { finishTable } from '../src/finishTable'
-import { cylinderLOD } from '../src/packedGeometry'
+import { gymFacade, gymPlaza } from '../src/world/braun/braunPlaza'
+import { Batch } from '../src/engine/build'
+import { tileMesh } from '../src/engine/distance'
+import { finishTable } from '../src/materials/finishTable'
+import { cylinderLOD } from '../src/engine/packedGeometry'
 import {
   bedDepth,
   bedRadius,
@@ -15,9 +15,9 @@ import {
   halfBay,
   gymBarrier,
   gymThreshold,
-} from '../src/braunPlan'
-import { gym } from '../src/braunGym'
-import { court } from '../src/braunCourt'
+} from '../src/world/braun/braunPlan'
+import { gym } from '../src/world/braun/braunGym'
+import { court } from '../src/world/braun/braunCourt'
 import { grid } from './terrainFixture'
 
 function canvas() {

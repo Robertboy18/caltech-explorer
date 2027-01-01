@@ -1,8 +1,8 @@
 import { test, expect, vi } from 'vitest'
 import * as T from 'three'
 import stars from '../public/data/stars.json'
-import { planets } from '../src/astro'
-import { skyGuide, starNames } from '../src/skyGuide'
+import { planets } from '../src/engine/astro'
+import { skyGuide, starNames } from '../src/engine/skyGuide'
 
 function guideScene() {
   const scene = new T.Scene()

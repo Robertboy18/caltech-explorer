@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { court } from '../src/braunCourt'
-import { gym } from '../src/braunGym'
+import { court } from '../src/world/braun/braunCourt'
+import { gym } from '../src/world/braun/braunGym'
 import { stubRoomCanvas } from './roomCanvas'
 
 const { halfWidth: W, center: C } = court

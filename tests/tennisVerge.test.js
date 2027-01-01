@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { tennisVerge, vergeSolids } from '../src/tennisVerge'
+import { createContacts } from '../src/gameplay/contacts'
+import { tennisVerge, vergeSolids } from '../src/world/athletics/tennisVerge'
 
 const slope = (x, z) => 4 + 0.06 * (x + 37) - 0.04 * (z - 380)
 const flat = () => 0

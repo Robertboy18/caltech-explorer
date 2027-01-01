@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { chargeFor, kickControls } from '../src/kickControls'
-import { kickVelocity, passVelocity } from '../src/soccer'
+import { chargeFor, kickControls } from '../src/gameplay/kickControls'
+import { kickVelocity, passVelocity } from '../src/gameplay/soccer'
 
 function rig() {
   const world = { time: 1000, live: true, sprint: false, gap: 1, cancels: 0 }

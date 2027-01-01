@@ -8,7 +8,7 @@ import { footprint, fromPiece, fromSegment, fromSolids } from './hide-rules.mjs'
 const signs = /lettering|numbers|sign/i
 
 async function panes(world) {
-  const { isWindow } = await world.load('glazing.js')
+  const { isWindow } = await world.load('materials/glazing.js')
   const out = [],
     p = new T.Vector3()
   world.scene.traverse((mesh) => {

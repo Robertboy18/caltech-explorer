@@ -4,9 +4,9 @@ import { flightBlock } from '../rooms/playfield'
 import { createWorld } from '../rooms/world'
 import campus from '../public/data/campus.json'
 import { grid, walk } from './terrainFixture'
-import { buildingIndex } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { buildingIndex } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { packPose } from '../src/together/protocol'
 
 const buildings = structuredClone(campus.buildings.filter(b => ['014','057'].includes(b.code)))

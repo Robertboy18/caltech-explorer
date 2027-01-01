@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { inSchlingerBorder, schlingerGravel } from '../src/detail'
+import { inSchlingerBorder, schlingerGravel } from '../src/materials/detail'
 
 // Survey frame of the south glass screen: metres along it, then outward.
 const length = 33.784
@@ -39,11 +39,11 @@ describe('rock border below the Schlinger glass screen', () => {
 
   it('writes float literals and is part of the ground shader', () => {
     expect(schlingerGravel).not.toMatch(/(?<![\w.])\d+(?![\w.])/)
-    expect(readFileSync('src/detail.js', 'utf8')).toContain('${schlingerGravel}')
+    expect(readFileSync('src/materials/detail.js', 'utf8')).toContain('${schlingerGravel}')
   })
 
   it('leaves an empty slot for each cleared plant, preserving the random sequence', () => {
-    const beds = readFileSync('src/beds.js', 'utf8')
+    const beds = readFileSync('src/world/grounds/beds.js', 'utf8')
     const slot = beds.indexOf('const list = (tiles[gardenTile(x,z)] ??= [])')
     const skip = beds.indexOf('inSchlingerBorder(x,z,')
     expect(slot).toBeGreaterThan(-1)

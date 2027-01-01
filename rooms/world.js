@@ -1,4 +1,4 @@
-import { newMatch, touchBall } from '../src/soccer.js'
+import { newMatch, touchBall } from '../src/gameplay/soccer.js'
 import { environment, changeEnvironment, worldHour } from './clock.js'
 import { recruit, releaseBuddy } from './buddies.js'
 import { initMotion, advanceMotion, talkTo, studentPosition } from './motion.js'

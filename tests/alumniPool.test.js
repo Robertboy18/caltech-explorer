@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
-import { Batch } from '../src/build'
-import { gymPlaza } from '../src/braunPlaza'
-import { createContacts } from '../src/contacts'
-import { aquatics, deckBarrier, fence } from '../src/aquatics'
-import { railPanels } from '../src/world/poolRail'
+import { Batch } from '../src/engine/build'
+import { gymPlaza } from '../src/world/braun/braunPlaza'
+import { createContacts } from '../src/gameplay/contacts'
+import { aquatics, deckBarrier, fence } from '../src/world/athletics/aquatics'
+import { railPanels } from '../src/world/athletics/poolRail'
 import { grid } from './terrainFixture'
 
 const ground = grid.elevation

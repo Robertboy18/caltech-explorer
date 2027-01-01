@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { inside } from '../src/geo'
-import { athenaeum } from '../src/east'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { inside } from '../src/gameplay/geo'
+import { athenaeum } from '../src/world/athenaeum/east'
 import { grid, walk } from './terrainFixture'
 import data from '../public/data/campus.json'
 

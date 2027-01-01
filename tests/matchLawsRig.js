@@ -6,7 +6,7 @@ import { contacts } from '../src/match/fouls.js'
 import { court } from '../src/match/court.js'
 import { addTouch } from '../src/match/edit.js'
 import { TIMES } from '../src/match/config.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 export const c = court(0, 3)
 export const L = c.halfLength, W = c.halfWidth

@@ -3,11 +3,11 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { tileMesh } from '../src/distance'
-import { finishTable } from '../src/finishTable'
-import { terrainBuffers, terrainGrid } from '../src/terrainGrid'
-import { parkCars } from '../src/motorcourt'
+import { Batch } from '../src/engine/build'
+import { tileMesh } from '../src/engine/distance'
+import { finishTable } from '../src/materials/finishTable'
+import { terrainBuffers, terrainGrid } from '../src/engine/terrainGrid'
+import { parkCars } from '../src/world/grounds/motorcourt'
 
 setFlagsFromString('--expose-gc')
 const gc = runInNewContext('gc')

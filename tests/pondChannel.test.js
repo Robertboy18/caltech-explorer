@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, ShapeUtils, Vector2 } from 'three'
-import { pondGeometry,pondRing,pondLevel } from '../src/garden'
+import { pondGeometry,pondRing,pondLevel } from '../src/world/throop/garden'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { inside } from '../src/geo'
+import { inside } from '../src/gameplay/geo'
 
 const ring = pondRing(data)
 const water = pondGeometry(ring)

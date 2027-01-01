@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { yardBarrier } from '../src/northHolliston'
-import { carportOpen, delMarBarrier } from '../src/delMar'
-import { northWalkBarrier } from '../src/chen'
+import { yardBarrier } from '../src/world/north/northHolliston'
+import { carportOpen, delMarBarrier } from '../src/world/delmar/delMar'
+import { northWalkBarrier } from '../src/world/chen/chen'
 
 test('both fenced yards stop pedestrians and clear flying players above equipment',()=>{
   for(const [x,z] of [[173,-147],[187.4,-146],[181,-144],[181,-148.95],[204.5,-152],[208,-169.13],[210,-153]]){

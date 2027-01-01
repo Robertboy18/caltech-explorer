@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as T from 'three'
-import { PAGE_AWNING, pageAwning, pageAwningY } from '../src/pageAwning'
+import { PAGE_AWNING, pageAwning, pageAwningY } from '../src/world/page/pageAwning'
 
 const X = 176.66
 

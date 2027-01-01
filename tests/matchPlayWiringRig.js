@@ -2,7 +2,7 @@
 import { PerspectiveCamera, Scene } from 'three'
 import { matchPlay } from '../src/matchPlay/index.js'
 import { court, yawFromFace } from '../src/match/court.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { memory, page } from './matchPlayRig.js'
 
 export const field = court(0, 3)

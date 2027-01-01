@@ -1,8 +1,8 @@
 import { Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
-import { warmRoom } from '../src/roomKit'
-import { move } from '../src/geo'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { warmRoom } from '../src/interiors/roomKit'
+import { move } from '../src/gameplay/geo'
 
 let court
 afterEach(() => {

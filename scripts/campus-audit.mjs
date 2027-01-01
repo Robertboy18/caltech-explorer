@@ -91,8 +91,8 @@ try {
     }
     // Walk from the north arcade down the tiled centerline. The staircase
     // treads must remain entirely to the sides of the level entrance.
-    const { axle, tyreRadius } = await import('/src/motion.js')
-    const { mooreDoor } = await import('/src/moore.js')
+    const { axle, tyreRadius } = await import('/src/gameplay/motion.js')
+    const { mooreDoor } = await import('/src/world/moore/moore.js')
     for (let z = -249; z < mooreDoor.z - 0.22; z += 0.12) {
       // Put the front wheel at the sample, not the midpoint of the frame.
       const wheelZ = Math.min(z, mooreDoor.z - tyreRadius - 0.01)
@@ -118,8 +118,8 @@ try {
       ['Linde return', 3.25, 123.8, -17.1, 123.8, 5],
       ['Mall', -46.01, 55, -18.99, 55, 7],
     ]
-    const { runs } = await import('/src/arcadeClearance.js')
-    const { guard, guardBays, pitch } = await import('/src/galleryPlan.js')
+    const { runs } = await import('/src/world/hall/arcadeClearance.js')
+    const { guard, guardBays, pitch } = await import('/src/world/hall/galleryPlan.js')
     const bridge = rows.find(([name]) => name === 'Bridge')
     const edges = runs.find(([left, right, face]) =>
       left === bridge[3] && right === bridge[1] && face === bridge[2])[7]

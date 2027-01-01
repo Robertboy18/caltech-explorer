@@ -3,9 +3,9 @@ import { acceptMove } from '../rooms/motion'
 import { arrivalBlock, staticBlock } from '../rooms/playfield'
 import { createWorld } from '../rooms/world'
 import { walk } from './terrainFixture'
-import { Batch } from '../src/build'
-import { galleryAt } from '../src/houseGalleries'
-import { southFront, southPassage } from '../src/southHouses'
+import { Batch } from '../src/engine/build'
+import { galleryAt } from '../src/world/houses/houseGalleries'
+import { southFront, southPassage } from '../src/world/houses/southHouses'
 
 const house = { code: '057', base: -1.5 }
 const { l, r, wall } = galleryAt(house.code, 186)

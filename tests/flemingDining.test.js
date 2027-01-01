@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flemingDining } from '../src/flemingDining'
-import { roomKit } from '../src/roomKit'
+import { flemingDining } from '../src/world/fleming/flemingDining'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 const size = { w: 5.9, d: 11.2, h: 5.7 }

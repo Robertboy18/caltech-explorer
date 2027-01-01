@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { merkinStation } from '../src/merkinStation.js'
+import { merkinStation } from '../src/world/kerckhoff/merkinStation.js'
 
 function build({ fine = true } = {}) {
   const boxes = [],

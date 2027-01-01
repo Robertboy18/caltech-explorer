@@ -1,10 +1,10 @@
 import ledger from '../../docs/exterior-ledger.md?survey'
-import roomSubjects from '../interiorPhotos.json?subjects'
-import { hasInterior } from '../photoCatalog'
-import { roomKey } from '../roomKey'
-import { searchAliases } from '../directory'
-import { parseView } from '../viewPose'
-import { inside } from '../polygons'
+import roomSubjects from '../map/interiorPhotos.json?subjects'
+import { hasInterior } from '../map/photoCatalog'
+import { roomKey } from '../interiors/roomKey'
+import { searchAliases } from '../map/directory'
+import { parseView } from '../app/viewPose'
+import { inside } from '../engine/polygons'
 import { additionalSpaces } from './spaces'
 
 const words = (label) =>

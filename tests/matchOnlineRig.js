@@ -4,8 +4,8 @@ import { roomHost } from '../src/matchPlay/online.js'
 import { assign, createMatch, summary } from '../src/match/state.js'
 import { packFrame } from '../src/match/wire.js'
 import { court, yawFromFace } from '../src/match/court.js'
-import { toPitch, toWorld } from '../src/soccer.js'
-import { ballRadius } from '../src/soccer.js'
+import { toPitch, toWorld } from '../src/gameplay/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 export const field = court(0, 3)
 export const still = { u: 0, v: 0, h: ballRadius, du: 0, dv: 0, dh: 0 }

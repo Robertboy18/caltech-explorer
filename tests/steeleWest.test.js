@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { steeleWest } from '../src/steeleWest'
+import { steeleWest } from '../src/world/steele/steeleWest'
 
 // Steele west edge: (92.87,-125.99) to (92.93,-79.3).
 const base = 0.55423,
@@ -122,7 +122,7 @@ describe('Steele west facade', () => {
 
 it('faces the two signed walks and frames the dark return at the second one', async () => {
   const data = (await import('../public/data/campus.json')).default
-  const { streetFace } = await import('../src/wilsonLabs')
+  const { streetFace } = await import('../src/world/wilson/wilsonLabs')
   const o = data.buildings.find((o) => o.code === '081')
   const faces = (i) => {
     const [x, z] = o.p[i],

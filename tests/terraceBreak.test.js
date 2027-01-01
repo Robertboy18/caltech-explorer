@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { storefrontShader, panelGrid, stockroomGrid } from '../src/terraceReflection'
-import { hameetmanShop } from '../src/hameetman'
+import { storefrontShader, panelGrid, stockroomGrid } from '../src/materials/terraceReflection'
+import { hameetmanShop } from '../src/world/hameetman/hameetman'
 
 const base = 1.26
 const south = { x: 0, y: 0, z: 1 }

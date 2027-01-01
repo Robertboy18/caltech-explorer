@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
-import { fieldBeacons } from '../src/fieldBeacons'
-import { createContacts } from '../src/contacts'
+import { fieldBeacons } from '../src/world/athletics/fieldBeacons'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid, walk } from './terrainFixture'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
 import { flightBlock, arrivalBlock } from '../rooms/playfield'
 
 const buildings = structuredClone(data.buildings)

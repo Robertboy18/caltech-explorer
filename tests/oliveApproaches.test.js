@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { streetFace } from '../src/wilsonLabs'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 import { landing } from '../src/wayfinding/landings'
 import { walk } from './terrainFixture'
 import { flightBlock, sampledLevel, arrivalBlock } from '../rooms/playfield'

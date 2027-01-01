@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { terrace, terraceTables, patioTrees } from '../src/terrace'
-import { reflectionLayers, panelGrid } from '../src/terraceReflection'
-import { hameetman } from '../src/hameetman'
-import { isWindow, reflects } from '../src/glazing'
-import { patioTeak, table, umbrellaOrange } from '../src/commons'
-import { metalTable } from '../src/metalTable'
+import { terrace, terraceTables, patioTrees } from '../src/world/hameetman/terrace'
+import { reflectionLayers, panelGrid } from '../src/materials/terraceReflection'
+import { hameetman } from '../src/world/hameetman/hameetman'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { patioTeak, table, umbrellaOrange } from '../src/world/grounds/commons'
+import { metalTable } from '../src/world/grounds/metalTable'
 
 test('covered and open terrace sets share the same light teak without siding joints', () => {
   const palettes = []
@@ -72,7 +72,7 @@ test('the façade has no raised joint boxes at the roof or across glazing', () =
 })
 
 test('the sheltered stair has a square concrete seat beside the bin and a clear way past', async () => {
-  const { hameetmanPassage } = await import('../src/hameetman')
+  const { hameetmanPassage } = await import('../src/world/hameetman/hameetman')
   const boxes = [], contacts = [], panels = []
   hameetmanPassage({
     box: (...a) => boxes.push(a),

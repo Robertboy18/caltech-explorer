@@ -1,8 +1,8 @@
 // Listed places, shared between visitors and kept across a reload by their key
 // in the stop table. Nothing else about a place is stored or sent.
 import stops from '../tours/stops.json' with { type: 'json' }
-import { stops as linked } from '../../routes.js'
-import { tourKey } from '../../tourProgress.js'
+import { stops as linked } from '../../map/routes.js'
+import { tourKey } from '../../map/tourProgress.js'
 
 /** The key of a place the stop table lists, else null. */
 export function listed(place) {

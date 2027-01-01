@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { browneWest } from '../src/browne'
-import { browneReturn, returnCondenser, returnLip, returnRoof } from '../src/browneReturn'
-import { isBulb } from '../src/lighting'
+import { browneWest } from '../src/world/browne/browne'
+import { browneReturn, returnCondenser, returnLip, returnRoof } from '../src/world/browne/browneReturn'
+import { isBulb } from '../src/engine/lighting'
 
 const axes = ['X', 'Y', 'Z']
 const wallX = 159.82

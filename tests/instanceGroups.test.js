@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { clipped, ranges } from '../src/distance'
+import { clipped, ranges } from '../src/engine/distance'
 
 // The planting tiles share a geometry and material. They are culled as tiles,
 // but drawn by one mesh, which must submit what the tiles would have.

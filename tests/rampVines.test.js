@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { ivy } from '../src/athenaeumPlants'
+import { ivy } from '../src/world/athenaeum/athenaeumPlants'
 
 const CORE = '#2c401d',
   STEM = '#4a3f2a'

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { lloyd } from '../src/houseRooms'
+import { lloyd } from '../src/world/houses/houseRooms'
 
 // Only Lloyd's own boxes and footprints matter here, so skip canvas and glazing.
-vi.mock('../src/roomKit', async (load) => ({ ...(await load()), painted: () => null }))
-vi.mock('../src/roomDetails', async (load) => ({ ...(await load()), gardenWindow: () => {} }))
+vi.mock('../src/interiors/roomKit', async (load) => ({ ...(await load()), painted: () => null }))
+vi.mock('../src/interiors/roomDetails', async (load) => ({ ...(await load()), gardenWindow: () => {} }))
 
 const w = 4.85,
   d = 5.8,

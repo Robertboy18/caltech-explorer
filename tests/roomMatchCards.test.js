@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { enter, handle, lobby } from '../rooms/state.js'
 import { tickMatch } from '../rooms/match.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { ticks } from '../src/match/config.js'
 import { book } from '../src/match/cards.js'
 import { assign, vacate } from '../src/match/state.js'

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { isBulb } from '../src/lighting'
-import { pathLamps } from '../src/pathLamps'
-import { mallFurniture } from '../src/plazas'
+import { createContacts } from '../src/gameplay/contacts'
+import { isBulb } from '../src/engine/lighting'
+import { pathLamps } from '../src/world/grounds/pathLamps'
+import { mallFurniture } from '../src/world/grounds/plazas'
 
 const pool = [[-61, 82.1], [-36, 82.1], [-61.25, 102.94], [-36, 101.1]]
 const study = [[110.58, -266.48], [98.41, -266.5]]

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { westHydrant } from '../src/westHydrant'
+import { westHydrant } from '../src/world/grounds/westHydrant'
 
 const X = 111.54, Z = 63.5, base = 2
 const ground = () => base

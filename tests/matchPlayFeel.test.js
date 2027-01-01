@@ -10,7 +10,7 @@ import { setRestart, takerSpot } from '../src/match/restarts.js'
 import { step } from '../src/match/sim.js'
 import { assign, createMatch } from '../src/match/state.js'
 import { SPEED, TIMES, ticks } from '../src/match/config.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 // Whole matches are simulated here, which a busy machine cannot do in 5 s.
 vi.setConfig({ testTimeout: 60000 })

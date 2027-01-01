@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { district, tileMesh } from '../src/distance'
-import { finishTable, finishShader } from '../src/finishTable'
-import { packBatch, shareCorners } from '../src/packedGeometry'
+import { Batch } from '../src/engine/build'
+import { district, tileMesh } from '../src/engine/distance'
+import { finishTable, finishShader } from '../src/materials/finishTable'
+import { packBatch, shareCorners } from '../src/engine/packedGeometry'
 
 const face = [[0, 0, 0], [3, 0, 1], [3, 2, 1], [0, 2, 0]]
 

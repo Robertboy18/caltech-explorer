@@ -1,4 +1,4 @@
-import { $, icon, dialog } from '../ui'
+import { $, icon, dialog } from '../app/ui'
 import { routeApproaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'

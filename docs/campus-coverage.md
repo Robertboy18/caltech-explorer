@@ -15,7 +15,7 @@ The final number identifies a scene. Shared rooms offer [visits understood by bo
 
 [Original survey](campus-review.md#exterior-coverage) ·
 [Exterior ledger](exterior-ledger.md) ·
-[Rendering rules](../src/broadCafe.js)
+[Rendering rules](../src/world/broad/broadCafe.js)
 
 Use the zero-based index in `public/data/campus.json` before filtering. The
 201 outlines in the original review covered 174 numbered polygons, 22 Catalina

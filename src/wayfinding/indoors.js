@@ -1,4 +1,4 @@
-import { libraryGoal } from '../fairchildPlan'
+import { libraryGoal } from '../world/fairchild/fairchildPlan'
 import { distance, lengthOf } from './journey.js'
 
 const targets = {

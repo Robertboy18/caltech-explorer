@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
 import { grid } from './terrainFixture'
 
 // On a short wing, the camera itself can be clear while the lower

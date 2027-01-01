@@ -6,7 +6,7 @@
 import { DT, FOULS, LEVELS, REACH, SPEED, TIMES, ticks } from './config.js'
 import { addTouch, emit, release, setOwner, setPlayer } from './edit.js'
 import { volleying } from './kicks.js'
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 // A carried ball: how far ahead, how hard it is drawn there, and how fast.
 const walkLead = 0.5, sprintLead = 0.75, pull = 12, fastest = 14, settle = 4

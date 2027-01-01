@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armsPortal } from '../src/armsPortal'
+import { armsPortal } from '../src/world/arms/armsPortal'
 
 const centre = 12,
   threshold = 0.514,

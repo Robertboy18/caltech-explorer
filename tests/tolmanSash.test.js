@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { reflects, isWindow } from '../src/glazing'
-import { keckBuilding } from '../src/keck'
+import { reflects, isWindow } from '../src/materials/glazing'
+import { keckBuilding } from '../src/world/keck/keck'
 
 // West edge 13 of the southern wing, seen at 249.015433 under the low eave.
 const wall = -90.62,

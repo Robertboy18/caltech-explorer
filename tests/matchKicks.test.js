@@ -5,7 +5,7 @@ import { possession } from '../src/match/control.js'
 import { stepBall } from '../src/match/ball.js'
 import { court } from '../src/match/court.js'
 import { DT, TIMES } from '../src/match/config.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 import { createMatch } from '../src/match/state.js'
 
 function deepFreeze(value) {

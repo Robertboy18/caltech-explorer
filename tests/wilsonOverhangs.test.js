@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 

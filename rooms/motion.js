@@ -1,4 +1,4 @@
-import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/northLevels.js'
+import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/gameplay/northLevels.js'
 import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
@@ -11,14 +11,14 @@ import {
   flightBlock, crossesFlightPanel,
 } from './playfield.js'
 import { validTurns } from '../src/together/protocol.js'
-import { diningLimit, flemingExit } from '../src/world/flemingPlan.js'
-import { hallLifts, techDoor } from '../src/hallPlan.js'
+import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
+import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
 import { cannonHeight } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
-import { spectatorHeight } from '../src/braunSteps.js'
-import { cruise } from '../src/momentum.js'
-import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
-import { axle, bikeRadius, canRide, tyreRadius } from '../src/motion.js'
+import { spectatorHeight } from '../src/world/braun/braunSteps.js'
+import { cruise } from '../src/gameplay/momentum.js'
+import { cartHalfLength, cartHalfWidth } from '../src/gameplay/cartStops.js'
+import { axle, bikeRadius, canRide, tyreRadius } from '../src/gameplay/motion.js'
 import {
   cartImpact,
   fallenAt,

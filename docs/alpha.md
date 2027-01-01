@@ -92,7 +92,7 @@ The first-frame test at Red Door used 29 shader programs after the initial draw.
 
 Previously, sampling grass color from different canvas sizes shifted subsequent tree positions, widths and walking clearance. The compact texture changed the radius of a trunk at campus (216, −199) from 0.256 to 0.310 m, blocking one pedestrian sample. Procedural infill now uses a 600-byte map of candidates from the original full-size terrain. The ordinary building, path and spacing checks still apply. These are illustrative trees. The file does not estimate tree locations from photos.
 
-Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
+Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/world/grounds/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
 
 ### First frame and input during startup
 
@@ -451,7 +451,7 @@ The local Worker keeps worlds in `.cache/rooms/state`. With everyone away, the s
 
 Practise alone from **Games → Hide-and-seek**, seeking computer beavers or hiding from one. In a private room, start a round from the panel's **Games** tab; everyone else gets an invitation and is moved to the area when hiding starts. Hiders have 30 seconds, then the seeker has three minutes to find them and tag within 5 m. C crouches. During a round everyone walks, in first person, inside the area.
 
-The room never sends a seeker the position of a hider they could not see (`rooms/hideView.js`), judged from `rooms/hideSight.json`. Extra planting that makes hiding places is listed in `src/hideCover.json`. After changing campus solids or cover, rebuild the walking and visibility data before deriving hiding spots. The spot generator checks both saved surveys.
+The room never sends a seeker the position of a hider they could not see (`rooms/hideView.js`), judged from `rooms/hideSight.json`. Extra planting that makes hiding places is listed in `src/gameplay/hideCover.json`. After changing campus solids or cover, rebuild the walking and visibility data before deriving hiding spots. The spot generator checks both saved surveys.
 
 ```sh
 node scripts/bake-room-motion.mjs

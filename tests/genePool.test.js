@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { alignPaths } from '../src/alignPaths'
-import { createContacts } from '../src/contacts'
-import { promenade, genePool, poolTrees } from '../src/genePool'
-import { waterEdges } from '../src/water'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { createContacts } from '../src/gameplay/contacts'
+import { promenade, genePool, poolTrees } from '../src/world/grounds/genePool'
+import { waterEdges } from '../src/gameplay/water'
 import campus from '../public/data/campus.json'
 import { walk } from './terrainFixture'
-import { leaningTrunk } from '../src/grove'
+import { leaningTrunk } from '../src/world/grounds/grove'
 
 function garden() {
   const scene = new T.Scene(),
@@ -115,7 +115,7 @@ test('leaning trees block their rendered trunks without leaving invisible column
 })
 
 test('the Gene Pool floor has stable blue tesserae, two stepped strands and mipmaps', async () => {
-  const { poolMosaic } = await import('../src/genePool')
+  const { poolMosaic } = await import('../src/world/grounds/genePool')
   const texture = poolMosaic()
   expect(texture.generateMipmaps).toBe(true)
   expect(texture.minFilter).toBe(T.LinearMipmapLinearFilter)
@@ -133,7 +133,7 @@ test('the Gene Pool floor has stable blue tesserae, two stepped strands and mipm
 })
 
 test('colored runs connect over tile edges even at the sharpest bends', async () => {
-  const { poolMosaic } = await import('../src/genePool')
+  const { poolMosaic } = await import('../src/world/grounds/genePool')
   const { data, width, height } = poolMosaic().image
   const band = (i) => data[i] > data[i + 2]
   for (let x = 1; x < width; x++) {

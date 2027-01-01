@@ -1,6 +1,6 @@
 // Walking routes for the computer players: A* over a one metre grid, checked
 // against the same walls, carts and drops as a visitor on foot.
-import { passableStep } from '../../motion.js'
+import { passableStep } from '../motion.js'
 import { inArea } from '../../rules/hide.js'
 
 // Metres between the points tried along a straight line.

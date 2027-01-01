@@ -1,14 +1,14 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
-import { inside } from '../src/geo'
+import { createContacts } from '../src/gameplay/contacts'
+import { inside } from '../src/gameplay/geo'
 import {
   olivePlanter,
   oliveRow,
   oliveTreeLevel,
   plantOlive,
   oliveFurniture,
-} from '../src/oliveWalk'
+} from '../src/world/grounds/oliveWalk'
 import { walk } from './terrainFixture'
 
 const planters = data.surfaces.filter(([k, p]) => k === 'Raised planters' && olivePlanter(p))

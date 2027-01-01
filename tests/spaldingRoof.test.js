@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { eastFront } from '../src/spalding'
-import { spaldingContact, spaldingHeight, spaldingRim } from '../src/spaldingPlan'
+import { eastFront } from '../src/world/spalding/spalding'
+import { spaldingContact, spaldingHeight, spaldingRim } from '../src/world/spalding/spaldingPlan'
 const o = { base: -0.54 }
 const boxes = []
 eastFront(

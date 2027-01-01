@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { stubRoomCanvas } from './roomCanvas'
-import { roomKit } from '../src/roomKit'
-import { lecture, auditorium } from '../src/lectureRooms'
-import { lectureHeight, lectureTiers } from '../src/lectureTiers'
+import { roomKit } from '../src/interiors/roomKit'
+import { lecture, auditorium } from '../src/world/lectures/lectureRooms'
+import { lectureHeight, lectureTiers } from '../src/world/lectures/lectureTiers'
 
 const dimensions = {
   '046': [5.7, 4.9],

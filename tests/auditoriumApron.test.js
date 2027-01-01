@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { auditoriumApron } from '../src/auditoriumApron'
+import { auditoriumApron } from '../src/world/beckman/auditoriumApron'
 
 const X = -22,
   Y = 3.63,

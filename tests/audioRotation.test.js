@@ -136,7 +136,7 @@ test('switching off forgets the previous event and restarts the location dwell t
 })
 
 test('automatic playback samples the current activity before the first request and every restart', async () => {
-  const { soundtrack } = await import('../src/music')
+  const { soundtrack } = await import('../src/audio/music')
   const ctx = { state: 'running', currentTime: 0, createGain: () => ({ connect() {}, gain: {} }) }
   const calls = []
   vi.useFakeTimers()

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Raycaster, Vector3 } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { atRoomExit } from '../src/roomBoundary'
+import { atRoomExit } from '../src/interiors/roomBoundary'
 import { roomPath } from '../src/wayfinding/indoors'
-import { interior } from '../src/interiors'
-import { parseView } from '../src/viewPose'
+import { interior } from '../src/interiors/interiors'
+import { parseView } from '../src/app/viewPose'
 import { additionalSpaces } from '../src/evidence/spaces'
 
 let room

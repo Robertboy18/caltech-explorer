@@ -1,5 +1,5 @@
-import { createContacts } from '../src/contacts'
-import { inside } from '../src/geo'
+import { createContacts } from '../src/gameplay/contacts'
+import { inside } from '../src/gameplay/geo'
 import {
   planterLevel,
   planterRing,
@@ -8,7 +8,7 @@ import {
   oliveIsland,
   pondGrove,
   walkPlanting,
-} from '../src/pondWalk'
+} from '../src/world/grounds/pondWalk'
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { walk, grid } from './terrainFixture'

@@ -1,19 +1,19 @@
 import { test, expect, vi } from 'vitest'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { arrivalBlock, flightBlock, staticBlock } from '../rooms/playfield'
 import campus from '../public/data/campus.json'
-import { obstruction, flightBlocked } from '../src/navigation'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
 import { grid, walk } from './terrainFixture'
-import { inside } from '../src/polygons'
-import { terraceBeds } from '../src/keckEngineering'
-import { Batch } from '../src/build'
-import { reflects } from '../src/glazing'
-import { createContacts } from '../src/contacts'
-import * as watsonModel from '../src/watson'
-import { watson, watsonObstacle } from '../src/watson'
+import { inside } from '../src/engine/polygons'
+import { terraceBeds } from '../src/world/keck/keckEngineering'
+import { Batch } from '../src/engine/build'
+import { reflects } from '../src/materials/glazing'
+import { createContacts } from '../src/gameplay/contacts'
+import * as watsonModel from '../src/world/watson/watson'
+import { watson, watsonObstacle } from '../src/world/watson/watson'
 
-vi.mock('../src/waterForms', () => ({ spray() {} }))
+vi.mock('../src/world/grounds/waterForms', () => ({ spray() {} }))
 
 // Surveyed roof edges and post estimates registered to the walkway.
 const building = structuredClone(campus.buildings.find(o=>o.code==='095'))

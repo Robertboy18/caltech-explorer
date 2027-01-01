@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { survey } from './terrainFixture'
-import { groundMesh } from '../src/relief'
-import { terrainGrid } from '../src/terrainGrid'
-import { groundTiles } from '../src/groundTiles'
-import { ranges } from '../src/distance'
+import { groundMesh } from '../src/world/grounds/relief'
+import { terrainGrid } from '../src/engine/terrainGrid'
+import { groundTiles } from '../src/engine/groundTiles'
+import { ranges } from '../src/engine/distance'
 
 const patch = { west: 145, east: 169, north: -297, south: -276 }
 // Reduced patches may leave the grid by up to 2 cm (see groundTiles).

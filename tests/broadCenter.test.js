@@ -1,13 +1,13 @@
 import { beforeAll, expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { steppedLabs, streetFace, streetGardens } from '../src/wilsonLabs'
-import { isWindow, reflects } from '../src/glazing'
-import { buildingIndex, inside, move, roofAt } from '../src/geo'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { broadStairs } from '../src/broadStairs'
-import { equipment } from '../src/roofs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { steppedLabs, streetFace, streetGardens } from '../src/world/wilson/wilsonLabs'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { buildingIndex, inside, move, roofAt } from '../src/gameplay/geo'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { broadStairs } from '../src/world/broad/broadStairs'
+import { equipment } from '../src/world/kit/roofs'
 
 // Positions read from the 2011 and 2017 photographs, in campus metres.
 const south = -209.46
@@ -82,7 +82,7 @@ test('the entrance bay is glazed metal with a door, a gridded window and three c
 })
 
 test('the parapet is lettered BROAD CENTER and the dedication sits low beside the bay', async () => {
-  const { ink } = await import('../src/broadLettering')
+  const { ink } = await import('../src/world/broad/broadLettering')
   const extent = (list) => {
     const xs = list.flatMap((p) => p.pts.map((q) => q[0])), ys = list.flatMap((p) => p.pts.map((q) => q[1]))
     return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -141,7 +141,7 @@ test('the sloping annex roof is closed at its east end', () => {
 })
 
 test('walls are warm limestone with its own coursed finish and tan bands', async () => {
-  const { limestone, tan } = await import('../src/broadCenter')
+  const { limestone, tan } = await import('../src/world/broad/broadCenter')
   expect(isWindow(reflects(limestone))).toBe(false)
   expect(reflects(limestone)).toBe(20)
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
@@ -410,7 +410,7 @@ test('the eastern windows show tan blinds below and a few half drawn above', () 
 })
 
 test('the dedication letters stand apart from one another', async () => {
-  const { ink } = await import('../src/broadLettering')
+  const { ink } = await import('../src/world/broad/broadLettering')
   const strokes = prims.filter((p) => p.c === ink && p.y < 4)
   for (const [low, high, count] of [[2.05, 2.5, 17], [1.6, 2.05, 30]]) {
     const spans = strokes.filter((p) => p.y > low && p.y < high)
@@ -441,7 +441,7 @@ test('the north wing stands a metre below the stone block', () => {
 })
 
 test('the lowered wing roof is closed against the taller stone', async () => {
-  const { limestone, broadRoofEdge } = await import('../src/broadCenter')
+  const { limestone, broadRoofEdge } = await import('../src/world/broad/broadCenter')
   const roofs = prims.filter((p) => p.kind === 'quad' && p.c === '#b3b2ac' && p.h < .01 && p.x < -210)
   expect(roofs).toHaveLength(2)
   const [roof, strip] = roofs.sort((a,b)=>b.w-a.w)

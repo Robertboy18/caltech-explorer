@@ -1,5 +1,5 @@
 import {expect, test} from 'vitest'
-import {pasadenaBays} from '../src/world/pasadenaBays'
+import {pasadenaBays} from '../src/world/city/pasadenaBays'
 
 test.each([3,5.2,7.6,18.4,31])('street glazing stays inside a %s metre frontage on the existing quad budget', length => {
   const plans = new Set()

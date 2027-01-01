@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import data from '../public/data/campus.json'
-import { bounds } from '../src/geo'
-import { plantingMask } from '../src/planting'
-import { inside } from '../src/polygons'
-import { edgeDistance, marketBeds, plantLook, plantMarket, reach } from '../src/marketGarden'
+import { bounds } from '../src/gameplay/geo'
+import { plantingMask } from '../src/world/grounds/planting'
+import { inside } from '../src/engine/polygons'
+import { edgeDistance, marketBeds, plantLook, plantMarket, reach } from '../src/world/hameetman/marketGarden'
 
 const boxes = [
   [107.42, 52.71, 111.38, 61.17],

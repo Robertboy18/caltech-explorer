@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { hallArcades, hallBarrier, hallContact } from '../src/hallArcades'
+import { hallArcades, hallBarrier, hallContact } from '../src/world/hall/hallArcades'
 
 const near = (a, b, tolerance = 1e-6) => Math.abs(a - b) <= tolerance
 

@@ -8,7 +8,7 @@ import { TIMES, ticks } from '../src/match/config.js'
 import { court } from '../src/match/court.js'
 import { stepBall } from '../src/match/ball.js'
 import { launch } from '../src/match/kicks.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 // The real kick is tested elsewhere; here it is a plain 8 m/s along the aim.
 vi.mock('../src/match/kicks.js', async () => {

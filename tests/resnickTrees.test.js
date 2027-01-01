@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { inside } from '../src/geo'
-import { treeBatches } from '../src/grove'
-import { wilsonWall } from '../src/resnickPlan'
-import { wilsonCanopy, wilsonTrees } from '../src/world/wilsonGrove'
+import { inside } from '../src/gameplay/geo'
+import { treeBatches } from '../src/world/grounds/grove'
+import { wilsonWall } from '../src/world/resnick/resnickPlan'
+import { wilsonCanopy, wilsonTrees } from '../src/world/wilson/wilsonGrove'
 import data from '../public/data/campus.json'
-import { entryTrees } from '../src/world/kerckhoffEntry'
+import { entryTrees } from '../src/world/kerckhoff/kerckhoffEntry'
 
 test('two Wilson trees flank the Kerckhoff stairs and stay out of both approaches',()=>{
   const trees=[],shade=[],pits=[]

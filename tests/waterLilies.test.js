@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { test, expect } from 'vitest'
 import { grid } from './terrainFixture'
-import { lilyPonds } from '../src/plazas'
-import { waterLilies } from '../src/waterLilies'
-import { ranges } from '../src/distance'
+import { lilyPonds } from '../src/world/grounds/plazas'
+import { waterLilies } from '../src/world/grounds/waterLilies'
+import { ranges } from '../src/engine/distance'
 
 test('both lily surfaces clear the ground along the stair wall and stay inside the coping', () => {
   for (const rim of lilyPonds) {

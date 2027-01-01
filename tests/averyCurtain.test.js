@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { averyCurtain } from '../src/averyCurtain.js'
+import { averyCurtain } from '../src/world/avery/averyCurtain.js'
 
 const rows = [-4.86, -0.84, 3.18, 7.2]
 

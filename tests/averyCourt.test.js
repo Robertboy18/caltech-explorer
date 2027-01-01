@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { grid, survey } from './terrainFixture'
-import { passableStep, ride } from '../src/motion'
-import { walkingSurface, stepIndex } from '../src/stairs'
+import { passableStep, ride } from '../src/gameplay/motion'
+import { walkingSurface, stepIndex } from '../src/gameplay/stairs'
 import { ground as shared } from '../rooms/playfield'
 
 const ground = walkingSurface(survey,grid.elevation,stepIndex())

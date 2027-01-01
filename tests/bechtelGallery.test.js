@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { bechtel } from '../src/bechtel'
-import { stepIndex, walkingSurface } from '../src/stairs'
-import { createContacts } from '../src/contacts'
-import { residenceFloor } from '../src/northResidence'
-import { passableStep, flightElevation, canRide, keepsRoomMargin, ride } from '../src/motion'
-import { obstruction, flightBlocked } from '../src/navigation'
-import { placeBuilding } from '../src/foundations'
-import { occupied } from '../src/geo'
+import { bechtel } from '../src/world/bechtel/bechtel'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
+import { createContacts } from '../src/gameplay/contacts'
+import { residenceFloor } from '../src/world/bechtel/northResidence'
+import { passableStep, flightElevation, canRide, keepsRoomMargin, ride } from '../src/gameplay/motion'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { occupied } from '../src/gameplay/geo'
 import { grid, survey } from './terrainFixture'
 import campus from '../public/data/campus.json'
 
@@ -94,7 +94,7 @@ test('flight stops at both sides of the deck and outside the glass', () => {
 })
 
 test('a landing near the connector keeps the centimetres and the deck in a shared link', async()=>{
-  const { viewLink, parseView }=await import('../src/viewPose')
+  const { viewLink, parseView }=await import('../src/app/viewPose')
   const p = {x:53.5,z:-287.74,yaw:Math.PI,pitch:0,alt:1.77,mode:0}
   const floor = residenceFloor(ground,p)
   const link = viewLink('',{...p,deck:floor.level()})
@@ -116,7 +116,7 @@ test('the underside channels are recessed clear of a visitor below', () => {
 })
 
 test('the gallery doors stay closed while the two marked entry points work', async()=>{
-  const { nearby, roomList } = await import('../src/interiors')
+  const { nearby, roomList } = await import('../src/interiors/interiors')
   const rooms = roomList([residence])
   for (const [x,z] of [[38.9,-286.73],[48,-286.82],[53.5,-286.84]])
     expect(nearby(rooms,{x,z})).toBeUndefined()

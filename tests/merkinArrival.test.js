@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import campus from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { galleryOpen, labFront } from '../src/labCourt'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { galleryOpen, labFront } from '../src/world/other/labCourt'
 import { grid } from './terrainFixture'
 
 const lab = structuredClone(campus.buildings.find((o) => o.code === '027'))

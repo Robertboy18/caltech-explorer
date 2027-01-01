@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lloydCabinet } from '../src/lloydCabinet'
+import { lloydCabinet } from '../src/world/houses/lloydCabinet'
 
 const w = 4.85,
   h = 3.46

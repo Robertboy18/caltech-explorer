@@ -3,8 +3,8 @@ import stars from '../public/data/stars.json'
 import {
   afternoon, bodyPosition, localDateTime, lunar, pasadenaTime,
   skyRotation, starVector, toHorizon,
-} from '../src/astro'
-import { starNames, figures } from '../src/skyGuide'
+} from '../src/engine/astro'
+import { starNames, figures } from '../src/engine/skyGuide'
 
 test('Pasadena civil time handles both DST boundaries and a Pacific midnight', () => {
   expect(pasadenaTime('2025-03-09T02:30')).toBeUndefined()

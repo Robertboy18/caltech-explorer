@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import { grid } from './terrainFixture'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { fieldBarrier } from '../src/fields'
-import { benchInReach } from '../src/benchReach'
-import { gymPoint, gymBarrier } from '../src/braunPlan'
-import { fieldSprig } from '../src/fieldGarden'
-import { fieldPorch } from '../src/world/fieldPorch'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { fieldBarrier } from '../src/world/athletics/fields'
+import { benchInReach } from '../src/gameplay/benchReach'
+import { gymPoint, gymBarrier } from '../src/world/braun/braunPlan'
+import { fieldSprig } from '../src/world/athletics/fieldGarden'
+import { fieldPorch } from '../src/world/athletics/fieldPorch'
 
 const ground=grid.elevation
 function make(){

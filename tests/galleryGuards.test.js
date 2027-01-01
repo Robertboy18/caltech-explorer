@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mallArcade } from '../src/mall'
+import { mallArcade } from '../src/world/hall/mall'
 import { arrivalBlock, flightBlock } from '../rooms/playfield'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { galleryGuards, guard, guardBays } from '../src/galleryGuards'
-import { stepIndex } from '../src/stairs'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { galleryGuards, guard, guardBays } from '../src/world/hall/galleryGuards'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const bays = [-44.08, -36.36],
   stair = -40.22,
@@ -148,9 +148,9 @@ it('closes both flanks in solo and shared rooms without blocking any of the thre
 })
 
 it('restores low flyovers into the space between the iron and the arch', async () => {
-  const { flightBlocked } = await import('../src/navigation')
-  const { settledAltitude } = await import('../src/geo')
-  const { walkingSurface } = await import('../src/stairs')
+  const { flightBlocked } = await import('../src/gameplay/navigation')
+  const { settledAltitude } = await import('../src/gameplay/geo')
+  const { walkingSurface } = await import('../src/gameplay/stairs')
   const { grid, survey } = await import('./terrainFixture')
   const steps = Object.assign(stepIndex(), {
     contacts: createContacts(),

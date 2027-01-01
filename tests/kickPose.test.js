@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { kickFoot } from '../src/kickPose'
+import { avatars } from '../src/gameplay/avatar'
+import { kickFoot } from '../src/gameplay/kickPose'
 
 test('the paw goes back, strikes forward and returns', () => {
   const [rest, lift] = kickFoot(0)

@@ -1,11 +1,11 @@
 import { test, expect, vi } from 'vitest'
-import { gymPlan } from '../src/braunCourt'
-import { housePlan } from '../src/ramoHouse'
-import { restoreSeat } from '../src/seating'
-import { cafe } from '../src/cafe'
+import { gymPlan } from '../src/world/braun/braunCourt'
+import { housePlan } from '../src/world/baxter/ramoHouse'
+import { restoreSeat } from '../src/gameplay/seating'
+import { cafe } from '../src/gameplay/cafe'
 
-vi.mock('../src/ui', () => ({ $: () => null, modal() {}, dialog: {} }))
-const { viewLink, parseView } = await import('../src/report')
+vi.mock('../src/app/ui', () => ({ $: () => null, modal() {}, dialog: {} }))
+const { viewLink, parseView } = await import('../src/app/report')
 
 function roundTrip(view) {
   const url = new URL(viewLink('https://example.org/?photo=1#inside-051', view))

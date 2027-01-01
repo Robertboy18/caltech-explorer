@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { spaldingSteps } from '../src/spaldingSteps'
+import { spaldingSteps } from '../src/world/spalding/spaldingSteps'
 import { grid, steps, treads, walk } from './terrainFixture'
 
 const profile = [

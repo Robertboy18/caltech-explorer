@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { labSides } from '../src/labCourt'
-import { streetFace } from '../src/wilsonLabs'
+import { labSides } from '../src/world/other/labCourt'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 const shadow = '#918370',
   cream = '#fff2da'

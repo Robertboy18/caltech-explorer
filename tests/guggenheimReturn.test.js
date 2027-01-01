@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { stepIndex } from '../src/stairs'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
-import { firestoneFront } from '../src/oliveLabs'
+import { firestoneFront } from '../src/world/galcit/oliveLabs'
 
 const ground = grid.elevation
 const y = ground(102, 109.2)

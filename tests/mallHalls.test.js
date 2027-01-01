@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured, roofAt } from '../src/geo'
-import { flightElevation } from '../src/motion'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured, roofAt } from '../src/gameplay/geo'
+import { flightElevation } from '../src/gameplay/motion'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

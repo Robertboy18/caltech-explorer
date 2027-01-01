@@ -3,7 +3,7 @@
 // trail of a hard shot, the line an offside was judged by and where my free
 // kick or penalty is aimed.
 import * as T from 'three'
-import { toWorld } from '../soccer.js'
+import { toWorld } from '../gameplay/soccer.js'
 import { FLAGS } from '../match/wire.js'
 import { TIMES } from '../match/config.js'
 import { arc, flat, strip } from './courtMarks.js'

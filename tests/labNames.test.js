@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { Scene } from 'three'
-import { entranceLetters } from '../src/entranceLetters'
-import { bridgeTower } from '../src/bridgeEntrance'
-import { houses } from '../src/housePortals'
+import { entranceLetters } from '../src/world/grounds/entranceLetters'
+import { bridgeTower } from '../src/world/bridge/bridgeEntrance'
+import { houses } from '../src/world/houses/housePortals'
 
 test('the 1920 Bridge inscription faces the rose walk on the existing sheet', () => {
   const rows=[], scene=new Scene()

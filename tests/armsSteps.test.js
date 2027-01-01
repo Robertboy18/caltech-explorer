@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { armsSteps } from '../src/armsSteps'
-import { stepIndex } from '../src/stairs'
+import { armsSteps } from '../src/world/arms/armsSteps'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const deck = 1.41,
   crown = 2.32,

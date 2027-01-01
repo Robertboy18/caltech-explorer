@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { gymRoof } from '../src/aquatics'
-import { placeBuilding } from '../src/foundations'
-import { occupied, roofAt } from '../src/geo'
-import { equipment } from '../src/roofs'
+import { gymRoof } from '../src/world/athletics/aquatics'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { occupied, roofAt } from '../src/gameplay/geo'
+import { equipment } from '../src/world/kit/roofs'
 import { grid } from './terrainFixture'
 
 function model(code) {

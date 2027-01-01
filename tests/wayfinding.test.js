@@ -5,15 +5,15 @@ import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
 import { mapLabel } from '../src/wayfinding/line'
 import { engine } from '../src/wayfinding/engine'
-import { stops } from '../src/routes'
+import { stops } from '../src/map/routes'
 import { readFileSync } from 'node:fs'
 import { compact, sampleGrid, connect } from '../scripts/bake-ways.mjs'
 import { expand, network, campus, waypoint, tile, offsets, neighbors } from '../src/wayfinding/grid'
 import { planner, travelCost } from '../src/wayfinding/search'
-import { alignPaths } from '../src/alignPaths'
-import { directory } from '../src/directory'
-import { waterEdges } from '../src/water'
-import { placeBuilding } from '../src/foundations'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { directory } from '../src/map/directory'
+import { waterEdges } from '../src/gameplay/water'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
@@ -449,7 +449,7 @@ test('a bike facing the destination makes a shallow turn round a post immediatel
 })
 
 test('entrance headings work in first-person links, including the angled Cahill landing', async () => {
-  const { parseView } = await import('../src/viewPose')
+  const { parseView } = await import('../src/app/viewPose')
   const buildings = structuredClone(data.buildings)
   for (const b of buildings) placeBuilding(b, grid.elevation)
   for (const visit of directory(points, buildings, waterEdges(data))) {

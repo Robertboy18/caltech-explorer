@@ -3,9 +3,9 @@ import { enter, handle, lobby } from '../rooms/state'
 import { packPose, validCommand, maxFlightTurns } from '../src/together/protocol'
 import { flightTrace } from '../src/together/flightTrace'
 import { grid, walk } from './terrainFixture'
-import { buildingIndex, move } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
-import { flightBlocked } from '../src/navigation'
+import { buildingIndex, move } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { flightBlocked } from '../src/gameplay/navigation'
 import campus from '../public/data/campus.json'
 
 const broad = structuredClone(campus.buildings.find((b) => b.code === '096'))

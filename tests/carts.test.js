@@ -1,15 +1,15 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { driverZ } from '../src/cartStops'
-import { carts, parkingSpots } from '../src/carts'
-import { avatars } from '../src/avatar'
+import { driverZ } from '../src/gameplay/cartStops'
+import { carts, parkingSpots } from '../src/gameplay/carts'
+import { avatars } from '../src/gameplay/avatar'
 import data from '../public/data/campus.json'
-import { obstruction } from '../src/navigation'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex } from '../src/geo'
-import { waterEdges } from '../src/water'
+import { obstruction } from '../src/gameplay/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex } from '../src/gameplay/geo'
+import { waterEdges } from '../src/gameplay/water'
 import { walk } from './terrainFixture'
-import { alignPaths } from '../src/alignPaths'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 
 test('the upright driver stays in the seat on slopes and faces the wheel during camera orbits', () => {
   const scene = new T.Scene(), rider = new T.Scene(), cam = new T.PerspectiveCamera()

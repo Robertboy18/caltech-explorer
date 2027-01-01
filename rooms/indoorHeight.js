@@ -1,8 +1,8 @@
-import { spectatorHeight } from '../src/braunSteps.js'
-import { heightAt } from '../src/beckmanPlan.js'
-import { cahillEyeHeight } from '../src/cahillPlan.js'
-import { lectureHeight, lectureTiers } from '../src/lectureTiers.js'
-import { ramoFloor } from '../src/ramoHouse.js'
+import { spectatorHeight } from '../src/world/braun/braunSteps.js'
+import { heightAt } from '../src/world/beckman/beckmanPlan.js'
+import { cahillEyeHeight } from '../src/world/cahill/cahillPlan.js'
+import { lectureHeight, lectureTiers } from '../src/world/lectures/lectureTiers.js'
+import { ramoFloor } from '../src/world/baxter/ramoHouse.js'
 
 // Resolve server-selected landings on the same treads as the client.
 // Every flat room, even on an upper story, uses local zero.

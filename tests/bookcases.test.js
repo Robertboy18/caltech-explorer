@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { RepeatWrapping } from 'three'
-import { stacks } from '../src/historicRooms'
-import { roomKit } from '../src/roomKit'
+import { stacks } from '../src/interiors/historicRooms'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

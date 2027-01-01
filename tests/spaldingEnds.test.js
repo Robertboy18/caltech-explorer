@@ -1,6 +1,6 @@
 import { Box3, Scene } from 'three'
 import { describe, expect, test } from 'vitest'
-import { eastFront, slidingDoors } from '../src/spalding'
+import { eastFront, slidingDoors } from '../src/world/spalding/spalding'
 
 const base = -0.55
 const doorZ = 229.415

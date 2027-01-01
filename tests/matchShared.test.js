@@ -1,7 +1,7 @@
 // shared.js: what a room member sees and does about the room's match.
 import { describe, expect, test } from 'vitest'
 import { packFrame } from '../src/match/wire.js'
-import { toPitch } from '../src/soccer.js'
+import { toPitch } from '../src/gameplay/soccer.js'
 import { button, byId } from './matchDomRig.js'
 import { state } from './matchOnlineRig.js'
 import { field, record, rig, sat } from './matchSharedRig.js'

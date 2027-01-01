@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 import { expect, test, vi } from 'vitest'
 import { ShaderLib } from 'three'
-import { soil } from '../src/detail'
-import { valleyMaterial } from '../src/valley'
+import { soil } from '../src/materials/detail'
+import { valleyMaterial } from '../src/world/city/valley'
 
 const path = new URL('../src/world/pasadena.png', import.meta.url)
 
 test('only outdoor flights and perimeter approaches preload the regional layer', async () => {
-  const { wantsDistrict } = await import('../src/world/districtBlocks')
+  const { wantsDistrict } = await import('../src/world/city/districtBlocks')
   const core = {x:129, z:52}
   expect(wantsDistrict(core, false)).toBe(false)
   expect(wantsDistrict(core, true)).toBe(true)
@@ -68,7 +68,7 @@ test('four-metre cover keeps the freeway north and the wooded estate southeast o
 })
 
 test('the optional terrain texture loads once, north-up, and keeps its fallback on failure', async () => {
-  const { loadBlocks } = await import('../src/world/districtBlocks')
+  const { loadBlocks } = await import('../src/world/city/districtBlocks')
   const image = { width:1024, height:1024 }
   const load = vi.fn().mockResolvedValue(image)
   const district = loadBlocks(load)

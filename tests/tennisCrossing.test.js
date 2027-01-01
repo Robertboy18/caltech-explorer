@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { crossingFinish, tennisCrossing } from '../src/tennisCrossing'
+import { createContacts } from '../src/gameplay/contacts'
+import { crossingFinish, tennisCrossing } from '../src/world/athletics/tennisCrossing'
 
 const rows = [-36.17, -33.6]
 const bases = [365.67, 366.64, 367.61, 368.58, 369.55]

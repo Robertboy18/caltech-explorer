@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { mooreBalcony } from '../src/mooreSouthPlan'
-import { mooreElevation } from '../src/mooreElevation'
+import { mooreBalcony } from '../src/world/moore/mooreSouthPlan'
+import { mooreElevation } from '../src/world/moore/mooreElevation'
 
 const base = 3.8,
   left = 41.55,

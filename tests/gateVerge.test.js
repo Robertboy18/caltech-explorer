@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
-import { eastBarrier } from '../src/eastCourts'
-import { frontageBarrier, roadsideTrees } from '../src/roadFronts'
+import { eastBarrier } from '../src/world/athenaeum/eastCourts'
+import { frontageBarrier, roadsideTrees } from '../src/world/grounds/roadFronts'
 import { travelCost } from '../src/wayfinding/search'
-import { alignPaths } from '../src/alignPaths'
-import { gateVerge, gateTree } from '../src/gateVerge'
-import { createContacts } from '../src/contacts'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { gateVerge, gateTree } from '../src/world/athenaeum/gateVerge'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 
@@ -79,9 +79,9 @@ test('the service drive crosses the end of the north hedge without passing throu
 })
 
 test('the pale service drive continues through bed 1144 on the map and ground', async () => {
-  const { entrySurfaces } = await import('../src/surfaces')
-  const { inside } = await import('../src/geo')
-  const { terraceBeds } = await import('../src/keckEngineering')
+  const { entrySurfaces } = await import('../src/world/grounds/surfaces')
+  const { inside } = await import('../src/gameplay/geo')
+  const { terraceBeds } = await import('../src/world/keck/keckEngineering')
   const runtime = structuredClone(data)
   terraceBeds(runtime)
   for (const campus of [data, runtime])

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { lindeBenches } from '../src/lindeBenches'
+import { createContacts } from '../src/gameplay/contacts'
+import { lindeBenches } from '../src/world/linde/lindeBenches'
 
 const ground = (x, z) => 3 + 0.024 * (x + 35) + 0.011 * (z - 143)
 

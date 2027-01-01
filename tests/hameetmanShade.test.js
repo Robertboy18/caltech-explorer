@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest'
-import { hameetman } from '../src/hameetman'
+import { hameetman } from '../src/world/hameetman/hameetman'
 
 // A raised base catches geometry that forgets the building datum.
 const base = 2

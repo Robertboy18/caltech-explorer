@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { churchFront } from '../src/chemistry'
-import { streetFace } from '../src/wilsonLabs'
+import { churchFront } from '../src/world/chemistry/chemistry'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 const edge = 4.05,
   silver = '#b1b6b4',

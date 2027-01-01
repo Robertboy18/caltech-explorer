@@ -18,12 +18,12 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const round = (v, n = 100) => Math.round(v * n) / n
 
 const json = async (name) => JSON.parse(await readFile(root + name, 'utf8'))
-const { pieces } = await json('src/hideCover.json')
+const { pieces } = await json('src/gameplay/hideCover.json')
 
 async function tools(world) {
   const rules = await world.vite.ssrLoadModule('/scripts/hide-rules.mjs'),
     { staticBlock } = await world.vite.ssrLoadModule('/rooms/playfield.js'),
-    { parkingSpots } = await world.load('cartStops.js')
+    { parkingSpots } = await world.load('gameplay/cartStops.js')
   return { rules, staticBlock, parkingSpots, lines: rules.runs(world.data) }
 }
 

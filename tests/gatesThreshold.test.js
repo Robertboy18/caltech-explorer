@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { oliveLabFace, oliveEntries } from '../src/oliveLabs'
+import { oliveLabFace, oliveEntries } from '../src/world/galcit/oliveLabs'
 
-import { flightBlocked } from '../src/navigation'
-import { stepIndex, walkingSurface } from '../src/stairs'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
 import { grid, survey } from './terrainFixture'
 import { roofSamples } from './roofSamples'
-import { isWindow, reflects } from '../src/glazing'
-import { passableStep } from '../src/motion'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { passableStep } from '../src/gameplay/motion'
 
 const length = 63.8,
   pitch = length / 17

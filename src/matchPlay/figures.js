@@ -1,8 +1,8 @@
 // The CPU players: players with human === null, drawn with the campus walker
 // view in their kits (poses.js). People are drawn by the usual avatars and
 // peers, not here.
-import { walkerView } from '../walkerView.js'
-import { lightweight } from '../quality.js'
+import { walkerView } from '../gameplay/walkerView.js'
+import { lightweight } from '../engine/quality.js'
 import { figurePoser } from './poses.js'
 
 // The most CPU players a format can field.

@@ -1,12 +1,12 @@
-import { schlingerBeds, schlingerWalk } from '../src/schlingerWalk'
-import { stepIndex } from '../src/stairs'
+import { schlingerBeds, schlingerWalk } from '../src/world/chemistry/schlingerWalk'
+import { stepIndex } from '../src/gameplay/stairs'
 import { expect, test } from 'vitest'
 import source from '../public/data/campus.json'
 import { grid, steps, walk } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, settledAltitude, inside } from '../src/geo'
-import { ride, passableStep } from '../src/motion'
-import { obstruction, flightBlocked } from '../src/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, settledAltitude, inside } from '../src/gameplay/geo'
+import { ride, passableStep } from '../src/gameplay/motion'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
 
 const o = structuredClone(source.buildings.find((b) => b.code === '020'))
 placeBuilding(o, grid.elevation)

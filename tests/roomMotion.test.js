@@ -5,8 +5,8 @@ import { createWorld } from '../rooms/world.js'
 import { tickObjects } from '../rooms/objects.js'
 import { ground, routes, staticBlock } from '../rooms/playfield.js'
 import { applyFall, studentAt } from '../src/together/movement.js'
-import { lectureHeight } from '../src/lectureTiers.js'
-import { helperDelay } from '../src/roomRules.js'
+import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
+import { helperDelay } from '../src/gameplay/roomRules.js'
 
 function setup() {
   const a = { id: 1 }

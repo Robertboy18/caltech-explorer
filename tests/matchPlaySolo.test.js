@@ -5,7 +5,7 @@ import { SAVE_KEY, loadMatch } from '../src/matchPlay/save.js'
 import { TIMES, V } from '../src/match/config.js'
 import { spotOf } from '../src/match/state.js'
 import { takerSpot } from '../src/match/restarts.js'
-import { toPitch } from '../src/soccer.js'
+import { toPitch } from '../src/gameplay/soccer.js'
 import { rig } from './matchPlayRig.js'
 
 const near = (a, b) => {

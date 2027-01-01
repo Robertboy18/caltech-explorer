@@ -4,18 +4,18 @@ import {
   straight,
   radius,
   track,
-} from '../src/athletics'
-import { plazaBarrier, plazaGrade } from '../src/plazas'
+} from '../src/world/athletics/athletics'
+import { plazaBarrier, plazaGrade } from '../src/world/grounds/plazas'
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { goals, fieldBarrier } from '../src/fields'
-import { swims, turtles } from '../src/turtles'
-import { pondRing } from '../src/garden'
-import { inside, obscured } from '../src/geo'
-import { response } from '../src/slosh'
-import { northGrade } from '../src/mall'
-import { schedule, student } from '../src/students'
-import { tileMesh } from '../src/distance'
+import { goals, fieldBarrier } from '../src/world/athletics/fields'
+import { swims, turtles } from '../src/world/throop/turtles'
+import { pondRing } from '../src/world/throop/garden'
+import { inside, obscured } from '../src/gameplay/geo'
+import { response } from '../src/gameplay/slosh'
+import { northGrade } from '../src/world/hall/mall'
+import { schedule, student } from '../src/gameplay/students'
+import { tileMesh } from '../src/engine/distance'
 import data from '../public/data/campus.json'
 import rows from '../public/data/hm.json'
 
@@ -84,7 +84,7 @@ test('spatial tiles preserve every index and share the original vertex buffers',
   for (const m of scene.children)
     expect(m.geometry.attributes.position).toBe(geo.attributes.position)
 })
-import { packHeights, unpackHeights } from '../src/heights'
+import { packHeights, unpackHeights } from '../src/engine/heights'
 import { readFileSync } from 'node:fs'
 test('the full terrain round trips to the centimetre', () => {
   const bytes = readFileSync('public/data/relief.bin')
@@ -97,7 +97,7 @@ test('the full terrain round trips to the centimetre', () => {
     Buffer.from(unpackHeights(packHeights(levels)).buffer).equals(bytes),
   ).toBe(true)
 })
-import { bounds, buildingIndex, occupied } from '../src/geo'
+import { bounds, buildingIndex, occupied } from '../src/gameplay/geo'
 test('indexed collisions match the footprint scan at every campus building', () => {
   const buildings = data.buildings.map((b) => ({
     ...b,

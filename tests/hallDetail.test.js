@@ -3,12 +3,12 @@
 // rotunda panes and roof masts.
 import { afterAll, expect, test, vi } from 'vitest'
 import campus from '../public/data/campus.json'
-import { landmark } from '../src/campus'
-import { placeBuilding } from '../src/foundations'
-import { inside, occupied } from '../src/geo'
-import { isWindow, reflects } from '../src/glazing'
-import { hallNameplate } from '../src/hallFront'
-import { hall, pierDepth, pierSpan, westPierSpan } from '../src/hallPlan'
+import { landmark } from '../src/world/kit/campus'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { inside, occupied } from '../src/gameplay/geo'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { hallNameplate } from '../src/world/hall/hallFront'
+import { hall, pierDepth, pierSpan, westPierSpan } from '../src/world/hall/hallPlan'
 import { grid } from './terrainFixture'
 
 const X = -77.5,

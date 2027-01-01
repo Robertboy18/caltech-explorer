@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { ride } from '../src/motion'
-import { roll, stopRolling } from '../src/momentum'
+import { ride } from '../src/gameplay/motion'
+import { roll, stopRolling } from '../src/gameplay/momentum'
 import { cartImpact, crowded, knocks, studentFall } from '../src/together/movement'
 
 const ground = () => 0,

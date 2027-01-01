@@ -7,7 +7,7 @@ import { ground } from '../rooms/playfield.js'
 import { validCommand } from '../src/together/protocol.js'
 import { roomHost } from '../src/matchPlay/online.js'
 import { court, yawFromFace } from '../src/match/court.js'
-import { toPitch, toWorld } from '../src/soccer.js'
+import { toPitch, toWorld } from '../src/gameplay/soccer.js'
 import { next } from '../src/match/rng.js'
 
 const epochWall = 1_000_000

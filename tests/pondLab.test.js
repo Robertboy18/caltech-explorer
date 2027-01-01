@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 const GLASS = ['#333842', '#494b4e'],
   LAMP = '#fff3d4',

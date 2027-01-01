@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { occupied, roofAt, settledAltitude } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
-import { solarBanks } from '../src/bechtelRoofPlan'
-import { bechtelRoof } from '../src/bechtelRoof'
+import { occupied, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { solarBanks } from '../src/world/bechtel/bechtelRoofPlan'
+import { bechtelRoof } from '../src/world/bechtel/bechtelRoof'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

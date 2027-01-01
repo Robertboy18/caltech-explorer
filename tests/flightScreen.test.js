@@ -1,9 +1,9 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { flightScreen } from '../src/flightScreen.js'
+import { flightScreen } from '../src/world/galcit/flightScreen.js'
 
-import { flightBridge as bounds } from '../src/flightLabPlan.js'
+import { flightBridge as bounds } from '../src/world/galcit/flightLabPlan.js'
 const scene=new THREE.Scene()
 flightScreen(scene,bounds)
 const {geometry,material,receiveShadow}=scene.children[0]

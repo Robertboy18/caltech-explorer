@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { bakedVisits, surveyAccess, surveyFor, validCommand } from '../src/together/protocol'
-import { lectureHeight } from '../src/lectureTiers'
+import { lectureHeight } from '../src/world/lectures/lectureTiers'
 import { roomExit, indoorArrival, indoorBlock, knownRoom } from '../rooms/playfield'
 import { indoorHeight } from '../rooms/indoorHeight'
 import positions from '../rooms/seatPositions.json'

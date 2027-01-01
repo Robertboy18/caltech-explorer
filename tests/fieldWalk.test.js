@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { streetObjects } from '../src/streets'
-import { plantTennisWalk, fieldVerge, fieldSprig, fieldAgaves } from '../src/fieldGarden'
-import { createContacts } from '../src/contacts'
+import { streetObjects } from '../src/world/grounds/streets'
+import { plantTennisWalk, fieldVerge, fieldSprig, fieldAgaves } from '../src/world/athletics/fieldGarden'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid } from './terrainFixture'
 import { arrivalBlock, flightBlock } from '../rooms/playfield'
 
@@ -118,7 +118,7 @@ test('packed low flights agree at thin signs, rack, bin, hedge and hydrant', () 
 })
 
 test('the Brown strip uses one local draw only when its planting is supplied', async () => {
-  const { rosettes } = await import('../src/rosettes')
+  const { rosettes } = await import('../src/world/grounds/rosettes')
   const plants = fieldAgaves(g)
   const batches = (extra) => {
     const draws = []

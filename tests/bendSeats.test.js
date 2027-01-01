@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { bendSeats } from '../src/bendSeats.js'
+import { bendSeats } from '../src/world/grounds/bendSeats.js'
 
 const sites = [
   { x: 277, z: 75.25, yaw: Math.PI, front: [0, -1] },
@@ -118,7 +118,7 @@ test('adds a contact for each back, behind the sitter and above the seat', () =>
 })
 
 import data from '../public/data/campus.json'
-import { inside } from '../src/geo'
+import { inside } from '../src/gameplay/geo'
 
 test('each bench stands on the planted side of the actual walk edge', () => {
   const { benches } = build()

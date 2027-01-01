@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { bounds, occupied } from '../src/geo'
-import { eastBarrier, eastGrade } from '../src/eastCourts'
-import { parkingBarrier } from '../src/parking'
+import { bounds, occupied } from '../src/gameplay/geo'
+import { eastBarrier, eastGrade } from '../src/world/athenaeum/eastCourts'
+import { parkingBarrier } from '../src/world/grounds/parking'
 
 test('both California Boulevard gates descend to a clear parking aisle', () => {
   for (const x of [208, 226.25]) {

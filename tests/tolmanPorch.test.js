@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as T from 'three'
-import { tolmanPorch } from '../src/tolmanPorch.js'
+import { tolmanPorch } from '../src/world/tolman/tolmanPorch.js'
 
 const white = '#f8f6ed',
   glass = '#343838'

@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { staticBlock, arrivalBlock } from '../rooms/playfield'
-import { broadPatio, metalTable } from '../src/metalTable'
-import { broadBarrier, broadTables, broadLawn } from '../src/broadCafe'
-import { umbrellaOrange, teakFrame, patioTeak } from '../src/commons'
+import { broadPatio, metalTable } from '../src/world/grounds/metalTable'
+import { broadBarrier, broadTables, broadLawn } from '../src/world/broad/broadCafe'
+import { umbrellaOrange, teakFrame, patioTeak } from '../src/world/grounds/commons'
 
 function fixture() {
   const covers = [],

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import data from '../public/data/campus.json'
 import terrain from '../public/data/terrain.json'
-import { terrainSampler, groundMesh } from '../src/relief'
-import { terrainGrid } from '../src/terrainGrid'
-import { mappedStairs, stepIndex, walkingSurface } from '../src/stairs'
+import { terrainSampler, groundMesh } from '../src/world/grounds/relief'
+import { terrainGrid } from '../src/engine/terrainGrid'
+import { mappedStairs, stepIndex, walkingSurface } from '../src/gameplay/stairs'
 
 export const survey = terrainSampler(
   {

@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { fanBanks, satelliteFans } from '../src/satelliteFans.js'
+import { fanBanks, satelliteFans } from '../src/world/other/satelliteFans.js'
 
 // Records triangles in the order Batch.quad and Batch.vertex emit them.
 function record(bank) {

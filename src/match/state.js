@@ -36,7 +36,7 @@
 import { LEVELS, TIMES, V } from './config.js'
 import { court } from './court.js'
 import { inherit } from './cards.js'
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 /**
  * @typedef {object} Body  what a host knows of a human this tick

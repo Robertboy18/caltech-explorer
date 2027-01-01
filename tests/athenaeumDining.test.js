@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Box3, Matrix4, RepeatWrapping, Vector3 } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { roomKit } from '../src/roomKit'
-import { athenaeum } from '../src/diningSpaces'
+import { roomKit } from '../src/interiors/roomKit'
+import { athenaeum } from '../src/interiors/diningSpaces'
 
 let room
 beforeEach(() => {

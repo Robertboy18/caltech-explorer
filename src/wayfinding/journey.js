@@ -1,6 +1,6 @@
-import { gatesFeet, onGatesStairs } from '../gatesStairs.js'
-import { groundStride, ride, canRide, passableStep } from '../motion.js'
-import { yieldTask } from '../loadSlices.js'
+import { gatesFeet, onGatesStairs } from '../world/gates/gatesStairs.js'
+import { groundStride, ride, canRide, passableStep } from '../gameplay/motion.js'
+import { yieldTask } from '../engine/loadSlices.js'
 import { network, waypoint } from './grid.js'
 
 export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])

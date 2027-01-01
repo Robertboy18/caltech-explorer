@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { soil } from '../src/detail'
-import { trackPaint } from '../src/trackPaint'
-import { radius, lane, straight } from '../src/athletics'
+import { soil } from '../src/materials/detail'
+import { trackPaint } from '../src/world/athletics/trackPaint'
+import { radius, lane, straight } from '../src/world/athletics/athletics'
 
 const fragment = () => ({
   uniforms:{},

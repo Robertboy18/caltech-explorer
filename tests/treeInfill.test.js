@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { scatterTrees, mallPalms } from '../src/treeInfill'
+import { scatterTrees, mallPalms } from '../src/world/grounds/treeInfill'
 
 test('inferred trees use the same sites as the full-sized terrain without a canvas', () => {
   const sites = []

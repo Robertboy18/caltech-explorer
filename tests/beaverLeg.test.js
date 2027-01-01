@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { beaverLeg } from '../src/beaverLeg'
+import { beaverLeg } from '../src/gameplay/beaverLeg'
 
 test('posed legs keep the normals of their faces without recomputing through Three', () => {
   const recompute = vi.spyOn(T.BufferGeometry.prototype, 'computeVertexNormals')

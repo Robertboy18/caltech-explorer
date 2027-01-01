@@ -1,9 +1,9 @@
 import { expect, test, vi, afterEach } from 'vitest'
 import { menu, describeItem, validBasket, packing } from '../src/shared/contracts/marketMenu'
-import { cafe } from '../src/cafe'
-import { atRegister } from '../src/roomRules'
+import { cafe } from '../src/gameplay/cafe'
+import { atRegister } from '../src/gameplay/roomRules'
 import { frameFits } from '../src/together/protocol'
-import { useRoomObjects } from '../src/roomObjects'
+import { useRoomObjects } from '../src/interiors/roomObjects'
 
 afterEach(() => {
   vi.unstubAllGlobals()

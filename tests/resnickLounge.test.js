@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { Mesh, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three'
-import { campusRoom } from '../src/campusRooms'
-import { loungeView } from '../src/hallView'
-import { northCurve } from '../src/resnickPlan'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { loungeView } from '../src/interiors/hallView'
+import { northCurve } from '../src/world/resnick/resnickPlan'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room

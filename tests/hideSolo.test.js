@@ -4,14 +4,14 @@ import { hide } from '../src/gameplay/hide/index'
 import { pathfinder } from '../src/gameplay/hide/path'
 import { canSee, practice } from '../src/gameplay/hide/cpu'
 import { soloHide } from '../src/gameplay/hide/solo'
-import { gamesUI } from '../src/games'
+import { gamesUI } from '../src/gameplay/games'
 import { areaFor, gait, scoreRound } from '../src/rules/hide'
 import { fakeDoc, find } from './matchDomRig'
 import * as T from 'three'
 
 vi.mock('../src/activities/huntSession', () => ({ huntSession: () => ({ active: false }) }))
-vi.mock('../src/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({}) }))
-vi.mock('../src/ui', () => {
+vi.mock('../src/gameplay/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({}) }))
+vi.mock('../src/app/ui', () => {
   const node = { querySelector: () => node }
   return { $: () => node, dialog: { close() {} }, icon: () => '', modal() {} }
 })

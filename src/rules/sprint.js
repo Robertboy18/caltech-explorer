@@ -1,4 +1,4 @@
-import { oval, radius, lane, sprintFinish } from '../athletics'
+import { oval, radius, lane, sprintFinish } from '../world/athletics/athletics'
 
 // Lane four follows the same rotated straight as the painted lines.
 const [cx, cz, angle] = oval

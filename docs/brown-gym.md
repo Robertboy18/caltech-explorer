@@ -87,7 +87,7 @@ riser count and underground depth are estimates. The September 2024 walk
 shows the crosswalk, stone bases, green guard, rafters and waste basket.
 The finish and lamp dimensions are approximate.
 
-`src/world/fieldStairPlan.js` supplies the stair, opening and collision
+`src/world/athletics/fieldStairPlan.js` supplies the stair, opening and collision
 panels. Check `tests/fieldStair.test.js`, `tests/fieldPavilion.test.js`
 and `tests/hillPaint.test.js`. A change in grade or rail position needs
 the outdoor motion bake and matching room tests.
@@ -102,6 +102,6 @@ wing. The backing is fitted to the two bays. The width, letter heights,
 finish and projection are estimates. LA B23 confirms the continuous
 roof edge and the height of the fascia.
 
-`src/world/brownName.js` shares both the face and the projecting
+`src/world/athletics/brownName.js` shares both the face and the projecting
 coping with the flight survey. `tests/brownName.test.js` checks the
 approach from the racks, both adjoining entrances and roof clearance.

@@ -1,10 +1,10 @@
 import { beforeEach, afterEach, test, expect, vi } from 'vitest'
-import { interior } from '../src/interiors'
-import { oakTable } from '../src/marketFurniture'
+import { interior } from '../src/interiors/interiors'
+import { oakTable } from '../src/world/hameetman/marketFurniture'
 import { stubRoomCanvas } from './roomCanvas'
 
 const boxes = vi.hoisted(() => [])
-vi.mock('../src/roomKit', async (original) => {
+vi.mock('../src/interiors/roomKit', async (original) => {
   const real = await original()
   return {
     ...real,

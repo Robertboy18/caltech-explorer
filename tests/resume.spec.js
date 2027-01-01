@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { inside } from '../src/polygons.js'
+import { inside } from '../src/engine/polygons.js'
 
 const ready = (page) => expect(page.locator('#loading')).toHaveCount(0, { timeout: 180000 })
 async function open(page) {

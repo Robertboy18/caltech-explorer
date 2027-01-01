@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lindeFittings } from '../src/lindeFittings.js'
+import { lindeFittings } from '../src/world/linde/lindeFittings.js'
 
 // Surveyed start X and length of the walls flanking the recessed north door.
 const walls = { 3: { start: 3.26, len: 5.2 }, 7: { start: -3.47, len: 13.56 } }

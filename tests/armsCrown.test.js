@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armsCrown, armsCrownHeight, armsCrownPeak } from '../src/armsCrown.js'
+import { armsCrown, armsCrownHeight, armsCrownPeak } from '../src/world/arms/armsCrown.js'
 
 const DECK = 10.23
 const REAR_CHORD = 127.36

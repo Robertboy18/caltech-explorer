@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { glide } from '../src/motion'
+import { glide } from '../src/gameplay/motion'
 
 // Treads 0.4 m deep rising 0.15 m going east, from x = 0 to x = 4.
 const stairs = (x) => 0.15 * Math.max(0, Math.min(10, Math.floor(x / 0.4)))

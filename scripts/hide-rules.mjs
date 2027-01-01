@@ -2,13 +2,13 @@
 // campus data, shared by the proposer (scripts/hide-cover.mjs) and its test.
 // A piece is {kind, x, z, yaw, length, depth, height, pocket: [x, z, yaw]}:
 // `length` runs along local x, turned by `yaw` as three.js turns a box.
-import { inside } from '../src/geo.js'
-import { plantingMask } from '../src/planting.js'
-import { court } from '../src/world/associatesPlan.js'
-import { cartHalfLength, cartHalfWidth, parkingSpots } from '../src/cartStops.js'
+import { inside } from '../src/gameplay/geo.js'
+import { plantingMask } from '../src/world/grounds/planting.js'
+import { court } from '../src/world/grounds/associatesPlan.js'
+import { cartHalfLength, cartHalfWidth, parkingSpots } from '../src/gameplay/cartStops.js'
 import { courses } from '../src/gameplay/activities/courses.js'
 import tourStops from '../src/gameplay/tours/stops.json'
-import { families, solidsOf } from '../src/hideCover.js'
+import { families, solidsOf } from '../src/gameplay/hideCover.js'
 import { paintedGreen } from './hide-paint.mjs'
 
 export { families, solidsOf }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
-import { roomKit } from '../src/roomKit'
-import { bechtelSpaces } from '../src/bechtelRooms'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { roomKit } from '../src/interiors/roomKit'
+import { bechtelSpaces } from '../src/world/bechtel/bechtelRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)
@@ -111,7 +111,7 @@ test.each([5,6,7,8])('suite %i shares a sky with distinct bedroom and lounge vie
 })
 
 test('the suite floor breaks up the carpet with contrasting woven bands at consistent scale', async () => {
-  const {suiteCarpet} = await import('../src/suiteFinishes')
+  const {suiteCarpet} = await import('../src/world/bechtel/suiteFinishes')
   const bands = []
   const canvas = {fillRect(x,z,w,h) { if(h < 0.05) bands.push([w,h,this.fillStyle]) }}
   suiteCarpet(canvas,{w:2,d:1,random:()=>0.5})

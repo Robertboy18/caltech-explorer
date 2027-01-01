@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { visits, data, ui } from './visitFixture'
-import { places } from '../src/places'
-import { catalog, entryVisit } from '../src/interiors'
-import { hasInterior } from '../src/photoCatalog'
+import { places } from '../src/map/places'
+import { catalog, entryVisit } from '../src/interiors/interiors'
+import { hasInterior } from '../src/map/photoCatalog'
 import { approaches, walkArrivalRadius } from '../src/wayfinding/approaches'
 import { flightPath } from '../src/wayfinding/flight'
 

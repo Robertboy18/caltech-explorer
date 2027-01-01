@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { ShaderLib } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { counterProbe, polishedFloor, roomKit } from '../src/roomKit'
-import { campusRoom } from '../src/campusRooms'
-import { uvFinish } from '../src/finishMaps'
-import { grain } from '../src/grain'
+import { counterProbe, polishedFloor, roomKit } from '../src/interiors/roomKit'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { uvFinish } from '../src/materials/finishMaps'
+import { grain } from '../src/materials/grain'
 
 function compile(material, type = 'phong') {
   const { vertexShader, fragmentShader } = ShaderLib[type]

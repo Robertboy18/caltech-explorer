@@ -1,4 +1,4 @@
-import { clock, localDateTime, solar } from '../astro.js'
+import { clock, localDateTime, solar } from '../engine/astro.js'
 import { altitude, observingNight } from './night.js'
 
 const minute = 60000

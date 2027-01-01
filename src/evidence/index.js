@@ -1,5 +1,5 @@
-import { $, modal, dialog, icon } from '../ui'
-import { roomEvidence } from '../photoCatalog'
+import { $, modal, dialog, icon } from '../app/ui'
+import { roomEvidence } from '../map/photoCatalog'
 import { modelIndex, matchRecords, filters, roomLabel } from './records'
 import { surveyMap } from './map'
 import './style.css'

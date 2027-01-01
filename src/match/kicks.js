@@ -10,7 +10,7 @@
 import { LEVELS, REACH, TIMES } from './config.js'
 import { court } from './court.js'
 import { addTouch, draw, emit, mayKick, release, setPlayer } from './edit.js'
-import { ballRadius, post } from '../soccer.js'
+import { ballRadius, post } from '../gameplay/soccer.js'
 
 const degrees = (n) => (n * Math.PI) / 180
 // A loose ball below this can be struck on the volley.

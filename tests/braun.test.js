@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
-import { move } from '../src/geo'
+import { move } from '../src/gameplay/geo'
 import { shot } from '../src/rules/hoops'
-import { court, gymPlan } from '../src/braunCourt'
-import { gym } from '../src/braunGym'
+import { court, gymPlan } from '../src/world/braun/braunCourt'
+import { gym } from '../src/world/braun/braunGym'
 
 test('Braun markings and the practice basket share one NCAA floor plan', () => {
   expect(court.length).toBeCloseTo(28.6512)

@@ -1,9 +1,9 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import * as T from 'three'
 import { OBB } from 'three/addons/math/OBB.js'
-import { roomKit } from '../src/roomKit'
-import { bench } from '../src/roomFurniture'
-import { armchair } from '../src/bechtelChair'
+import { roomKit } from '../src/interiors/roomKit'
+import { bench } from '../src/interiors/roomFurniture'
+import { armchair } from '../src/world/bechtel/bechtelChair'
 
 import { stubRoomCanvas } from './roomCanvas'
 

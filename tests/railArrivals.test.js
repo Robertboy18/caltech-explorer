@@ -3,7 +3,7 @@ import { ground, arrivalBlock, nearDetail } from '../rooms/playfield'
 import { lobby, enter, handle } from '../rooms/state'
 import { roomNow } from '../rooms/lifetime'
 import { walk, steps } from './terrainFixture'
-import { stepIndex } from '../src/stairs'
+import { stepIndex } from '../src/gameplay/stairs'
 
 test('both ends of the Bridge walk stay outside the rails when a friend arrives', () => {
   for (const x of [-43.07, -22.13]) {

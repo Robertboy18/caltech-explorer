@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { hideCover } from '../hideCover'
-import { lampReach } from '../lighting'
+import { hideCover } from '../gameplay/hideCover'
+import { lampReach } from './lighting'
 
 // The hedge generator also emits the opaque cores, screens, contacts
 // and translucent shoots. Only the two repeated ellipsoids move out of

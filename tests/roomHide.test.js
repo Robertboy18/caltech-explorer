@@ -22,10 +22,10 @@ import { levelled } from '../rooms/hideView.js'
 import { walkStep } from '../rooms/motion.js'
 import { arrivalLevel, cannonBase } from '../rooms/playfield.js'
 import { cannonHeight } from '../rooms/objects.js'
-import { cannonX, cannonZ, cannonAngle } from '../src/roomRules.js'
+import { cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
 import { ground, staticBlock } from '../rooms/playfield.js'
 import { areaFor, inArea, times, scoreRound } from '../src/rules/hide.js'
-import { parkingSpots } from '../src/cartStops.js'
+import { parkingSpots } from '../src/gameplay/cartStops.js'
 
 const now = 100000
 const linde = areaFor('linde')

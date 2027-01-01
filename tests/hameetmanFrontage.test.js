@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { hameetman } from '../src/hameetman'
-import { marketDoor } from '../src/marketDoor'
+import { hameetman } from '../src/world/hameetman/hameetman'
+import { marketDoor } from '../src/world/hameetman/marketDoor'
 
 function facade() {
   const glass = [], boxes = [], contacts = []
@@ -49,8 +49,8 @@ test('the patio entry has two supported exterior pulls and a button post outside
 })
 
 test('the patio exit and the storefront share one opening and rail section', async () => {
-  const { patioGlass, patioRails } = await import('../src/marketDoor')
-  const { patioExit, marketExit } = await import('../src/cafe')
+  const { patioGlass, patioRails } = await import('../src/world/hameetman/marketDoor')
+  const { patioExit, marketExit } = await import('../src/gameplay/cafe')
   expect(patioGlass?.z).toBeCloseTo(patioExit.z, 2)
   const localZ = marketDoor.originZ - patioGlass.z
   expect(marketExit({ x: -2.9, z: localZ })).toBe(patioExit)
@@ -66,7 +66,7 @@ test('the patio exit and the storefront share one opening and rail section', asy
 })
 
 test('the east doors and Jorgensen pulls use satin metal without concrete panel joints', async () => {
-  const { isWindow, reflects } = await import('../src/glazing')
+  const { isWindow, reflects } = await import('../src/materials/glazing')
   const { boxes } = facade()
   const rails = boxes.filter(b => b.x > 133.59 && b.x < 133.63 && b.z > 50.3 && b.z < 52.4 &&
     b.y > 1 && b.y < 1.11 && b.w > .9)

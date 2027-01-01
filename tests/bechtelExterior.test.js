@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
-import { reflects } from '../src/glazing'
-import { isBulb } from '../src/lighting'
-import { bechtel } from '../src/bechtel'
+import { reflects } from '../src/materials/glazing'
+import { isBulb } from '../src/engine/lighting'
+import { bechtel } from '../src/world/bechtel/bechtel'
 import campus from '../public/data/campus.json'
-import { inside } from '../src/polygons'
-import { pavilionTables, gardenFurniture, fromCampus } from '../src/pavilionPlan'
+import { inside } from '../src/engine/polygons'
+import { pavilionTables, gardenFurniture, fromCampus } from '../src/world/bechtel/pavilionPlan'
 
 function approach() {
   const boxes = [], contacts = [], quads = [], materials = [], lighting = []

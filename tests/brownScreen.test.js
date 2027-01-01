@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
-import { Batch, structure } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { tennis } from '../src/courtModels'
+import { Batch, structure } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { tennis } from '../src/world/athletics/courtModels'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
+import { placeBuilding } from '../src/world/kit/foundations'
 import data from '../public/data/campus.json'
 
 const ground=grid.elevation

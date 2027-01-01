@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { athenaeumGate } from '../src/athenaeumGate'
-import { createContacts } from '../src/contacts'
-import { gateCheeks } from '../src/gateCheeks'
+import { athenaeumGate } from '../src/world/athenaeum/athenaeumGate'
+import { createContacts } from '../src/gameplay/contacts'
+import { gateCheeks } from '../src/world/athenaeum/gateCheeks'
 import { grid } from './terrainFixture'
 
 // Centre lines fitted to the film, from each pier toward the street. The turn

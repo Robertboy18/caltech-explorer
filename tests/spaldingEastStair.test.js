@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { spaldingEastStair, spaldingEastSteps } from '../src/spaldingEastStair'
-import { stepIndex, walkingSurface } from '../src/stairs'
+import { spaldingEastStair, spaldingEastSteps } from '../src/world/spalding/spaldingEastStair'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
 import { grid, survey } from './terrainFixture'
 
 const TOP = -0.319

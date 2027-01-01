@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { tintOlive } from '../src/world/oliveLight'
-import { leafGeometry } from '../src/grove'
+import { tintOlive } from '../src/world/grounds/oliveLight'
+import { leafGeometry } from '../src/world/grounds/grove'
 
 test('offline olive light is seamless on card diagonals and stays bounded', () => {
   const model = leafGeometry(3,()=>.43,false,'olive')

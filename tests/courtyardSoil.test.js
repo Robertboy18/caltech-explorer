@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { soil } from '../src/detail'
+import { soil } from '../src/materials/detail'
 import { Color } from 'three'
 
 test('the planted athletics verge stops at the curb, court walk and south crossing', () => {

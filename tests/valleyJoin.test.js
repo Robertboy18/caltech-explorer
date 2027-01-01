@@ -1,12 +1,12 @@
 import { expect, test, vi } from 'vitest'
 import { Object3D, Scene } from 'three'
-import { terrainEdge } from '../src/terrainGrid'
-import { mountains } from '../src/build'
+import { terrainEdge } from '../src/engine/terrainGrid'
+import { mountains } from '../src/engine/build'
 import terrain from '../public/data/terrain.json'
 import { grid } from './terrainFixture'
 
 const suburbs = vi.hoisted(() => vi.fn())
-vi.mock('../src/valleyEdge', () => ({ suburbs }))
+vi.mock('../src/world/city/valleyEdge', () => ({ suburbs }))
 suburbs.mockImplementation(() => new Object3D())
 
 function tiles() {

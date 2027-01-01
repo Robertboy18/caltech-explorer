@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { describe, expect, test, vi } from 'vitest'
-import { chester } from '../src/chester'
+import { chester } from '../src/world/north/chester'
 
 // Hedges sit on the ground and are not part of these roofs.
-vi.mock('../src/walkDetails', () => ({ hedge() {} }))
+vi.mock('../src/world/grounds/walkDetails', () => ({ hedge() {} }))
 
 const tile = '#ae553c',
   deck = '#e9e5da',

@@ -9,7 +9,7 @@ import { takerSpot, setRestart } from '../src/match/restarts.js'
 import { setOwner, setPlayer } from '../src/match/edit.js'
 import { court, yawFromFace } from '../src/match/court.js'
 import { TIMES, ticks } from '../src/match/config.js'
-import { ballRadius, post } from '../src/soccer.js'
+import { ballRadius, post } from '../src/gameplay/soccer.js'
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {

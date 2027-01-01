@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { averyPaving } from '../src/averyFloor'
+import { averyPaving } from '../src/world/avery/averyFloor'
 import { stubRoomCanvas } from './roomCanvas'
 
 const w = 6.5,

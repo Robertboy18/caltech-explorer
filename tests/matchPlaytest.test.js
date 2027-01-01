@@ -13,7 +13,7 @@ import { start } from '../src/match/referee.js'
 import { step } from '../src/match/sim.js'
 import { assign, createMatch, freeSlot } from '../src/match/state.js'
 import { DT, TIMES, ticks } from '../src/match/config.js'
-import { ballRadius, fly } from '../src/soccer.js'
+import { ballRadius, fly } from '../src/gameplay/soccer.js'
 
 // Whole matches are simulated here, which a busy machine cannot do in 5 s.
 vi.setConfig({ testTimeout: 60000 })

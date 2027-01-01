@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { labSides } from '../src/labCourt'
+import { labSides } from '../src/world/other/labCourt'
 
 const frame = '#262120',
   glass = '#384a53',

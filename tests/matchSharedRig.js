@@ -1,7 +1,7 @@
 // shared.js on a fake room, player and #hud element.
 import { sharedMatch } from '../src/matchPlay/shared.js'
 import { court } from '../src/match/court.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { button, byId, click, fakeRoot } from './matchDomRig.js'
 
 export const field = court(0, 3)

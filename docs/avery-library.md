@@ -47,9 +47,9 @@ original dining level.
 - The surrounding residential layout is outside this model. No access rights
   or public hours are implied by being able to visit a room in the simulator.
 
-See `src/world/averyLibrary.js`, `src/world/averyThreshold.js`,
-`src/world/averyPortico.js`, `src/world/averyView.js` and
-`src/world/averyOptics.js`. The projection fades from 21 to 37 m and when
+See `src/world/avery/averyLibrary.js`, `src/world/avery/averyThreshold.js`,
+`src/world/avery/averyPortico.js`, `src/world/avery/averyView.js` and
+`src/world/avery/averyOptics.js`. The projection fades from 21 to 37 m and when
 viewed at a grazing angle. Its
 eight triangles use their own material so other buildings pay no extra
 per-pixel cost. The room shares its procedural texture with the exterior.

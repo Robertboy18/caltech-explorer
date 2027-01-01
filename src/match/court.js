@@ -1,8 +1,8 @@
 // The court a match is played on. Its coordinates are the pitch coordinates of
-// src/soccer.js: u toward the goals, v across, from the centre spot.
+// src/gameplay/soccer.js: u toward the goals, v across, from the centre spot.
 import { FORMATS } from './config.js'
-import { ballRadius } from '../soccer.js'
-import { pitches } from '../pitches.js'
+import { ballRadius } from '../gameplay/soccer.js'
+import { pitches } from '../world/athletics/pitches.js'
 
 /**
  * @typedef {object} Court  frozen measures in metres

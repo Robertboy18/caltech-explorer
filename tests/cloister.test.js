@@ -1,11 +1,11 @@
 import { test, expect, vi } from 'vitest'
-import { southPassage, southFront } from '../src/southHouses'
-import { buildingIndex, roofAt } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
+import { southPassage, southFront } from '../src/world/houses/southHouses'
+import { buildingIndex, roofAt } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
 import raw from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
-import { pendant } from '../src/cloister'
-import { houses, portal } from '../src/housePortals'
+import { createContacts } from '../src/gameplay/contacts'
+import { pendant } from '../src/world/houses/cloister'
+import { houses, portal } from '../src/world/houses/housePortals'
 import { grid } from './terrainFixture'
 
 test('the camera and the eaves agree beyond the arcade footprint', () => {

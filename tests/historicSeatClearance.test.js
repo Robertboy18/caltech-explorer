@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { indoorBlock } from '../rooms/playfield'
-import { campusRoom } from '../src/campusRooms'
-import { atRoomExit } from '../src/roomBoundary'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { atRoomExit } from '../src/interiors/roomBoundary'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { auditoriumEave } from '../src/campus'
+import { auditoriumEave } from '../src/world/kit/campus'
 import {
   hasInterior,
   photoCount,
@@ -8,11 +8,11 @@ import {
   photoKey,
   photoSubjects,
   roomEvidence,
-} from '../src/photoCatalog'
-import images from '../src/interiorPhotos.json'
-import { namedRoom } from '../src/campusRooms'
-import { roomList } from '../src/interiors'
-import { broadSite } from '../src/broadCafe'
+} from '../src/map/photoCatalog'
+import images from '../src/map/interiorPhotos.json'
+import { namedRoom } from '../src/interiors/campusRooms'
+import { roomList } from '../src/interiors/interiors'
+import { broadSite } from '../src/world/broad/broadCafe'
 import campus from '../public/data/campus.json'
 
 test('each photo has a distinct HTTPS link, credit, subject and source', () => {

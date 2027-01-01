@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { athenaeumGate } from '../src/athenaeumGate'
-import { createContacts } from '../src/contacts'
-import { eastBarrier } from '../src/eastCourts'
-import { frontageBarrier } from '../src/roadFronts'
+import { athenaeumGate } from '../src/world/athenaeum/athenaeumGate'
+import { createContacts } from '../src/gameplay/contacts'
+import { eastBarrier } from '../src/world/athenaeum/eastCourts'
+import { frontageBarrier } from '../src/world/grounds/roadFronts'
 import { grid } from './terrainFixture'
 
 // Leaf centre lines, and the direction from each leaf toward the path.

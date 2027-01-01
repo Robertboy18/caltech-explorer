@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured } from '../src/geo'
-import { blades, streetObjects } from '../src/streets'
-import { createContacts } from '../src/contacts'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured } from '../src/gameplay/geo'
+import { blades, streetObjects } from '../src/world/grounds/streets'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid, walk } from './terrainFixture'
 
 const at = buildingIndex(data.buildings.map(source => {

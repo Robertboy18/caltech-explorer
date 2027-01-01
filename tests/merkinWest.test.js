@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { alignPaths } from '../src/alignPaths'
-import { treeWells, wellBarrier, wells } from '../src/labCourt'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex } from '../src/geo'
-import { obstruction } from '../src/navigation'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { treeWells, wellBarrier, wells } from '../src/world/other/labCourt'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex } from '../src/gameplay/geo'
+import { obstruction } from '../src/gameplay/navigation'
 import { clearance, heading } from '../src/wayfinding/journey'
-import { entrySurfaces } from '../src/surfaces'
-import { merkinWest } from '../src/merkinGarden'
-import { createContacts } from '../src/contacts'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
+import { merkinWest } from '../src/world/kerckhoff/merkinGarden'
+import { createContacts } from '../src/gameplay/contacts'
 import { staticBlock, arrivalBlock } from '../rooms/playfield'
 import { grid, walk } from './terrainFixture'
 
@@ -166,7 +166,7 @@ test.each([true, false])('the lawn and brick stop before the through path (atlas
 })
 
 test('soft contact shadows follow the feet of both slatted benches', async () => {
-  const { merkinShade } = await import('../src/merkinGarden')
+  const { merkinShade } = await import('../src/world/kerckhoff/merkinGarden')
   const spots = []
   merkinShade((x, z, r) => spots.push([x, z, r]))
   for (const [x, z] of pair)

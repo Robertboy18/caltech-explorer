@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test, vi } from 'vitest'
-import { courtNumbers } from '../src/catalinaSigns'
+import { courtNumbers } from '../src/world/catalina/catalinaSigns'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { stepIndex } from '../src/stairs'
-import { createContacts } from '../src/contacts'
-import { hollistonFace } from '../src/holliston'
+import { Batch } from '../src/engine/build'
+import { stepIndex } from '../src/gameplay/stairs'
+import { createContacts } from '../src/gameplay/contacts'
+import { hollistonFace } from '../src/world/holliston/holliston'
 
 // Use the real geometry builder with only the canvas API stubbed.
 function build() {

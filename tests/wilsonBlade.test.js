@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import * as T from 'three'
 import { grid } from './terrainFixture'
-import { bikeRadius } from '../src/motion'
-import { createContacts } from '../src/contacts'
-import { streetLights, streetObjects, wilsonBlade } from '../src/streets'
+import { bikeRadius } from '../src/gameplay/motion'
+import { createContacts } from '../src/gameplay/contacts'
+import { streetLights, streetObjects, wilsonBlade } from '../src/world/grounds/streets'
 
 const MAST = [-256, 188.7]
 const POLE = 0.085

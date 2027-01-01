@@ -1,8 +1,8 @@
 import { test, expect, vi } from 'vitest'
-import { assemble, complete, yieldTask } from '../src/loadSlices'
-import { terrainRows, terrainBuffers } from '../src/terrainGrid'
-import { routeBatches, walkingRoutes } from '../src/walkers'
-import { buildingIndex } from '../src/geo'
+import { assemble, complete, yieldTask } from '../src/engine/loadSlices'
+import { terrainRows, terrainBuffers } from '../src/engine/terrainGrid'
+import { routeBatches, walkingRoutes } from '../src/gameplay/walkers'
+import { buildingIndex } from '../src/gameplay/geo'
 
 test('task breaks prefer the scheduler and otherwise return after a real event-loop turn', async () => {
   const scheduler = { yield: vi.fn(async () => 42) }

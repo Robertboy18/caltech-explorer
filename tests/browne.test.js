@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { browneHeight, entryZ, front, windows } from '../src/brownePlan'
+import { browneHeight, entryZ, front, windows } from '../src/world/browne/brownePlan'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { roofAt, occupied } from '../src/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { roofAt, occupied } from '../src/gameplay/geo'
 import { flightPanels } from '../scripts/flight-panels.mjs'
 const hall = structuredClone(data.buildings.find((b) => b.code === '052'))
 placeBuilding(hall, grid.elevation)

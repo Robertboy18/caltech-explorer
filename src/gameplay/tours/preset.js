@@ -1,5 +1,5 @@
 // Caltech's self-guided walking tour in booklet order, as stop keys. The same
-// list as src/tourProgress.js, kept here so the room need not load page code.
+// list as src/map/tourProgress.js, kept here so the room need not load page code.
 export const caltechWalk = [
   'beckman',
   'beckman-institute',

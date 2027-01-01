@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { gardenUrns } from '../src/gardenUrns.js'
+import { gardenUrns } from '../src/world/athenaeum/gardenUrns.js'
 
 const up = new Vector3(0, 1, 0)
 const sites = [55, 59.2]

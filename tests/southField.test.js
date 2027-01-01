@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { firstMark, lastMark, radius, lane, straight, oval } from '../src/athletics'
-import { fieldEquipment, fieldPlanting } from '../src/southField'
-import { lightMap } from '../src/lighting'
+import { createContacts } from '../src/gameplay/contacts'
+import { firstMark, lastMark, radius, lane, straight, oval } from '../src/world/athletics/athletics'
+import { fieldEquipment, fieldPlanting } from '../src/world/athletics/southField'
+import { lightMap } from '../src/engine/lighting'
 import { lightTexel } from './lightTexel'
 
 function mockField() {

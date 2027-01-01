@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { stubRoomCanvas } from './roomCanvas'
-import { fairchildRoom } from '../src/fairchildRoom'
-import { libraryArrival, libraryFloors } from '../src/fairchildPlan'
+import { fairchildRoom } from '../src/world/fairchild/fairchildRoom'
+import { libraryArrival, libraryFloors } from '../src/world/fairchild/fairchildPlan'
 
 const stride = 0.05
 const clearance = 2.3

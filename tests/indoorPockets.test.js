@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, test, expect, vi } from 'vitest'
-import { interior } from '../src/interiors'
+import { interior } from '../src/interiors/interiors'
 import { indoorBlock, indoorArrival } from '../rooms/playfield'
 import { stubRoomCanvas } from './roomCanvas'
 

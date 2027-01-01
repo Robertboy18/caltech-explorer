@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { merkinGarden } from '../src/merkinGarden'
+import { merkinGarden } from '../src/world/kerckhoff/merkinGarden'
 
 // A gentle slope, so the contact has to span more than one ground height.
 const ground = (x) => (x + 149) * 0.01
@@ -42,8 +42,8 @@ test('the logged opening east of -132 stays clear', () => {
 })
 
 test('the Merkin bench sits on brick, in front of the clipped return and clear of the stair',async()=>{
- const { merkinSeat }=await import('../src/merkinGarden')
- const { entrySurfaces }=await import('../src/surfaces')
+ const { merkinSeat }=await import('../src/world/kerckhoff/merkinGarden')
+ const { entrySurfaces }=await import('../src/world/grounds/surfaces')
  const contacts=[],seats=[],hedges=[]
  merkinSeat({box(){},shape(){},bench:(...a)=>seats.push(a),contacts:{box:(...a)=>contacts.push(a)},steps:{shrubs:hedges}},ground)
  expect(seats).toHaveLength(1)
@@ -62,9 +62,9 @@ test('the Merkin bench sits on brick, in front of the clipped return and clear o
 })
 
 test('the path behind the bench and tree bed stays clear between two solid edges', async () => {
-  const { createContacts } = await import('../src/contacts')
-  const { merkinSeat } = await import('../src/merkinGarden')
-  const { northWell } = await import('../src/labCourt')
+  const { createContacts } = await import('../src/gameplay/contacts')
+  const { merkinSeat } = await import('../src/world/kerckhoff/merkinGarden')
+  const { northWell } = await import('../src/world/other/labCourt')
   const { staticBlock, arrivalBlock } = await import('../rooms/playfield')
   const contacts = createContacts()
   merkinSeat({box(){},shape(){},bench(){},contacts},ground)

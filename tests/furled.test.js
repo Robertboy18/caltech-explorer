@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { furled } from '../src/furled.js'
+import { furled } from '../src/world/athenaeum/furled.js'
 
 const DARK = '#34312f'
 const CLOTH = ['#b59a93', '#9d8981']

@@ -1,11 +1,11 @@
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { streetFace } from '../src/wilsonLabs'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 // East entry, edge 12 of building 078. u runs along the edge, v is height
 // above the base and s is the distance out from the wall.
@@ -119,7 +119,7 @@ describe('Keck east entry canopy', () => {
   })
 
   test('lettering is registered to the lowered fascia', () => {
-    const source = readFileSync(new URL('../src/campus.js', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../src/world/kit/campus.js', import.meta.url), 'utf8')
     expect(source).toMatch(
       /sign\(60\.4,-71\.31,3\.158,12\.6,'W M {3}K E C K[^']*',PI\/2,null,ivory,\.49\)/,
     )

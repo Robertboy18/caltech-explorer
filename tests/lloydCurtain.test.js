@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { lloyd } from '../src/houseRooms'
+import { lloyd } from '../src/world/houses/houseRooms'
 
 // Stub the helpers so the layout can be checked without a canvas.
-vi.mock('../src/roomFurniture', async load => ({
+vi.mock('../src/interiors/roomFurniture', async load => ({
   ...(await load()),
   table: vi.fn(),
   foosball: vi.fn(),
@@ -10,9 +10,9 @@ vi.mock('../src/roomFurniture', async load => ({
   bench: vi.fn(),
   chandelier: vi.fn(),
 }))
-vi.mock('../src/roomKit', () => ({ painted: vi.fn() }))
-vi.mock('../src/northPorch', () => ({ pageLandings: {} }))
-vi.mock('../src/roomDetails', () => ({
+vi.mock('../src/interiors/roomKit', () => ({ painted: vi.fn() }))
+vi.mock('../src/world/houses/northPorch', () => ({ pageLandings: {} }))
+vi.mock('../src/interiors/roomDetails', () => ({
   gardenWindow: vi.fn(),
   sides: [-1, 1],
   bronze: '',

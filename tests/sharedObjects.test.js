@@ -2,15 +2,15 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { lobby, snapshot, persist, restore, enter, handle, leave, prune } from '../rooms/state'
 import { tickObjects, objectAction, releaseObjects } from '../rooms/objects'
 import { benchSpots, cannonBase } from '../rooms/playfield'
-import { cannonAngle, cannonX, cannonZ, brewTime, returnTime, helperDelay } from '../src/roomRules'
-import { muzzle, fallTime, liftTime } from '../src/cannonTip'
-import { flemingCannon, cannonTick, cannonDown, cannonPose } from '../src/fleming'
-import { createContacts } from '../src/contacts'
-import { roomObjects, useRoomObjects } from '../src/roomObjects'
+import { cannonAngle, cannonX, cannonZ, brewTime, returnTime, helperDelay } from '../src/gameplay/roomRules'
+import { muzzle, fallTime, liftTime } from '../src/gameplay/cannonTip'
+import { flemingCannon, cannonTick, cannonDown, cannonPose } from '../src/world/fleming/fleming'
+import { createContacts } from '../src/gameplay/contacts'
+import { roomObjects, useRoomObjects } from '../src/interiors/roomObjects'
 import { objects } from '../src/together/objects'
-import { cafe } from '../src/cafe'
-import { cafeView } from '../src/cafeView'
-import { counterService } from '../src/counterService'
+import { cafe } from '../src/gameplay/cafe'
+import { cafeView } from '../src/interiors/cafeView'
+import { counterService } from '../src/gameplay/counterService'
 import { Group } from 'three'
 import seats from '../rooms/seatPositions.json'
 
@@ -291,7 +291,7 @@ test.each(['014-1','051-3'])('only one visitor gets a shared seat in %s',key=>{
 })
 
 test('a late grant cannot seat a spectator on a tread they just left',async()=>{
-  const {gymPlan}=await import('../src/braunCourt')
+  const {gymPlan}=await import('../src/world/braun/braunCourt')
   const { a,room }=setup(), action=vi.fn(()=>true)
   const current=gymPlan(), here={x:13.68,z:16.67}
   const controller=objects({

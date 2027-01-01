@@ -1,6 +1,6 @@
 // The loose match ball: one tick of flight, goals, netting and arena walls.
 // Flight, drag and bounce are shared with the free kickaround.
-import { fly, bar, ballRadius } from '../soccer.js'
+import { fly, bar, ballRadius } from '../gameplay/soccer.js'
 import { DT } from './config.js'
 
 // Short enough that a 26 m/s shot cannot skip past a post between looks.

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { selectWindowFilter, windowFilter } from '../src/engine/windowFilter'
-import { profiles } from '../src/quality'
+import { profiles } from '../src/engine/quality'
 
 test('the maximum reflection filter follows a live quality switch for every existing glass material', () => {
   const glass = { uniforms:{} }, stone = { uniforms:{} }

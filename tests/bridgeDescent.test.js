@@ -59,9 +59,9 @@ test('Bridge service lane keeps a red curb below the windows', () => {
 })
 
 test('the sloped red curb stays joined at every change of pitch', async () => {
-  const { Batch } = await import('../src/build')
-  const { stepIndex } = await import('../src/stairs')
-  const { bridgeDescent } = await import('../src/bridgeLane')
+  const { Batch } = await import('../src/engine/build')
+  const { stepIndex } = await import('../src/gameplay/stairs')
+  const { bridgeDescent } = await import('../src/world/bridge/bridgeLane')
   const { Raycaster, Vector3 } = await import('three')
   const b = new Batch(stepIndex(), [])
   bridgeDescent(b, grid.elevation)

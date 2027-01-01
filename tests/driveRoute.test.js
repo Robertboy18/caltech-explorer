@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { roadGraph, driveRoute, cartFits } from '../src/gameplay/navigation/drive'
 import campus from '../public/data/campus.json'
 import stops from '../src/gameplay/tours/stops.json'
-import { parkingSpots } from '../src/cartStops'
+import { parkingSpots } from '../src/gameplay/cartStops'
 
 const clear = () => true
 // A road east, a shortcut through a gate, and a stair that would be quicker.

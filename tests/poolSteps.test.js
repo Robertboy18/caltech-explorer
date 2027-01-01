@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isWindow, reflects } from '../src/glazing'
+import { isWindow, reflects } from '../src/materials/glazing'
 import {
   bridgeAprons,
   copingRuns,
@@ -8,9 +8,9 @@ import {
   poolFlights,
   poolGrade,
   poolSteps,
-} from '../src/poolSteps'
-import { bridgeDeck } from '../src/relief'
-import { stepIndex } from '../src/stairs'
+} from '../src/world/grounds/poolSteps'
+import { bridgeDeck } from '../src/world/grounds/relief'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid, steps, survey, walk } from './terrainFixture'
 
 const tops = [1.494, 1.628, 1.762, 1.896]

@@ -1,4 +1,4 @@
-import { newMatch } from '../src/soccer.js'
+import { newMatch } from '../src/gameplay/soccer.js'
 import { test, expect, vi } from 'vitest'
 import {
   lobby,

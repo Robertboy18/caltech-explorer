@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 // Directions end by themselves once the visitor is close to where they were going.
 const air = { overhead: false }
-vi.mock('../src/ui', () => {
+vi.mock('../src/app/ui', () => {
   const elements = new Map()
   return {
     $: (name) => elements.get(name) ?? elements.set(name, node()).get(name),

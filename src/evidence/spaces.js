@@ -1,4 +1,4 @@
-import { buildingSpaces, spaceKey } from '../buildingSpaces'
+import { buildingSpaces, spaceKey } from '../interiors/buildingSpaces'
 
 // Match the stable scene IDs, never the order of a translated title.
 // See docs/bechtel-residence.md, docs/techhub.md, docs/dabney-library.md,

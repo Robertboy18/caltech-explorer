@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
-import { terrace, terraceTables, patioTrees, patioFurniture } from '../src/terrace'
-import { browneTrees } from '../src/browne'
+import { terrace, terraceTables, patioTrees, patioFurniture } from '../src/world/hameetman/terrace'
+import { browneTrees } from '../src/world/browne/browne'
 import { grid } from './terrainFixture'
-import { alignPaths } from '../src/alignPaths'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 import data from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
+import { createContacts } from '../src/gameplay/contacts'
 import { arrivalBlock } from '../rooms/playfield.js'
 
 const floor = grid.elevation

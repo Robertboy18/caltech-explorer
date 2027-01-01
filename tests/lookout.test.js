@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Matrix4, Raycaster, ShaderLib, Vector3 } from 'three'
-import { readingRoom } from '../src/readingRoom'
+import { readingRoom } from '../src/world/hall/readingRoom'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room

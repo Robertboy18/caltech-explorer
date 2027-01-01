@@ -1,19 +1,19 @@
 import { expect, test } from 'vitest'
 import { Ray, Raycaster, Vector3 } from 'three'
 import data from '../public/data/campus.json'
-import { avery, averyBarrier } from '../src/avery'
-import { Batch, structure } from '../src/build'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured } from '../src/geo'
-import { reflects } from '../src/glazing'
-import { lightMap } from '../src/lighting'
+import { avery, averyBarrier } from '../src/world/avery/avery'
+import { Batch, structure } from '../src/engine/build'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured } from '../src/gameplay/geo'
+import { reflects } from '../src/materials/glazing'
+import { lightMap } from '../src/engine/lighting'
 import { lightTexel } from './lightTexel'
-import { passableStep, ride } from '../src/motion'
-import { obstruction } from '../src/navigation'
-import { stepIndex, walkingSurface } from '../src/stairs'
-import { waterEdges } from '../src/water'
-import { atAveryLibrary } from '../src/world/averyThreshold'
-import { courtCovers } from '../src/world/averyPortico'
+import { passableStep, ride } from '../src/gameplay/motion'
+import { obstruction } from '../src/gameplay/navigation'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
+import { waterEdges } from '../src/gameplay/water'
+import { atAveryLibrary } from '../src/world/avery/averyThreshold'
+import { courtCovers } from '../src/world/avery/averyPortico'
 import { grid, survey } from './terrainFixture'
 
 const house = structuredClone(data.buildings.find(o => o.code === '099'))
@@ -150,7 +150,7 @@ test('one light serves both leaves and both windows of the occupied library',()=
 })
 
 test('the room projection covers exactly the four panes and costs no draw across campus',async()=>{
-  const { libraryGlass }=await import('../src/world/averyOptics')
+  const { libraryGlass }=await import('../src/world/avery/averyOptics')
   const night={value:0}
   const glass=libraryGlass(house,grid.elevation,night)
   const vertices=glass.geometry.attributes.position

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { sprintStart, sprintStep, sprintTap, sprintPoint, sprintBeat } from '../src/rules/sprint'
-import { sprintFinish, straight, oval, radius, lane, lapStart } from '../src/athletics'
+import { sprintFinish, straight, oval, radius, lane, lapStart } from '../src/world/athletics/athletics'
 
 test('the 100 m dash runs in the middle of lane four up to the painted finish', () => {
   const start = sprintPoint(0),

@@ -1,7 +1,7 @@
 import {test,expect} from 'vitest'
 import * as T from 'three'
-import { basking, pondLevel } from '../src/garden'
-import { swims, turtles } from '../src/turtles'
+import { basking, pondLevel } from '../src/world/throop/garden'
+import { swims, turtles } from '../src/world/throop/turtles'
 
 function frame() {
   const scene=new T.Scene()

@@ -1,7 +1,7 @@
 import { test, expect, vi } from 'vitest'
-import { serviceLine } from '../src/storeLobby'
+import { serviceLine } from '../src/world/hameetman/storeLobby'
 
-vi.mock('../src/roomKit', () => ({ painted: (width, height, paint) => ({ width, height, paint }) }))
+vi.mock('../src/interiors/roomKit', () => ({ painted: (width, height, paint) => ({ width, height, paint }) }))
 function display() {
   const boxes = [],
     panels = []

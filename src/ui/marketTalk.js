@@ -1,4 +1,4 @@
-import { $, modal, dialog } from '../ui'
+import { $, modal, dialog } from '../app/ui'
 import { hide } from '../gameplay/hide/index.js'
 
 const students = [

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { acceptMove } from '../rooms/motion'
 import { createWorld } from '../rooms/world'
 import { staticBlock, nearDetail, stemBlock, ground } from '../rooms/playfield'
-import { canRide } from '../src/motion'
+import { canRide } from '../src/gameplay/motion'
 
 const x = 21.373203509195378,
   z = -230.98856997256564,

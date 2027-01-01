@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { terraceFlight } from '../src/terraceFlight'
+import { terraceFlight } from '../src/world/athenaeum/terraceFlight'
 
 function build() {
   const treads = [],

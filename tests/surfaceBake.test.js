@@ -1,10 +1,10 @@
 import { test, expect, vi, afterEach } from 'vitest'
 import { LinearFilter, RedFormat, RGFormat } from 'three'
-import { edgeDistances, plantingCoverage, roadPixels } from '../src/surfacePixels'
-import { surfaceBake } from '../src/surfaceBake'
-import { finishPixels, mapSize, layers } from '../src/finishPixels'
+import { edgeDistances, plantingCoverage, roadPixels } from '../src/materials/surfacePixels'
+import { surfaceBake } from '../src/materials/surfaceBake'
+import { finishPixels, mapSize, layers } from '../src/materials/finishPixels'
 
-vi.mock('../src/surfacePixels', async original => ({
+vi.mock('../src/materials/surfacePixels', async original => ({
   ...await original(), roadPixels: vi.fn(() => new Uint8Array([18,90])),
   roadCoverage: vi.fn(() => new Uint8ClampedArray([0,0,0,255])),
 }))
@@ -83,10 +83,10 @@ test.each(['ok', 'timeout', 'error'])(
   async (status) => {
     vi.useFakeTimers()
     vi.resetModules()
-    const { surfaceBake } = await import('../src/surfaceBake')
-    const { grain } = await import('../src/grain')
-    const { grainPixels } = await import('../src/grainPixels')
-    const { finishMaps, uvFinish } = await import('../src/finishMaps')
+    const { surfaceBake } = await import('../src/materials/surfaceBake')
+    const { grain } = await import('../src/materials/grain')
+    const { grainPixels } = await import('../src/materials/grainPixels')
+    const { finishMaps, uvFinish } = await import('../src/materials/finishMaps')
     vi.stubGlobal('document', { createElement: () => ({}) })
     const worker = {
       terminate: vi.fn(),

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { gatesStoop, spaldingStoop } from '../src/labStoops'
-import { stepIndex } from '../src/stairs'
+import { gatesStoop, spaldingStoop } from '../src/world/other/labStoops'
+import { stepIndex } from '../src/gameplay/stairs'
 
 // Real support and contact indices behind recorders. The batch offers only
 // box and tread, so a post, rail or custom face would throw here.

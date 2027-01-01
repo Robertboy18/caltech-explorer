@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 // Record every part of a #045 face by its centre.
 function face(i, L, code = '045') {

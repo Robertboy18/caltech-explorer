@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { hallScreen, facade } from '../src/campus'
-import { braun } from '../src/chemistry'
-import { downs } from '../src/downs'
-import { reflects, isWindow } from '../src/glazing'
-import { windowGlow } from '../src/lighting'
+import { hallScreen, facade } from '../src/world/kit/campus'
+import { braun } from '../src/world/chemistry/chemistry'
+import { downs } from '../src/world/other/downs'
+import { reflects, isWindow } from '../src/materials/glazing'
+import { windowGlow } from '../src/engine/lighting'
 
 test('lab casements, South Houses and tinted bands use the window lighting path', () => {
   for (const color of [

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { paintAveryScene } from '../src/averyArt'
-import { painted } from '../src/roomKit'
+import { paintAveryScene } from '../src/world/avery/averyArt'
+import { painted } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 const W = 768,

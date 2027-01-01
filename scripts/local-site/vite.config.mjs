@@ -14,7 +14,7 @@ const changes = {
     `origin === 'http://localhost:4192' || origin === 'http://127.0.0.1:4192' || origin === 'http://127.0.0.1:${port}' || origin === 'http://localhost:${port}' ||\n    origin === 'https://caltech.world' ||`,
   ],
   '/src/main.js': ['&& checkForUpdate()', '&& checkForUpdate({manualReload:true})'],
-  '/src/install.js': ['30 * 60 * 1000', '20 * 1000'],
+  '/src/app/install.js': ['30 * 60 * 1000', '20 * 1000'],
 }
 
 export default {

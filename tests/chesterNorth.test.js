@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
-import { chester } from '../src/chester'
+import { chester } from '../src/world/north/chester'
 import { grid } from './terrainFixture'
 
 // Keep the other exports, which the terrain fixture's imports may use.
-vi.mock('../src/walkDetails', async (original) => ({
+vi.mock('../src/world/grounds/walkDetails', async (original) => ({
   ...(await original()),
   hedge() {},
 }))

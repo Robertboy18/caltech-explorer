@@ -1,9 +1,9 @@
-import { newMatch } from '../src/soccer.js'
+import { newMatch } from '../src/gameplay/soccer.js'
 import { createWorld, releaseWorld, worldCommand, disembark } from './world.js'
 import { releaseBuddy } from './buddies.js'
 import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
-import { diningLimit } from '../src/world/flemingPlan.js'
+import { diningLimit } from '../src/world/fleming/flemingPlan.js'
 import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
 import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
@@ -11,7 +11,7 @@ import { tourCommand, keepTour, passTour } from './tours.js'
 import { phoneCommand, keepPhone } from './phone.js'
 import { headingCommand } from './heading.js'
 import { raceCommand, raceMoved, raceBoarded, keepRace, passRace } from './race.js'
-import { parkingSpots } from '../src/cartStops.js'
+import { parkingSpots } from '../src/gameplay/cartStops.js'
 import {
   publicRound,
   forbidden,

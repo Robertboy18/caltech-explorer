@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Raycaster, ShaderLib, Vector3 } from 'three'
-import { bechtelSpaces } from '../src/bechtelRooms'
-import { daylight } from '../src/bechtelFixtures'
-import { roomKit } from '../src/roomKit'
-import { campusRoom } from '../src/campusRooms'
+import { bechtelSpaces } from '../src/world/bechtel/bechtelRooms'
+import { daylight } from '../src/world/bechtel/bechtelFixtures'
+import { roomKit } from '../src/interiors/roomKit'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

@@ -1,5 +1,5 @@
-import { $, modal, dialog, icon } from '../ui'
-import { guide as booklet } from '../tourProgress'
+import { $, modal, dialog, icon } from '../app/ui'
+import { guide as booklet } from '../map/tourProgress'
 import { hunts, decode, encode, begin, goalFor, nearby, currentClue, answer } from '../rules/hunts'
 import './hunts.css'
 

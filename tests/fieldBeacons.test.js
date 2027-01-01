@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { fieldBeacons } from '../src/fieldBeacons.js'
-import { isBulb } from '../src/lighting.js'
+import { fieldBeacons } from '../src/world/athletics/fieldBeacons.js'
+import { isBulb } from '../src/engine/lighting.js'
 
 const phone = { x: -83.07, z: 414.21 }
 const lamp = { x: -85.99, z: 414.35 }

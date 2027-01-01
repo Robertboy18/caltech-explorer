@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { PerspectiveCamera, PlaneGeometry, Vector3, Vector4 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { pondLevel, pondMirror } from '../src/garden'
+import { pondLevel, pondMirror } from '../src/world/throop/garden'
 
 function pond() {
   const water = new Reflector(new PlaneGeometry(40,40))

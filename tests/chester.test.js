@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import landmarks from '../public/data/landmarks.json'
-import { inside } from '../src/geo'
-import { stopIndex } from '../src/routes'
-import { streetObjects } from '../src/streets'
-import { quantumLab } from '../src/quantumLab'
+import { inside } from '../src/gameplay/geo'
+import { stopIndex } from '../src/map/routes'
+import { streetObjects } from '../src/world/grounds/streets'
+import { quantumLab } from '../src/world/quantum/quantumLab'
 
 test('Chester sign pole sits on concrete clear of both roads', () => {
   const posts = []

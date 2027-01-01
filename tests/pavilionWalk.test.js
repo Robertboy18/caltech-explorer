@@ -1,11 +1,11 @@
-import { diningShade } from '../src/diningPatio'
+import { diningShade } from '../src/world/athenaeum/diningPatio'
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
+import { Batch } from '../src/engine/build'
 import data from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
-import { athenaeum } from '../src/east'
-import { eastBarrier, eastCourts } from '../src/eastCourts'
-import { placeBuilding } from '../src/foundations'
+import { createContacts } from '../src/gameplay/contacts'
+import { athenaeum } from '../src/world/athenaeum/east'
+import { eastBarrier, eastCourts } from '../src/world/athenaeum/eastCourts'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid, walk } from './terrainFixture'
 
 const contacts = createContacts()

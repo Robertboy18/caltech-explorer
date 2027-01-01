@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { move } from '../src/geo'
+import { move } from '../src/gameplay/geo'
 import {
   orchestra,
   balcony,
@@ -8,8 +8,8 @@ import {
   seatBlocks,
   heightAt,
   aislePoint,
-} from '../src/beckmanPlan'
-import { auditoriumShell } from '../src/beckmanStage'
+} from '../src/world/beckman/beckmanPlan'
+import { auditoriumShell } from '../src/world/beckman/beckmanStage'
 
 test('the official Beckman layout retains the four aisles, rear right opening and audio console', () => {
   const count = (rows) => rows.reduce((s, row) => s + row.blocks.reduce((n, b) => n + b.n, 0), 0)

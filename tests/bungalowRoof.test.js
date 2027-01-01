@@ -1,10 +1,10 @@
 import { beforeAll, describe, test, expect } from 'vitest'
 import * as T from 'three'
 import data from '../public/data/campus.json'
-import { Batch, structure } from '../src/build'
-import { placeBuilding } from '../src/foundations'
-import { inside } from '../src/geo'
-import { roofDetails } from '../src/roofDetails'
+import { Batch, structure } from '../src/engine/build'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { inside } from '../src/gameplay/geo'
+import { roofDetails } from '../src/world/kit/roofDetails'
 import { grid } from './terrainFixture'
 
 const source = data.buildings.filter(

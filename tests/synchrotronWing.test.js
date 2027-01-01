@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { synchrotron, lowCover, lowSeam, stripY } from '../src/synchrotronWing'
+import { synchrotron, lowCover, lowSeam, stripY } from '../src/world/other/synchrotronWing'
 
 const outline = [
   [115.62, 122.23],

@@ -12,19 +12,19 @@ const hooks = {
   transform(code, file) {
     // Inspect the exact solids used for outdoor flight. The extra
     // accessor exists only in this offline bake, never the game.
-    if (file.endsWith('/src/contacts.js')) {
+    if (file.endsWith('/src/gameplay/contacts.js')) {
       const anchor='return { circle, box, polygon,'
       if(!code.includes(anchor))throw Error('Missing outdoor contacts')
       return code.replace(anchor,'return { surveyCells: cells, circle, box, polygon,')
     }
-    if (file.endsWith('/src/build.js'))
-      return "import { surveyTrunks } from '../scripts/room-stems.mjs'\n" + code.replace(
+    if (file.endsWith('/src/engine/build.js'))
+      return "import { surveyTrunks } from '../../scripts/room-stems.mjs'\n" + code.replace(
         'const stemContacts = steps.contacts',
         'const stemContacts = surveyTrunks(steps.contacts, ground, window.roomStems = [])',
       )
-    if (file.endsWith('/src/fleming.js'))
+    if (file.endsWith('/src/world/fleming/fleming.js'))
       return code.replace('const site = {', 'const site = window.gunSite = {')
-    if (file.endsWith('/src/walkers.js'))
+    if (file.endsWith('/src/gameplay/walkers.js'))
       return code.replace(
         'const shifts = campusShifts(people, routes)',
         '$&; window.population = {people, shifts}',
@@ -36,13 +36,13 @@ const hooks = {
         import { fieldPanels } from '../scripts/field-panels.mjs'
         import { railRegions, seatRegions } from '../scripts/rail-regions.mjs'
         import { roomMasks } from '../scripts/room-masks.mjs'
-        import { roofAt } from './geo'
-        import { northStair as bakeNorth } from './northResidence'
-        import { westStair as bakeWest } from './pavilionPlan'
-        import { registerSpaces, spaceAt as bakeSpace } from './buildingSpaces'
-        import { catalog as bakeCatalog, interior as bakeInterior } from './interiors'
-        import { gymPlan as bakeGym } from './braunCourt'
-        import { libraryFloors as bakeFloors } from './fairchildPlan'
+        import { roofAt } from './gameplay/geo'
+        import { northStair as bakeNorth } from './world/bechtel/northResidence'
+        import { westStair as bakeWest } from './world/bechtel/pavilionPlan'
+        import { registerSpaces, spaceAt as bakeSpace } from './interiors/buildingSpaces'
+        import { catalog as bakeCatalog, interior as bakeInterior } from './interiors/interiors'
+        import { gymPlan as bakeGym } from './world/braun/braunCourt'
+        import { libraryFloors as bakeFloors } from './world/fairchild/fairchildPlan'
       ` +
         code.replace(
           'const crew = cannonCrew',

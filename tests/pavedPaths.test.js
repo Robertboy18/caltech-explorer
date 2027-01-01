@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { alignPaths } from '../src/alignPaths'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

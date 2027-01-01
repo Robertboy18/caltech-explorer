@@ -1,29 +1,29 @@
-import { hallScreen } from "../src/campus"
-import { steeleLink, watsonFace, watsonObstacle } from "../src/watson"
-import { canopyBarrier } from "../src/noyesNorth"
-import { streetBarrier, streetFace, streetGardens } from '../src/wilsonLabs'
-import { oliveEntries } from '../src/oliveLabs'
-import { drivewayGrade } from '../src/averyDrive'
-import { broadSite, broadBarrier } from '../src/broadCafe'
-import { libraryRail } from '../src/libraryWalk'
-import { fairchild } from '../src/quads'
-import { placeBuilding } from '../src/foundations'
-import { hameetman } from '../src/hameetman'
-import { eastBarrier } from '../src/eastCourts'
-import { openAvery, averyBarrier } from '../src/avery'
-import { wellBarrier } from '../src/labCourt'
-import { northPorch, stairZ } from '../src/northPorch'
-import { stepIndex } from '../src/stairs'
+import { hallScreen } from "../src/world/kit/campus"
+import { steeleLink, watsonFace, watsonObstacle } from "../src/world/watson/watson"
+import { canopyBarrier } from "../src/world/chemistry/noyesNorth"
+import { streetBarrier, streetFace, streetGardens } from '../src/world/wilson/wilsonLabs'
+import { oliveEntries } from '../src/world/galcit/oliveLabs'
+import { drivewayGrade } from '../src/world/avery/averyDrive'
+import { broadSite, broadBarrier } from '../src/world/broad/broadCafe'
+import { libraryRail } from '../src/world/fairchild/libraryWalk'
+import { fairchild } from '../src/world/other/quads'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { hameetman } from '../src/world/hameetman/hameetman'
+import { eastBarrier } from '../src/world/athenaeum/eastCourts'
+import { openAvery, averyBarrier } from '../src/world/avery/avery'
+import { wellBarrier } from '../src/world/other/labCourt'
+import { northPorch, stairZ } from '../src/world/houses/northPorch'
+import { stepIndex } from '../src/gameplay/stairs'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
-import { terrainSampler } from '../src/relief'
+import { terrainSampler } from '../src/world/grounds/relief'
 import data from '../public/data/campus.json'
 import terrain from '../public/data/terrain.json'
-import { profiles } from '../src/profiles'
-import { bounds, occupied } from '../src/geo'
-import { mallBarrier } from '../src/mall'
-import { walkingRoutes } from '../src/walkers'
-import { waterEdges } from '../src/water'
+import { profiles } from '../src/world/kit/profiles'
+import { bounds, occupied } from '../src/gameplay/geo'
+import { mallBarrier } from '../src/world/hall/mall'
+import { walkingRoutes } from '../src/gameplay/walkers'
+import { waterEdges } from '../src/gameplay/water'
 
 const ground = terrainSampler(
   {

@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { passage } from '../src/chen'
-import { walkX } from '../src/chenPlan'
+import { createContacts } from '../src/gameplay/contacts'
+import { passage } from '../src/world/chen/chen'
+import { walkX } from '../src/world/chen/chenPlan'
 
 function check() {
   const y = 3.15

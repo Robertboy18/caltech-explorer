@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { northField, northFieldPavilion } from '../src/northFieldPavilion'
-import { deckBarrier, fence } from '../src/aquatics'
+import { northField, northFieldPavilion } from '../src/world/athletics/northFieldPavilion'
+import { deckBarrier, fence } from '../src/world/athletics/aquatics'
 
 const { grade, pavilion, enclosure } = northField
 

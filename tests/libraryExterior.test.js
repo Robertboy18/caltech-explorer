@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { BoxGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { stepIndex } from '../src/stairs'
-import { createContacts } from '../src/contacts'
-import { fairchild } from '../src/fairchildExterior'
-import { libraryRoof, libraryHeight, libraryPeak } from '../src/fairchildRoof'
-import { libraryWindows, libraryOrigin } from '../src/fairchildPlan'
+import { stepIndex } from '../src/gameplay/stairs'
+import { createContacts } from '../src/gameplay/contacts'
+import { fairchild } from '../src/world/fairchild/fairchildExterior'
+import { libraryRoof, libraryHeight, libraryPeak } from '../src/world/fairchild/fairchildRoof'
+import { libraryWindows, libraryOrigin } from '../src/world/fairchild/fairchildPlan'
 import { grid } from './terrainFixture'
 
 test('both sloping approaches meet the west landing and stay between their planters', () => {

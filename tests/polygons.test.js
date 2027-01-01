@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inside } from '../src/polygons'
+import { inside } from '../src/engine/polygons'
 
 // An L-shaped footprint, the common case for campus buildings.
 const ring = [[0, 0], [10, 0], [10, 4], [4, 4], [4, 9], [0, 9]]

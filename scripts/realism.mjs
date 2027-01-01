@@ -7,7 +7,7 @@ import { pinWeather, reloadStart, frameSample, percent } from './realismTiming.m
 import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { fieldOfView } from '../src/lens.js'
+import { fieldOfView } from '../src/engine/lens.js'
 
 const root = resolve(process.env.ROOT || '.')
 const run = process.argv[2] || 'current'
@@ -27,7 +27,7 @@ const hooks = {
     if (process.env.RAIL_TRIALS === '1' || process.env.SEAT_TRIALS === '1') {
       if (file.endsWith('/src/main.js'))
         code = "import { checkArrivals, checkSeats } from '../scripts/rail-arrivals.mjs'\nObject.assign(window,{checkArrivals, checkSeats})\n" + code
-      if (file.endsWith('/src/stairs.js'))
+      if (file.endsWith('/src/gameplay/stairs.js'))
         return code.replace('const [from, to] = railSpan', `
           const [from, to] = railSpan
           ;(window.railFlights ??= []).push({ x:x+dx*from, z:z+dz*from, dx,dz,width,centerRail,length:to-from })`)
@@ -41,23 +41,23 @@ const hooks = {
       // Compare the same instant, without a ripple advancing or a pool
       // reusing the first draw's reflection in the second draw.
       const hooks = [
-        ['/src/aquatics.js', 'performance.now() * 0.001', '36.0'],
-        ['/src/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
-        ['/src/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
+        ['/src/world/athletics/aquatics.js', 'performance.now() * 0.001', '36.0'],
+        ['/src/world/grounds/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
+        ['/src/engine/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
       ]
       for (const [name, anchor, value] of hooks) {
-        if (name === '/src/distance.js' && process.env.PANE_TRIALS !== 'walkers') continue
+        if (name === '/src/engine/distance.js' && process.env.PANE_TRIALS !== 'walkers') continue
         if (!file.endsWith(name)) continue
         if (!code.includes(anchor)) throw Error('Walker comparison hook is out of date in ' + name)
         return code.replace(anchor, value)
       }
     }
-    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
+    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/world/browne/browneFinishes.js')) {
       const anchor = 'if (frustum.intersectsBox(tiles))'
       if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
       return code.replace(anchor, 'if (window.qa?.fullWindow || frustum.intersectsBox(tiles))')
     }
-    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
+    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/gameplay/diningCrowd.js')) {
       // Keep off-camera shadow casters in the offline lighting study. For
       // the comparison, the first draw is always the whole dining room.
       const anchor = '  return (day, cam) => {'
@@ -68,7 +68,7 @@ const hooks = {
         : 'window.qa?.exporting'
       return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
     }
-    if (['1','library'].includes(process.env.PANE_TRIALS) && file.endsWith('/src/windowClip.js')) {
+    if (['1','library'].includes(process.env.PANE_TRIALS) && file.endsWith('/src/engine/windowClip.js')) {
       // Reproduce the original whole-wall test in the same animation frame.
       const anchor = '    bounds.makeEmpty()'
       if (!code.includes(anchor)) throw Error('Window reference hook is out of date')
@@ -79,20 +79,20 @@ const hooks = {
         }
         bounds.makeEmpty()`)
     }
-    if (file.endsWith('/src/heights.js')) {
+    if (file.endsWith('/src/engine/heights.js')) {
       return code
         .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
         .replace('return unpackHeights(new Uint8Array(buf))',
           "{ const relief = unpackHeights(new Uint8Array(buf)); performance.mark('height-decoded'); return relief }")
     }
-    if (file.endsWith('/src/surfaceBake.js')) {
+    if (file.endsWith('/src/materials/surfaceBake.js')) {
       return code.replace('pending.get(data.kind)', `
         for (const [event, time] of Object.entries(data.timing ?? {}))
           performance.mark(data.kind + '-raster-' + event, {startTime: time - performance.timeOrigin})
         pending.get(data.kind)`).replace('map.image.data = pixels ?? fallback()',
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
-    if (file.endsWith('/src/build.js')) {
+    if (file.endsWith('/src/engine/build.js')) {
       if (process.env.OLIVE_PROBE === '1') {
         const anchor = 'const canopy = tree(batch, k, rnd, false, forked)'
         if (!code.includes(anchor)) throw Error('Olive crown fixture is out of date')
@@ -104,7 +104,7 @@ const hooks = {
           }`)
       }
       if (process.env.BAKE_TREES === '1') {
-        code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
+        code = "import { bakeTreeSites } from '../../scripts/bake-tree-sites.js'\n" +
           code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
       }
       // Keep profiling marks out of the shipped renderer. Alternate source
@@ -135,33 +135,33 @@ const hooks = {
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
-    if (process.env.CAT_TREES && file.endsWith('/src/build.js')) {
+    if (process.env.CAT_TREES && file.endsWith('/src/engine/build.js')) {
       return code.replace("const trunk = mat.clone()","window.treeLog=[]; const trunk = mat.clone()")
         .replace("inst.setMatrixAt(i, obj.matrix)", "window.treeLog.push([x,z,h,k,spread,forked,seed]);inst.setMatrixAt(i, obj.matrix)")
     }
-    if (process.env.AUDIT === '1' && file.endsWith('/src/contacts.js')) {
+    if (process.env.AUDIT === '1' && file.endsWith('/src/gameplay/contacts.js')) {
       // Keep the diagnostic footprint in the isolated test bundle.
       return code.replace(/function hits\([\s\S]*?\n  }/, (method) =>
         method.replaceAll(') return true', ') { hits.last = shape; return true }'),
       )
     }
-    if (process.env.LILY_TRIALS && file.endsWith('/src/relief.js'))
+    if (process.env.LILY_TRIALS && file.endsWith('/src/world/grounds/relief.js'))
       return code
         .replace('if (pads) return eye.y', 'if (pads) return scene.userData.qaMirror !== false && eye.y')
         .replace('render.call(this, renderer, scene, cam, ...rest)', (call) =>
           call + '; if (this.material.uniforms.pads && window.qa?.record && qa.stats.length>=20) qa.views++',
         )
-    if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
+    if (process.env.TRIALS === '1' && file.endsWith('/src/world/grounds/relief.js'))
       return code.replace(
         'const enabled = renderer.shadowMap.enabled &&',
         'const enabled = scene.userData.qaMirror !== false &&',
       )
-    if (process.env.FLOOR_TIMING && file.endsWith('/src/roomKit.js'))
+    if (process.env.FLOOR_TIMING && file.endsWith('/src/interiors/roomKit.js'))
       return code.replace(
         'const [reflectionWidth, reflectionHeight]',
         'scene.userData.floor = { widthPx, heightPx, shadows: contacts.length }; const [reflectionWidth, reflectionHeight]',
       )
-    if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
+    if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors/interiors.js'))
       return code.replace(/export function interior\(room[^)]*\) \{/, (header) => `
         ${header}
           const count = (window.interiorBuilds ??= {})
@@ -169,9 +169,9 @@ const hooks = {
         `)
     if (process.env.SKIP_GPU_WARMUP === '1') {
       // Allow comparison with builds before the view compiler was added.
-      const warm = file.endsWith('/src/cafeView.js')
+      const warm = file.endsWith('/src/interiors/cafeView.js')
         ? /slot\.current\.warm\(renderer\)/
-        : file.endsWith('/src/roomCache.js')
+        : file.endsWith('/src/interiors/roomCache.js')
           ? /room\.warm\?\.\(renderer(?:, prepareModel)?\)/
           : null
       if (warm) {
@@ -179,7 +179,7 @@ const hooks = {
         return code.replace(warm, 'undefined')
       }
     }
-    if (process.env.GYM_WALK && file.endsWith('/src/braunGym.js')) {
+    if (process.env.GYM_WALK && file.endsWith('/src/world/braun/braunGym.js')) {
       for (const [mark, line] of Object.entries({
         start: '  const kit = roomKit(315)',
         structure: '  const net = baskets(kit)',
@@ -194,12 +194,12 @@ const hooks = {
           const count = (window.interiorBuilds ??= {})
           count['003'] = (count['003'] || 0) + 1
         `)
-    if (file.endsWith('/src/places.js'))
+    if (file.endsWith('/src/map/places.js'))
       return code.replace(
         '    browse,',
         '    get point(){return here}, get current(){return room || court}, browse,',
       ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
-    if (file.endsWith('/src/build.js')) return code
+    if (file.endsWith('/src/engine/build.js')) return code
     if (file.endsWith('/src/main.js')) {
       if (process.env.ROUTE_TRIALS === '1') {
         code += `
@@ -207,7 +207,7 @@ const hooks = {
           import { approaches } from './wayfinding/approaches'
           import { indoorTarget,roomPath } from './wayfinding/indoors'
           import { engine } from './wayfinding/engine'
-          import { catalog,nearby as nearRoom } from './interiors'
+          import { catalog,nearby as nearRoom } from './interiors/interiors'
           const roomsByDoor=catalog(data.roomFootprints,data.visits)
           Object.assign(qa, {journey,clearance,approaches,engine,bikeBlocked,indoorTarget,roomPath,navigation,
             roomAt:(x,z)=>{const r=nearRoom(roomsByDoor,{x,z});return r && [r.code,r.name]},
@@ -302,7 +302,7 @@ const rasterTiming = {
   name: 'surface-worker-timing',
   enforce: 'pre',
   transform(code,file) {
-    if (file.endsWith('/src/surfaceWorker.js')) return code
+    if (file.endsWith('/src/materials/surfaceWorker.js')) return code
       .replace('const pixels =', 'const begin = performance.timeOrigin + performance.now(); const pixels =')
       .replace('kind: data.kind, pixels', 'kind: data.kind, pixels, timing:{begin, end: performance.timeOrigin + performance.now()}')
   },

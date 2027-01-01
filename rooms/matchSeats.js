@@ -10,7 +10,7 @@ import { assign, vacate, createMatch, summary } from '../src/match/state.js'
 import { TIMES } from '../src/match/config.js'
 import { court } from '../src/match/court.js'
 import { setPlayer } from '../src/match/edit.js'
-import { toPitch } from '../src/soccer.js'
+import { toPitch } from '../src/gameplay/soccer.js'
 
 const memories = new WeakMap()
 

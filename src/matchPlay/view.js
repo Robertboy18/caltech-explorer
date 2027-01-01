@@ -5,8 +5,8 @@
 // offside line and a taker's aim. About a dozen draw calls, all made on the
 // first match.
 import * as T from 'three'
-import { lightweight } from '../quality.js'
-import { toWorld } from '../soccer.js'
+import { lightweight } from '../engine/quality.js'
+import { toWorld } from '../gameplay/soccer.js'
 import { FLAGS } from '../match/wire.js'
 import { courtMarks } from './courtMarks.js'
 import { aimLine, offsideLine, playerRings, restartRing, shotTrail } from './markers.js'

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { roomKit } from '../src/roomKit'
-import { servery } from '../src/servery'
+import { roomKit } from '../src/interiors/roomKit'
+import { servery } from '../src/world/browne/servery'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())

@@ -1,8 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { createContacts } from '../src/contacts'
-import { benchInReach } from '../src/benchReach'
-import { merkinBench } from '../src/merkinBench.js'
+import { createContacts } from '../src/gameplay/contacts'
+import { benchInReach } from '../src/gameplay/benchReach'
+import { merkinBench } from '../src/world/kerckhoff/merkinBench.js'
 
 const X = 12,
   Z = -7

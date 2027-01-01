@@ -1,13 +1,13 @@
 import {expect, test} from 'vitest'
-import {parseView,viewLink} from '../src/viewPose'
+import {parseView,viewLink} from '../src/app/viewPose'
 import campus from '../public/data/campus.json'
-import {placeBuilding} from '../src/foundations'
-import {buildingIndex, roofAt, settledAltitude} from '../src/geo'
-import {flightBlocked} from '../src/navigation'
+import {placeBuilding} from '../src/world/kit/foundations'
+import {buildingIndex, roofAt, settledAltitude} from '../src/gameplay/geo'
+import {flightBlocked} from '../src/gameplay/navigation'
 import {flightBlock} from '../rooms/playfield'
 import {grid} from './terrainFixture'
-import {auditoriumBarrier, deck} from '../src/beckman'
-import {landmark} from '../src/campus'
+import {auditoriumBarrier, deck} from '../src/world/beckman/beckman'
+import {landmark} from '../src/world/kit/campus'
 
 const o=structuredClone(campus.buildings.find(o=>o.code==='091'))
 placeBuilding(o,grid.elevation)

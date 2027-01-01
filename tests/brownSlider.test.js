@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isWindow, reflects } from '../src/glazing'
-import { facadeBay } from '../src/facades'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { facadeBay } from '../src/world/houses/facades'
 
 const len = 109.15 - 75.02
 const base = 10

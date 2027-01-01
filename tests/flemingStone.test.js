@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { Ray, Vector3 } from 'three'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { houses, portal } from '../src/housePortals'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { houses, portal } from '../src/world/houses/housePortals'
 
 function model(code = '057') {
   const { face, center } = houses[code]

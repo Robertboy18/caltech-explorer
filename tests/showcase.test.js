@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Color, Matrix4, Vector3 } from 'three'
-import { market } from '../src/market'
-import { serviceLine } from '../src/storeLobby'
-import { roomKit } from '../src/roomKit'
+import { market } from '../src/world/hameetman/market'
+import { serviceLine } from '../src/world/hameetman/storeLobby'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { historicFront } from '../src/historicFronts'
-import { createContacts } from '../src/contacts'
-import { isBulb } from '../src/lighting'
-import { stepIndex } from '../src/stairs'
-import { facade } from '../src/campus'
+import { historicFront } from '../src/world/dabney/historicFronts'
+import { createContacts } from '../src/gameplay/contacts'
+import { isBulb } from '../src/engine/lighting'
+import { stepIndex } from '../src/gameplay/stairs'
+import { facade } from '../src/world/kit/campus'
 import data from '../public/data/campus.json'
 
 const { p } = data.buildings.find(o => o.code === '040')

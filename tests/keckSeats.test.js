@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { benchSide } from '../src/benchReach.js'
-import { keckSeats } from '../src/keckSeats.js'
+import { benchSide } from '../src/gameplay/benchReach.js'
+import { keckSeats } from '../src/world/keck/keckSeats.js'
 
 import { test } from 'vitest'
 

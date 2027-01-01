@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { muddWest } from '../src/muddWest'
+import { muddWest } from '../src/world/mudd/muddWest'
 
 // Edge 4 runs south along z from 164.52 and faces west. The wall's x and the
 // roof height are fixture values.
@@ -136,7 +136,7 @@ describe('South Mudd west face', () => {
   })
 
   it('replaces the storefronts on edge 4 of building 021', async () => {
-    const { streetFace } = await import('../src/wilsonLabs')
+    const { streetFace } = await import('../src/world/wilson/wilsonLabs')
     const face = draw((b, o, plane, box, pos) =>
       streetFace(b, o, 4, L, plane, box, pos, () => -0.07),
     )

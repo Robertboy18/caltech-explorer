@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
 import * as T from 'three'
-import cover from '../src/hideCover.json'
-import { hideCover } from '../src/hideCover'
-import { fairCover, ranges } from '../src/distance'
+import cover from '../src/gameplay/hideCover.json'
+import { hideCover } from '../src/gameplay/hideCover'
+import { fairCover, ranges } from '../src/engine/distance'
 import { plantCover } from '../src/engine/hedgeCrowns'
 
 const material = new T.MeshLambertMaterial({ vertexColors:true })

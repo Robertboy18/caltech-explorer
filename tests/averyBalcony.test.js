@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { averyBalcony } from '../src/averyBalcony.js'
+import { averyBalcony } from '../src/world/avery/averyBalcony.js'
 
 // Works under either runner. The module needs no renderer, so neither does this.
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test')

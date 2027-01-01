@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { roomPath } from '../src/wayfinding/indoors'
 import { stubRoomCanvas } from './roomCanvas'
-import { roomKit } from '../src/roomKit'
-import { dabneySpaces } from '../src/world/dabneyLibrary'
-import { referenceCases } from '../src/world/dabneyFittings'
+import { roomKit } from '../src/interiors/roomKit'
+import { dabneySpaces } from '../src/world/dabney/dabneyLibrary'
+import { referenceCases } from '../src/world/dabney/dabneyFittings'
 
 beforeEach(stubRoomCanvas)
 afterEach(()=>vi.unstubAllGlobals())

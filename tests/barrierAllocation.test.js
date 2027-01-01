@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { hallBarrier } from '../src/hallArcades'
-import { parkingBarrier, parks } from '../src/parking'
-import { streetBarrier } from '../src/wilsonLabs'
-import { frontageBarrier } from '../src/roadFronts'
+import { hallBarrier } from '../src/world/hall/hallArcades'
+import { parkingBarrier, parks } from '../src/world/grounds/parking'
+import { streetBarrier } from '../src/world/wilson/wilsonLabs'
+import { frontageBarrier } from '../src/world/grounds/roadFronts'
 
 // These run several times a frame, from movement and the chase camera. Count
 // the array iterators that loops and destructuring would leave to collect.

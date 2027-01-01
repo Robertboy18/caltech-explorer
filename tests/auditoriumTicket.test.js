@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { westWindow } from '../src/auditoriumTicket.js'
+import { westWindow } from '../src/world/beckman/auditoriumTicket.js'
 
 const glass = '#b9cbd3',
   mullion = '#34424a',
@@ -87,7 +87,7 @@ test('a dark line shades the pedestal under the projecting sill', () => {
 })
 
 test('the three ticket panes use the reflective glazing shader',async()=>{
-  const { reflects, isWindow } = await import('../src/glazing')
+  const { reflects, isWindow } = await import('../src/materials/glazing')
   assert.equal(tinted(glass).length,3)
   assert.ok(isWindow(reflects(glass)))
 })

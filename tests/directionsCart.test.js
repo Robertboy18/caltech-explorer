@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 // A walk you chose survives a cart ride and a photo. The main loop passes
 // `hide` for both, and for a game in progress, which still ends the trip.
 const ribbons = []
-vi.mock('../src/ui', () => {
+vi.mock('../src/app/ui', () => {
   const elements = new Map()
   return {
     $: (name) => elements.get(name) ?? elements.set(name, node()).get(name),

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lookScale } from '../src/drag'
+import { lookScale } from '../src/app/drag'
 
 test('a swipe across a phone turns about half way round', () => {
   // Capped, so a narrow screen does not become twitchy.

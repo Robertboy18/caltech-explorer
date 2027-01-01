@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
-import { hallBarrier } from '../src/hallArcades'
+import { hallBarrier } from '../src/world/hall/hallArcades'
 import { flightBlock, staticBlock, nearDetail } from '../rooms/playfield'
 import { packPose } from '../src/together/protocol'
-import { hallSteps } from '../src/hallSteps'
+import { hallSteps } from '../src/world/hall/hallSteps'
 import { grid, walk } from './terrainFixture'
 
 const pose = (x, z, y) => packPose({ x, z, y, yaw: 0, pitch: 0, room: '', mode: 1 })

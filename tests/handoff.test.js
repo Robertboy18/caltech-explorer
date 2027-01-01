@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Box3, Vector3 } from 'three'
-import { interior } from '../src/interiors'
-import { atHandoff } from '../src/roomRules'
+import { interior } from '../src/interiors/interiors'
+import { atHandoff } from '../src/gameplay/roomRules'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room, panels

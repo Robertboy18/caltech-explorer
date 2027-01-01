@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { carts } from '../src/carts'
-import { renderBikeShadow, receiveBikeShadow, prepareRiderShadow } from '../src/bikeShadow'
-import { avatars } from '../src/avatar'
-import { beam, lampUniforms } from '../src/cartLights'
+import { carts } from '../src/gameplay/carts'
+import { renderBikeShadow, receiveBikeShadow, prepareRiderShadow } from '../src/engine/bikeShadow'
+import { avatars } from '../src/gameplay/avatar'
+import { beam, lampUniforms } from '../src/gameplay/cartLights'
 
 const vehicle = () =>
   carts(

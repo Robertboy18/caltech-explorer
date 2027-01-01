@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { accessPlan } from '../src/catalinaAccess'
-import { galleryWidth, levelHeight } from '../src/catalinaPlan'
-import { drawAccess } from '../src/catalinaSteps'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { accessPlan } from '../src/world/catalina/catalinaAccess'
+import { galleryWidth, levelHeight } from '../src/world/catalina/catalinaPlan'
+import { drawAccess } from '../src/world/catalina/catalinaSteps'
 import { grid } from './terrainFixture'
 
 const buildings = structuredClone(data.buildings)

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { PerspectiveCamera, Raycaster, Scene, Mesh, Vector3, DirectionalLight } from 'three'
-import { campusRoom } from '../src/campusRooms'
-import { loungeView } from '../src/hallView'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { loungeView } from '../src/interiors/hallView'
 import { stubRoomCanvas } from './roomCanvas'
 
 let model

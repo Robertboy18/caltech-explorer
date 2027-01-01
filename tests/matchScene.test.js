@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Scene, Vector3 } from 'three'
 import { matchView } from '../src/matchPlay/view.js'
 import { edgeArrow } from '../src/matchPlay/arrow.js'
-import { toPitch, toWorld } from '../src/soccer.js'
+import { toPitch, toWorld } from '../src/gameplay/soccer.js'
 import { court } from '../src/match/court.js'
 import { event, match, see, set } from './matchSceneRig.js'
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Matrix4, Raycaster, Vector3 } from 'three'
-import { broadCafe } from '../src/diningSpaces'
-import { roomKit } from '../src/roomKit'
+import { broadCafe } from '../src/interiors/diningSpaces'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 let k, room

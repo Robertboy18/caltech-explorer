@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { terraceBeds } from '../src/keckEngineering'
-import { broadSite } from '../src/broadCafe'
-import { instituteBeds } from '../src/institute'
+import { terraceBeds } from '../src/world/keck/keckEngineering'
+import { broadSite } from '../src/world/broad/broadCafe'
+import { instituteBeds } from '../src/world/beckman/institute'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
-import { entrySurfaces } from '../src/surfaces'
-import { lindeCourtGarden, oak } from '../src/lindeOak'
+import { createContacts } from '../src/gameplay/contacts'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
+import { lindeCourtGarden, oak } from '../src/world/linde/lindeOak'
 import { arrivalBlock, staticBlock, flightBlock, ground, benchSpots } from '../rooms/playfield'
 
 const ready = structuredClone(data)

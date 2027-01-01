@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
+import { createContacts } from '../src/gameplay/contacts'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { inside, occupied, roofAt } from '../src/geo'
-import { flightRoofs } from '../src/flightRoofs'
-import { northHolliston } from '../src/northHolliston'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { inside, occupied, roofAt } from '../src/gameplay/geo'
+import { flightRoofs } from '../src/world/galcit/flightRoofs'
+import { northHolliston } from '../src/world/north/northHolliston'
 
 const ces=structuredClone(data.buildings.find(o=>o.code==='085'))
 placeBuilding(ces,grid.elevation)

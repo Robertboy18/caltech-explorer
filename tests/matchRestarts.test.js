@@ -7,7 +7,7 @@ import { setPlayer } from '../src/match/edit.js'
 import { TIMES } from '../src/match/config.js'
 import { court, inBox } from '../src/match/court.js'
 import { launch } from '../src/match/kicks.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 // Another module owns the real kick; here a strike is a plain 8 m/s along the aim.
 vi.mock('../src/match/kicks.js', async () => {

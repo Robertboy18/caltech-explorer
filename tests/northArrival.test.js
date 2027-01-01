@@ -1,8 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { Matrix4, Vector3 } from 'three'
-import { northPorch, pageDoorAt, pageLandings, stairZ } from '../src/northPorch'
-import { stepIndex } from '../src/stairs'
-import { campusRoom } from '../src/campusRooms'
+import { northPorch, pageDoorAt, pageLandings, stairZ } from '../src/world/houses/northPorch'
+import { stepIndex } from '../src/gameplay/stairs'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())

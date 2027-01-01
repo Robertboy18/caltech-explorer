@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { coveredPatios } from '../src/coveredPatios'
-import { isWindow, reflects } from '../src/glazing'
-import { stepIndex } from '../src/stairs'
+import { coveredPatios } from '../src/world/beckman/coveredPatios'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { stepIndex } from '../src/gameplay/stairs'
 
 function patios(dir) {
   const boxes = [], faces = [], steps = stepIndex()

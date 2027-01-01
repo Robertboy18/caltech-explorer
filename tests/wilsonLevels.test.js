@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { wilsonGateBarrier, wilsonWallHeight } from '../src/wilsonGate'
+import { wilsonGateBarrier, wilsonWallHeight } from '../src/world/wilson/wilsonGate'
 
 const wall = -216.02
 
@@ -44,8 +44,8 @@ test('the gate barrier clears exactly at the shared wall height', () => {
 })
 
 import { grid } from './terrainFixture'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
 test.each([
   [82.93, 2, 1.35],
   [99.7, 2, 1.35],

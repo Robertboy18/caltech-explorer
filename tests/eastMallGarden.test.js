@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
 import { grid } from './terrainFixture'
-import { alignPaths } from '../src/alignPaths'
-import { inside } from '../src/geo'
-import { treeWells, wellBarrier, wells } from '../src/labCourt'
-import { createContacts } from '../src/contacts'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { inside } from '../src/gameplay/geo'
+import { treeWells, wellBarrier, wells } from '../src/world/other/labCourt'
+import { createContacts } from '../src/gameplay/contacts'
 import { staticBlock, arrivalBlock } from '../rooms/playfield'
 import data from '../public/data/campus.json'
 
@@ -131,7 +131,7 @@ test('the low hedge follows border 515 without closing the covered Arms approach
 })
 
 test('the east court is paved to the low hedge and the cross arcade remains open', async () => {
-  const { merkinReturn } = await import('../src/merkinGarden')
+  const { merkinReturn } = await import('../src/world/kerckhoff/merkinGarden')
   const contacts = createContacts(),
     shrubs = []
   const b = new Proxy({ contacts, steps: { shrubs } }, { get: (t, k) => t[k] ?? (() => {}) })

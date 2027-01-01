@@ -1,8 +1,8 @@
 import { Box3, Color, Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { lloyd } from '../src/houseRooms'
-import { roomKit } from '../src/roomKit'
-import { campusRoom } from '../src/campusRooms'
+import { lloyd } from '../src/world/houses/houseRooms'
+import { roomKit } from '../src/interiors/roomKit'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

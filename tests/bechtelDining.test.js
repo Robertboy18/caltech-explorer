@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { fromCampus } from '../src/pavilionPlan'
+import { fromCampus } from '../src/world/bechtel/pavilionPlan'
 import { Raycaster, Vector3, Matrix4 } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

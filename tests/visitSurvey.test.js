@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildingSpaces } from '../src/buildingSpaces'
+import { buildingSpaces } from '../src/interiors/buildingSpaces'
 import {
   bakedVisits, surveyAccess, surveyFor, visitFlags,
 } from '../src/together/protocol'

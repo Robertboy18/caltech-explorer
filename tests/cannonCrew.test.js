@@ -1,10 +1,10 @@
 import { Scene } from 'three'
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { cannonCrew, patience } from '../src/cannonCrew'
-import { cannonDown, cannonSite, cannonStation, cannonTick, flemingCannon } from '../src/fleming'
-import { fallTime, liftTime, muzzle } from '../src/cannonTip'
-import { walkers } from '../src/walkers'
+import { createContacts } from '../src/gameplay/contacts'
+import { cannonCrew, patience } from '../src/gameplay/cannonCrew'
+import { cannonDown, cannonSite, cannonStation, cannonTick, flemingCannon } from '../src/world/fleming/fleming'
+import { fallTime, liftTime, muzzle } from '../src/gameplay/cannonTip'
+import { walkers } from '../src/gameplay/walkers'
 
 const c = Math.cos(-0.18),
   s = Math.sin(-0.18)

@@ -1,4 +1,4 @@
-import { cart, patrol, craft } from '../exhibits'
+import { cart, patrol, craft } from '../gameplay/exhibits'
 import { relay, patrols, spots } from '../rules/relay'
 import { launch } from '../rules/flight'
 import { freeThrow } from '../rules/hoops'

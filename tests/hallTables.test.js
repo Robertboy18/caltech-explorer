@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { hallTables, poolTables } from '../src/hallTables'
+import { createContacts } from '../src/gameplay/contacts'
+import { hallTables, poolTables } from '../src/world/hall/hallTables'
 
 // Triangles in the shared cube and the 24-sided cylinder in build.js.
 const boxTriangles = 12,
@@ -171,7 +171,7 @@ it('follows the terrain at all four feet, including the two tilted back legs', (
 
 it('each pool chair can be taken from either side without reaching across a neighbour', async () => {
   const { walk } = await import('./terrainFixture')
-  const { patioChair } = await import('../src/catalinaPatio')
+  const { patioChair } = await import('../src/world/catalina/catalinaPatio')
   const { seats, contacts } = draw(poolTables, walk)
   const ground = Object.assign((x, z) => walk(x, z), { contacts, chairs: seats })
   for (const seat of seats)

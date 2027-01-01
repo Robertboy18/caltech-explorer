@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Box3, BoxGeometry, Color, Group, Matrix4, Vector3 } from 'three'
-import { roomKit } from '../src/roomKit'
-import { serviceFloor } from '../src/fairchildFittings'
+import { roomKit } from '../src/interiors/roomKit'
+import { serviceFloor } from '../src/world/fairchild/fairchildFittings'
 import { stubRoomCanvas } from './roomCanvas'
 
 // Depth x, height y, width along the wall z. All four face +X.

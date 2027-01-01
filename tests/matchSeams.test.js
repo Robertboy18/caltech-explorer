@@ -12,7 +12,7 @@ import { createMatch } from '../src/match/state.js'
 import { setOwner, setPlayer } from '../src/match/edit.js'
 import { kickAt } from '../src/match/cpuBall.js'
 import { court } from '../src/match/court.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 test('the agreed seams exist', () => {
   const seams = {

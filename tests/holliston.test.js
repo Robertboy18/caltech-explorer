@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { approach } from '../src/holliston'
-import { stepIndex } from '../src/stairs'
+import { approach } from '../src/world/holliston/holliston'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
 
 test.each([

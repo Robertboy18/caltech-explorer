@@ -1,10 +1,10 @@
 import { validBasket, packing } from '../src/shared/contracts/marketMenu.js'
-import { inSeatApproach } from '../src/seating.js'
+import { inSeatApproach } from '../src/gameplay/seating.js'
 import seats from './seatPositions.json' with { type: 'json' }
 import { benchSpots, cannonBase, cannonDrop } from './playfield.js'
 import { reserveHelper } from './motion.js'
 import { playing } from './hideView.js'
-import { libraryFloors, transferAt } from '../src/fairchildPlan.js'
+import { libraryFloors, transferAt } from '../src/world/fairchild/fairchildPlan.js'
 import {
   muzzle,
   grip,
@@ -15,7 +15,7 @@ import {
   liftAt,
   liftTime,
   releaseAngle,
-} from '../src/cannonTip.js'
+} from '../src/gameplay/cannonTip.js'
 import {
   cannonX,
   cannonZ,
@@ -31,7 +31,7 @@ import {
   atRegister,
   brewTime,
   returnTime,
-} from '../src/roomRules.js'
+} from '../src/gameplay/roomRules.js'
 
 export function createObjects() {
   return {

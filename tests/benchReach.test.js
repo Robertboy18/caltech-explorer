@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { benchInReach, benchSide } from '../src/benchReach'
-import { createContacts } from '../src/contacts'
+import { benchInReach, benchSide } from '../src/gameplay/benchReach'
+import { createContacts } from '../src/gameplay/contacts'
 
 // Faces south (+z), like the benches on the north side of Olive Walk.
 const seat = { x: 10, z: 20, y: 0.5, w: 2, d: 0.6, yaw: 0 }

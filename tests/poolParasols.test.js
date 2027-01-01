@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { umbrellaOrange } from '../src/commons'
-import { createContacts } from '../src/contacts'
-import { poolParasols } from '../src/poolParasols'
+import { umbrellaOrange } from '../src/world/grounds/commons'
+import { createContacts } from '../src/gameplay/contacts'
+import { poolParasols } from '../src/world/grounds/poolParasols'
 
 const centers = [
   [-35.4, 68.1],

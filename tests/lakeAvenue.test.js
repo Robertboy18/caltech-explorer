@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import { MeshLambertMaterial, Matrix4 } from 'three'
-import { leafGeometry } from '../src/grove'
-import { allees, lakePaving } from '../src/world/lakePaving'
-import { Batch } from '../src/build'
-import { finishTable } from '../src/finishTable'
-import { fringe } from '../src/valleyEdge'
-import { valleyTexture } from '../src/valley'
+import { leafGeometry } from '../src/world/grounds/grove'
+import { allees, lakePaving } from '../src/world/city/lakePaving'
+import { Batch } from '../src/engine/build'
+import { finishTable } from '../src/materials/finishTable'
+import { fringe } from '../src/world/city/valleyEdge'
+import { valleyTexture } from '../src/world/city/valley'
 import { grid } from './terrainFixture'
 import campus from '../public/data/campus.json'
 import survey from '../public/data/terrain.json'
@@ -30,7 +30,7 @@ test('no regional tree or house backdrop cuts across the measured Lake blocks', 
 })
 
 test('the stepped Bullock’s wings stand west of the median in one compact draw', async () => {
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const mesh = lakeAvenue(new Batch(), grid.elevation, finishTable())
   expect(mesh.castShadow).toBe(false)
   expect(mesh.userData.range).toBeUndefined()
@@ -64,7 +64,7 @@ test('the stepped Bullock’s wings stand west of the median in one compact draw
 })
 
 test('Lake connects Del Mar, San Pasqual and California with no new player routes', async () => {
-  const { lakeRoads } = await import('../src/world/lakePaving')
+  const { lakeRoads } = await import('../src/world/city/lakePaving')
   // The city paint must meet the existing surveyed ends without a gap.
   for (const [x,z] of [[-562.45,-355.65],[-569.67,-17.9],[-591.89,201.16]]) {
     const road = lakeRoads.find(([points]) => points.some(([a,b]) => a===x && b===z))
@@ -96,7 +96,7 @@ function blocks() {
 }
 
 test('the two inclined porch columns meet the actual grade and span to the underside', async () => {
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const {boxes,batch} = blocks()
   const g = lakeAvenue(batch,grid.elevation,finishTable()).geometry
   const posts = boxes.filter(a=>a[8])
@@ -113,7 +113,7 @@ test('the two inclined porch columns meet the actual grade and span to the under
 })
 
 test('the two north facades end on distinct planes without overlapping display bays', async () => {
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const {boxes,batch} = blocks()
   const g = lakeAvenue(batch,grid.elevation,finishTable()).geometry
   const wings = boxes.filter(a=>a[7]===.325)
@@ -130,7 +130,7 @@ test('the two north facades end on distinct planes without overlapping display b
 })
 
 test('foreground trees reuse instanced leaf sprays without painting new textures or casting shadows',async()=>{
-  const { lakeCrowns } = await import('../src/world/lakeAvenue')
+  const { lakeCrowns } = await import('../src/world/city/lakeAvenue')
   const source = {geometry:leafGeometry(0,()=>.5),material:new MeshLambertMaterial()}
   const foliage = lakeCrowns(source,grid.elevation)
   expect(foliage.isInstancedMesh).toBe(true)
@@ -154,7 +154,7 @@ test('foreground trees reuse instanced leaf sprays without painting new textures
 })
 
 test('no avenue tree grows through a shop, parking deck or store wing', async () => {
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const {boxes,batch} = blocks()
   const g = lakeAvenue(batch,grid.elevation,finishTable()).geometry
   const hits=[]
@@ -190,7 +190,7 @@ test('tree wells clear the measured service aisles and the parked cars', async (
       if(d<r+1) expect(d,[x,z].join(',')).toBeGreaterThanOrEqual(r+1)
     }
   })
-  const { shopperBays } = await import('../src/world/lakePaving')
+  const { shopperBays } = await import('../src/world/city/lakePaving')
   const cars=[]
   shopperBays((x,z,paint) => {
     if (!paint) return
@@ -199,7 +199,7 @@ test('tree wells clear the measured service aisles and the parked cars', async (
     cars.push([x,z])
   })
   expect(cars.length).toBeGreaterThan(120)
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const batch = new Batch()
   const g = lakeAvenue(batch,grid.elevation,finishTable()).geometry
   const p = g.attributes.position
@@ -214,7 +214,7 @@ test('tree wells clear the measured service aisles and the parked cars', async (
 })
 
 test('rooftop grilles rest on cabinets with no visible gap',async()=>{
-  const { lakeAvenue } = await import('../src/world/lakeAvenue')
+  const { lakeAvenue } = await import('../src/world/city/lakeAvenue')
   const {boxes,batch} = blocks()
   const vents=[], quad=batch.quad.bind(batch)
   batch.quad=(...args)=>{

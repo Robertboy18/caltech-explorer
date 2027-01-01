@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { surfaces, entrySurfaces } from '../src/surfaces'
+import { surfaces, entrySurfaces } from '../src/world/grounds/surfaces'
 import data from '../public/data/campus.json'
-import { inside } from '../src/polygons'
+import { inside } from '../src/engine/polygons'
 
 function rectangles(atlas, finished = false) {
   const fills = []

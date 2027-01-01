@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { walk, grid } from './terrainFixture'
 import { ground } from '../rooms/playfield'
-import { alignPaths } from '../src/alignPaths'
-import { fillLots } from '../src/parking'
-import { inside } from '../src/polygons'
-import { tennisCrossing, crossingFinish } from '../src/tennisCrossing'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { fillLots } from '../src/world/grounds/parking'
+import { inside } from '../src/engine/polygons'
+import { tennisCrossing, crossingFinish } from '../src/world/athletics/tennisCrossing'
 import data from '../public/data/campus.json'
 
 const lines = alignPaths(data.paths)

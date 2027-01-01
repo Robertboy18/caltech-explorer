@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { gardenTable } from '../src/gardenTable.js'
-import { isWindow, reflects } from '../src/glazing.js'
+import { gardenTable } from '../src/world/athenaeum/gardenTable.js'
+import { isWindow, reflects } from '../src/materials/glazing.js'
 
 const indices = Array.from({ length: 15 }, (_, i) => i)
 const X = 294,

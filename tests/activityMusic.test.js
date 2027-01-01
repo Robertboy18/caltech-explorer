@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { gamesUI } from '../src/games'
-import { $, dialog, modal } from '../src/ui'
+import { gamesUI } from '../src/gameplay/games'
+import { $, dialog, modal } from '../src/app/ui'
 import { field, game } from './matchPlayWiringRig'
 import { button, click } from './matchDomRig'
 import { inRoom } from './matchInRoomRig'
@@ -8,11 +8,11 @@ import { state, withPlayer } from './matchOnlineRig'
 
 vi.mock('../src/activities/huntSession', () => ({ huntSession: () => ({ active: false }) }))
 vi.mock('../src/activities/optics', async () => {
-  const { modal } = await import('../src/ui')
+  const { modal } = await import('../src/app/ui')
   return { optics: () => modal('Optics') }
 })
-vi.mock('../src/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({ g: {} }) }))
-vi.mock('../src/ui', () => {
+vi.mock('../src/gameplay/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({ g: {} }) }))
+vi.mock('../src/app/ui', () => {
   const elements = new Map()
   const $ = (name) => {
     if (!elements.has(name)) elements.set(name, { isConnected: true, style: {}, querySelector: $ })

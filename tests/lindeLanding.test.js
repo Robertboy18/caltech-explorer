@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { lindeLanding } from '../src/lindeLanding'
-import { stepIndex } from '../src/stairs'
+import { lindeLanding } from '../src/world/linde/lindeLanding'
+import { stepIndex } from '../src/gameplay/stairs'
 
 // A mock of the trial grades. The relief itself is adjusted separately.
 const ground = (x, z) => (z < 123.1 ? 0.37 : x > -149 ? 0.96 : 0.91)

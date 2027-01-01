@@ -13,7 +13,7 @@ import { possession } from '../src/match/control.js'
 import { runRestart, setRestart } from '../src/match/restarts.js'
 import { createMatch } from '../src/match/state.js'
 import { LEVELS, ticks } from '../src/match/config.js'
-import { ballRadius } from '../src/soccer.js'
+import { ballRadius } from '../src/gameplay/soccer.js'
 
 // Whole matches are simulated here, which a busy machine cannot do in 5 s.
 vi.setConfig({ testTimeout: 60000 })

@@ -1,4 +1,4 @@
-import { scatterTrees } from '../src/treeInfill'
+import { scatterTrees } from '../src/world/grounds/treeInfill'
 
 // Rebuild only when changing the background planting plan. Original desktop
 // turf colors are a visual proxy for available lawn, not a tree survey.

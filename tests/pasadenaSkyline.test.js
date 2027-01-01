@@ -1,18 +1,18 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { Raycaster, Vector3 } from 'three'
-import { valleyTexture } from '../src/valley'
-import { fringe } from '../src/valleyEdge'
+import { valleyTexture } from '../src/world/city/valley'
+import { fringe } from '../src/world/city/valleyEdge'
 import { grid } from './terrainFixture'
-import { terrainEdge } from '../src/terrainGrid'
-import { valleyFloor, valleyGrid } from '../src/world/valleyJoin'
+import { terrainEdge } from '../src/engine/terrainGrid'
+import { valleyFloor, valleyGrid } from '../src/world/city/valleyJoin'
 import terrain from '../public/data/terrain.json'
 import campus from '../public/data/campus.json'
 
 test('near skyline silhouettes no longer come from vertical cards in the foreground', async () => {
   const far = valleyGrid(terrain,terrainEdge(grid))
   const g = fringe(terrain.near, valleyFloor(far), valleyTexture().image.data)
-  const { readSites } = await import('../src/world/skyline')
+  const { readSites } = await import('../src/world/city/skyline')
   const roofs = readSites(readFileSync(new URL('../src/world/skyline.bin',import.meta.url))).filter(row=>row[2])
   const p = g.attributes.position
   let nearest = Infinity, civicSightline = 0, roofClips = 0
@@ -43,7 +43,7 @@ test('near skyline silhouettes no longer come from vertical cards in the foregro
 })
 
 test('coarse roof estimates leave every surveyed footprint, office court and civic block intact', async () => {
-  const { readSites } = await import('../src/world/skyline')
+  const { readSites } = await import('../src/world/city/skyline')
   const input = readFileSync(new URL('../src/world/skyline.bin',import.meta.url))
   expect(input.length).toBeLessThan(22_000)
   expect(() => readSites(input.subarray(0,input.length-2))).toThrow()
@@ -78,7 +78,7 @@ test('coarse roof estimates leave every surveyed footprint, office court and civ
 })
 
 test('the skyline preserves daylight and night in a single indexed unshadowed batch', async () => {
-  const { skyline } = await import('../src/world/skyline')
+  const { skyline } = await import('../src/world/city/skyline')
   const night = { value:0 }
   const mesh = skyline(terrain.near,() => 13,night)
   const g = mesh.geometry
@@ -106,7 +106,7 @@ test('the skyline preserves daylight and night in a single indexed unshadowed ba
 })
 
 test('City Hall presents the tall west dome, four cupolas and a low east arcade across a clear court', async () => {
-  const { skyline } = await import('../src/world/skyline')
+  const { skyline } = await import('../src/world/city/skyline')
   const base = 26
   const mesh = skyline(terrain.near,() => base,{ value:0 })
   const g = mesh.geometry, p = g.attributes.position
@@ -151,7 +151,7 @@ test('City Hall presents the tall west dome, four cupolas and a low east arcade 
 })
 
 test('night uplighting falls off up the drum, without tinting ordinary blocks or trees', async () => {
-  const { skyline } = await import('../src/world/skyline')
+  const { skyline } = await import('../src/world/city/skyline')
   const mesh = skyline(terrain.near,() => 26,{ value:1 })
   const { position:p, uv } = mesh.geometry.attributes
   let washed = 0, fade = 0, spill = 0
@@ -186,7 +186,7 @@ test('night uplighting falls off up the drum, without tinting ordinary blocks or
 })
 
 test('the lantern light sits inside the cupola, between dark metal uprights', async () => {
-  const { civicHall } = await import('../src/world/civicHall')
+  const { civicHall } = await import('../src/world/city/civicHall')
   const uppers = civicHall(()=>0).filter(({points})=>points.every(([,y])=>y>51 && y<=55.55))
   const uprights = uppers.filter(({points})=>points[3][1]-points[0][1]>4)
   expect(uprights).toHaveLength(16)

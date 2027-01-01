@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { courtArcades, courtPlantings } from '../src/residenceArcades'
-import { averyBarrier } from '../src/avery'
-import { canRide, ride, tyreRadius, bikeRadius } from '../src/motion'
+import { createContacts } from '../src/gameplay/contacts'
+import { courtArcades, courtPlantings } from '../src/world/houses/residenceArcades'
+import { averyBarrier } from '../src/world/avery/avery'
+import { canRide, ride, tyreRadius, bikeRadius } from '../src/gameplay/motion'
 import { createWorld } from '../rooms/world'
 import { acceptMove } from '../rooms/motion'
 import { staticBlock } from '../rooms/playfield'
-import { averyTables, patioFurniture, terrace } from '../src/terrace'
+import { averyTables, patioFurniture, terrace } from '../src/world/hameetman/terrace'
 import { grid } from './terrainFixture'
 
 const at = [159.4, -293.8]

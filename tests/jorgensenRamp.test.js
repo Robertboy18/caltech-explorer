@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { labBed } from '../src/surfaces'
-import { inside } from '../src/polygons'
-import { isBulb } from '../src/lighting'
-import { labMetal, jorgensenRamp, rampGrade, rampGrid } from '../src/jorgensenRamp'
+import { labBed } from '../src/world/grounds/surfaces'
+import { inside } from '../src/engine/polygons'
+import { isBulb } from '../src/engine/lighting'
+import { labMetal, jorgensenRamp, rampGrade, rampGrid } from '../src/world/jorgensen/jorgensenRamp'
 import {
   rampCoords,
   rampGuards,
@@ -11,7 +11,7 @@ import {
   rampMarker,
   rampPoint,
   rampSpan,
-} from '../src/jorgensenPlan'
+} from '../src/world/jorgensen/jorgensenPlan'
 
 const { from, to } = rampSpan
 const range = (start, end, step) =>

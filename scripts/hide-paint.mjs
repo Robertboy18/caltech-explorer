@@ -1,7 +1,7 @@
 // The campus ground as it is painted, which is not always as it is mapped:
 // several courts are paved over mapped planting beds. The game's own painting
 // functions draw onto a stand-in canvas that remembers only green or not.
-import { entrySurfaces, libraryPaving, surfaces } from '../src/surfaces.js'
+import { entrySurfaces, libraryPaving, surfaces } from '../src/world/grounds/surfaces.js'
 
 const step = 0.25
 // The play areas, with room to spare.
@@ -182,7 +182,7 @@ function canvas() {
  */
 export function paintedGreen(data) {
   const { context, soft } = canvas()
-  // The same order as the terrain texture in src/build.js.
+  // The same order as the terrain texture in src/engine/build.js.
   for (const [ring, kind] of data.areas) {
     context.fillStyle = kind === 'water' ? '#42acbf' : kind === 'grass' ? '#91bb60' : '#929490'
     context.beginPath()

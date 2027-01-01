@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeEntrance } from '../src/bridgeEntrance'
+import { bridgeEntrance } from '../src/world/bridge/bridgeEntrance'
 
 const o = { code: '033E', base: -0.076 }
 const top = 15.79 - o.base

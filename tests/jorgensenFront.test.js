@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jorgensen } from '../src/jorgensen'
+import { jorgensen } from '../src/world/jorgensen/jorgensen'
 
 // Record boxes in the entrance facade's local coordinates.
 function record() {

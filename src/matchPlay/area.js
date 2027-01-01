@@ -1,6 +1,6 @@
 // Where things are around a match on the campus ground.
-import { pitches } from '../pitches.js'
-import { toPitch } from '../soccer.js'
+import { pitches } from '../world/athletics/pitches.js'
+import { toPitch } from '../gameplay/soccer.js'
 
 /** A player this far off a match court has gone from it. */
 export const goneBeyond = 25

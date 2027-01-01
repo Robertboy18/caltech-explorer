@@ -1,11 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { Matrix4, Vector3 } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { fairchildRoom } from '../src/fairchildRoom'
-import { libraryEntry, libraryExit, libraryOrigin, transferAt } from '../src/fairchildPlan'
-import { libraryWalk, libraryRail } from '../src/libraryWalk'
-import { stepIndex } from '../src/stairs'
-import { isBulb } from '../src/lighting'
+import { fairchildRoom } from '../src/world/fairchild/fairchildRoom'
+import { libraryEntry, libraryExit, libraryOrigin, transferAt } from '../src/world/fairchild/fairchildPlan'
+import { libraryWalk, libraryRail } from '../src/world/fairchild/libraryWalk'
+import { stepIndex } from '../src/gameplay/stairs'
+import { isBulb } from '../src/engine/lighting'
 
 afterEach(() => vi.unstubAllGlobals())
 

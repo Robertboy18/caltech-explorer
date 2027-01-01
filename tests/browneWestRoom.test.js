@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Box3, Raycaster, Vector3 } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { roomKit } from '../src/roomKit'
-import { diningFurniture } from '../src/diningFurniture'
-import { carpet, diningFinishes } from '../src/browneFinishes'
-import { servery } from '../src/servery'
+import { roomKit } from '../src/interiors/roomKit'
+import { diningFurniture } from '../src/world/browne/diningFurniture'
+import { carpet, diningFinishes } from '../src/world/browne/browneFinishes'
+import { servery } from '../src/world/browne/servery'
 
 let kit
 beforeEach(() => {

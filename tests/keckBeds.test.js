@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { keckBeds, keckTrees } from '../src/keckBeds.js'
+import { keckBeds, keckTrees } from '../src/world/keck/keckBeds.js'
 
 const EPS = 1e-9
 const ground = (x, z) => (z < -71 ? 2 : 1) - 0.031 * (x - 58)
@@ -130,7 +130,7 @@ test('two seeded crowns stay inside the beds and cast shade along the walk', () 
 })
 
 test('the six racks stop short of the south planter and share the collision envelope', async () => {
-  const { streetGardens } = await import('../src/wilsonLabs')
+  const { streetGardens } = await import('../src/world/wilson/wilsonLabs')
   const contacts = [],
     ends = []
   const fake = new Proxy(() => {}, {

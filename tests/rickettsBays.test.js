@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isBulb } from '../src/lighting'
-import { southFront } from '../src/southHouses'
+import { isBulb } from '../src/engine/lighting'
+import { southFront } from '../src/world/houses/southHouses'
 
 // Ricketts (#059) eastern garden wall, by its surveyed endpoints.
 const x = 230.84,

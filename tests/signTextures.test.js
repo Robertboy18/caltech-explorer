@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { stepIndex } from '../src/stairs'
-import { Batch } from '../src/build'
+import { stepIndex } from '../src/gameplay/stairs'
+import { Batch } from '../src/engine/build'
 import { roofSamples } from './roofSamples'
-import { lindeInscription } from '../src/world/lindeSigns'
-import { details, signSize } from '../src/campus'
+import { lindeInscription } from '../src/world/linde/lindeSigns'
+import { details, signSize } from '../src/world/kit/campus'
 
 const data = JSON.parse(readFileSync('public/data/campus.json'))
 // This fixture uses a flat surface. Supply the same floor datum to

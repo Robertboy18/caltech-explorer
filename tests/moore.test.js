@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
-import { mooreBarrier, mooreCourt } from '../src/moore'
-import { frontageBarrier } from '../src/roadFronts'
-import { stepIndex } from '../src/stairs'
+import { mooreBarrier, mooreCourt } from '../src/world/moore/moore'
+import { frontageBarrier } from '../src/world/grounds/roadFronts'
+import { stepIndex } from '../src/gameplay/stairs'
 test('Moore has clear longitudinal, end and courtyard crossings bounded by piers', () => {
   for (let x = 17; x < 95; x += 0.2)
     expect(mooreBarrier(x, -246.25, 0, 0.52)).toBe(false)

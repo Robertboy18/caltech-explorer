@@ -1,14 +1,14 @@
 import { test, expect } from 'vitest'
-import { Batch } from '../src/build'
-import { athenaeum } from '../src/east'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex } from '../src/geo'
-import { createContacts } from '../src/contacts'
+import { Batch } from '../src/engine/build'
+import { athenaeum } from '../src/world/athenaeum/east'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex } from '../src/gameplay/geo'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid, walk as mapped } from './terrainFixture'
 import data from '../public/data/campus.json'
-import { stepIndex } from '../src/stairs'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { waterEdges } from '../src/water'
+import { stepIndex } from '../src/gameplay/stairs'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { waterEdges } from '../src/gameplay/water'
 
 const club = structuredClone(data.buildings.find((o) => o.code === '061'))
 const wet = waterEdges(data)
@@ -60,7 +60,7 @@ test('flight passes under both ceilings with clearance for an overhead probe', (
   expect(flight(309.25, 87.66, 2.6)).toBe(true)
 })
 
-import { settledAltitude } from '../src/geo'
+import { settledAltitude } from '../src/gameplay/geo'
 test('restoring at the first arcade arch clears the high side and preserves the low passage', () => {
   for (const [x, z, y, hit] of [
     [310.9, 87.7, 3.2, true],

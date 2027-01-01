@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { field, rig, state, still, withPlayer } from './matchOnlineRig.js'
 import { takerSpot } from '../src/match/restarts.js'
 import { spotOf } from '../src/match/state.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { FLAGS } from '../src/match/wire.js'
 
 const apart = (a, b) => Math.hypot(a.u - b.u, a.v - b.v)

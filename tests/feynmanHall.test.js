@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { Box3, Matrix4, Raycaster, Vector3 } from 'three'
 import { visits, data, ui } from './visitFixture'
-import { hasInterior, photoCount, photoSubjects, photoGroups } from '../src/photoCatalog'
-import { interior, roomType } from '../src/interiors'
-import { places } from '../src/places'
-import { atRoomExit, crossesExit } from '../src/roomBoundary'
-import { lectureHeight } from '../src/lectureTiers'
+import { hasInterior, photoCount, photoSubjects, photoGroups } from '../src/map/photoCatalog'
+import { interior, roomType } from '../src/interiors/interiors'
+import { places } from '../src/map/places'
+import { atRoomExit, crossesExit } from '../src/interiors/roomBoundary'
+import { lectureHeight } from '../src/world/lectures/lectureTiers'
 
 const east = { code: '033E' }
 const build = () => {

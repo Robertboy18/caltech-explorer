@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import stars from '../public/data/stars.json'
-import { localDateTime, pasadenaTime, solar } from '../src/astro.js'
+import { localDateTime, pasadenaTime, solar } from '../src/engine/astro.js'
 import { altitude, nightWindow, observingNight, observingTime } from '../src/observatory/night.js'
 
 const hour = 3600000

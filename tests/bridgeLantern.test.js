@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeEntrance } from '../src/bridgeEntrance'
+import { bridgeEntrance } from '../src/world/bridge/bridgeEntrance'
 
 const glass = '#e7c98f'
 

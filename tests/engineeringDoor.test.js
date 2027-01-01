@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { engineeringDoors } from '../src/engineeringDoor'
-import { reflects, isWindow } from '../src/glazing'
-import { isBulb } from '../src/lighting'
+import { engineeringDoors } from '../src/world/engineering/engineeringDoor'
+import { reflects, isWindow } from '../src/materials/glazing'
+import { isBulb } from '../src/engine/lighting'
 
 const base = 10, wall = 199.61, floors = [base, base + 4]
 

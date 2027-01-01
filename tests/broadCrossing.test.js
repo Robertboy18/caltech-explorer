@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
+import { createContacts } from '../src/gameplay/contacts'
 import { walk } from './terrainFixture'
-import { soil } from '../src/detail'
-import { isBulb } from '../src/lighting'
-import { benchInReach } from '../src/benchReach'
+import { soil } from '../src/materials/detail'
+import { isBulb } from '../src/engine/lighting'
+import { benchInReach } from '../src/gameplay/benchReach'
 import { staticBlock, benchSpots } from '../rooms/playfield.js'
-import { broadCrossing, crossingTree, broadBedHeight } from '../src/broadWalk'
+import { broadCrossing, crossingTree, broadBedHeight } from '../src/world/grounds/broadWalk'
 
 function draw(ground = walk) {
   const contacts = createContacts(),

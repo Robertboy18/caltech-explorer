@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { colors, displayName } from './protocol'
-import { atlasLabels, atlasPositions, clusters, mapPoint } from '../mapPins'
+import { atlasLabels, atlasPositions, clusters, mapPoint } from '../map/mapPins'
 import { hide } from '../gameplay/hide/index.js'
 
 export { atlasPositions, clusters, mapPoint }

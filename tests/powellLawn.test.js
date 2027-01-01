@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import { acceptMove } from '../rooms/motion'
 import { createWorld } from '../rooms/world'
-import { canRide, bikeRadius } from '../src/motion'
+import { canRide, bikeRadius } from '../src/gameplay/motion'
 import data from '../public/data/campus.json'
 import { staticBlock, arrivalBlock, flightBlock, ground } from '../rooms/playfield'
 

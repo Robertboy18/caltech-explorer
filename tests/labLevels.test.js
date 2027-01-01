@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, roofAt, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
-import { waterEdges } from '../src/water'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { waterEdges } from '../src/gameplay/water'
 import { grid } from './terrainFixture'
-import { panelBanks } from '../src/roofDetails'
+import { panelBanks } from '../src/world/kit/roofDetails'
 
 const ground = grid.elevation
 const wet = waterEdges(data)

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { galleryWest } from '../src/galleryWest'
-import { mallArcade } from '../src/mall'
-import { stepIndex } from '../src/stairs'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { galleryWest } from '../src/world/hall/galleryWest'
+import { mallArcade } from '../src/world/hall/mall'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const west = -40.22,
   east = -24.78,

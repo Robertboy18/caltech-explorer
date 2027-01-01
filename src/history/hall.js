@@ -1,5 +1,5 @@
-import { calderRelief } from '../calderRelief'
-import { clockNumerals } from '../throopClock'
+import { calderRelief } from '../world/chemistry/calderRelief'
+import { clockNumerals } from '../world/throop/throopClock'
 import { facade, tower, turret, plaster, trim, ledge, inset, reveal, tile, sides } from './masonry'
 
 const { PI, sin, cos, atan2, hypot } = Math

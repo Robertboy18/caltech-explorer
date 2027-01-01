@@ -5,7 +5,7 @@ import { createHash, webcrypto } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { runInNewContext } from 'node:vm'
 
-const source = readFileSync('src/offline-worker.js', 'utf8')
+const source = readFileSync('src/app/offline-worker.js', 'utf8')
 export const scope = 'https://example.test/campus/'
 export const surveyBytes = 1001 * 1201 * 2
 const survey = new Uint8Array(surveyBytes)

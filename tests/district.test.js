@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { cullCourtyard, district, ranges } from '../src/distance'
+import { cullCourtyard, district, ranges } from '../src/engine/distance'
 
 test.each([0, 3, 8, 410])(
   'shared district bounds agree with Three for %i corners including trim',
@@ -76,7 +76,7 @@ test('a district above the camera can still appear in a pool', () => {
 })
 
 test('a fully visible grove skips per-tree box tests, then repacks on a turn and restores in shade', async () => {
-  const { clipped } = await import('../src/distance')
+  const { clipped } = await import('../src/engine/distance')
   const { vi } = await import('vitest')
   const scene = new T.Scene()
   const cam = new T.PerspectiveCamera(60, 1, 0.1, 200)

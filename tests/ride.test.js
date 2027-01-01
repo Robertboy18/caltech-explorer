@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { beaverLeg } from '../src/beaverLeg'
-import { followOrbit, knee, seatYaw } from '../src/bike'
-import { gardenScreen } from '../src/gardenWalls'
-import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
-import { heartCourt, courtPost } from '../src/heartCourt'
+import { avatars } from '../src/gameplay/avatar'
+import { beaverLeg } from '../src/gameplay/beaverLeg'
+import { followOrbit, knee, seatYaw } from '../src/gameplay/bike'
+import { gardenScreen } from '../src/world/grounds/gardenWalls'
+import { receiveBikeShadow, renderBikeShadow } from '../src/engine/bikeShadow'
+import { heartCourt, courtPost } from '../src/world/grounds/heartCourt'
 
 test('the bike casts along the sun direction and leaves no shadow after dismounting', () => {
   const bike = new T.Scene(), sun = new T.DirectionalLight()

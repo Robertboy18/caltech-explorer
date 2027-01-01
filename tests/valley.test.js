@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { decodeCover, valleyTexture } from '../src/valley'
-import { fringe } from '../src/valleyEdge'
+import { decodeCover, valleyTexture } from '../src/world/city/valley'
+import { fringe } from '../src/world/city/valleyEdge'
 import survey from '../public/data/terrain.json'
 
 test('the river plain southeast of campus has no artificial summits or pits', () => {
@@ -22,7 +22,7 @@ test('the river plain southeast of campus has no artificial summits or pits', ()
 })
 
 test('the regional surface keeps pairs in west-to-east order with north in the first row', () => {
-  const raw = readFileSync(new URL('../src/valley.bin', import.meta.url))
+  const raw = readFileSync(new URL('../src/world/city/valley.bin', import.meta.url))
   const field = decodeCover(raw)
   expect(field).toHaveLength(256 * 256)
   for (let i = 0; i < raw.length; i += 37) {

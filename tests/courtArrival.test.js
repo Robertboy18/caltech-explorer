@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { historicFront } from '../src/historicFronts'
-import { stepIndex } from '../src/stairs'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { historicFront } from '../src/world/dabney/historicFronts'
+import { stepIndex } from '../src/gameplay/stairs'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

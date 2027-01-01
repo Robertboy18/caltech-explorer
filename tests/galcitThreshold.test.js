@@ -1,8 +1,8 @@
 import { visits, data, ui } from './visitFixture'
 import { expect, test, vi } from 'vitest'
-import { places } from '../src/places'
-import { nearby, catalog, entryVisit } from '../src/interiors'
-import { hasInterior } from '../src/photoCatalog'
+import { places } from '../src/map/places'
+import { nearby, catalog, entryVisit } from '../src/interiors/interiors'
+import { hasInterior } from '../src/map/photoCatalog'
 import { approaches } from '../src/wayfinding/approaches'
 
 const door = { x: 69.5, z: 107.25, yaw: Math.PI, pitch: 0 }

@@ -1,6 +1,6 @@
-import { Batch } from '../src/build'
+import { Batch } from '../src/engine/build'
 import { describe, expect, it } from 'vitest'
-import { pavilionColors as colors, terracePavilion } from '../src/terracePavilion'
+import { pavilionColors as colors, terracePavilion } from '../src/world/athenaeum/terracePavilion'
 
 const WEST = 307.705,
   SOUTH = 62.83,

@@ -2,7 +2,7 @@
 // kick, throw, dive and fall poses. Times are view.tick, so poses stop with a
 // paused match.
 import { FLAGS } from '../match/wire.js'
-import { toWorld } from '../soccer.js'
+import { toWorld } from '../gameplay/soccer.js'
 import { newsReader } from './news.js'
 
 /** Shirt colours by team: orange and navy, keepers lime and purple. */

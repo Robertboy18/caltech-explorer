@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { facadeBay } from '../src/facades'
+import { facadeBay } from '../src/world/houses/facades'
 import data from '../public/data/campus.json'
 
 function sample(code) {

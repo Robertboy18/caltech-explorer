@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { pagePlanting } from '../src/houseCourts'
-import { inside } from '../src/geo'
+import { pagePlanting } from '../src/world/houses/houseCourts'
+import { inside } from '../src/gameplay/geo'
 import data from '../public/data/campus.json'
 
 test('the three Page courtyard tree bases stay inside their own beds and off the path to the steps', () => {

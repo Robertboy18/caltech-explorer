@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firestoneValve } from '../src/firestoneValve'
+import { firestoneValve } from '../src/world/grounds/firestoneValve'
 
 const X = 121.47,
   Z = 98.44

@@ -54,7 +54,7 @@ function blankDocument() {
 const json = async (name) => JSON.parse(await readFile(root + 'public/data/' + name, 'utf8'))
 
 /**
- * @param {{ pieces?: object[] }} [options]  `pieces` replaces src/hideCover.json,
+ * @param {{ pieces?: object[] }} [options]  `pieces` replaces src/gameplay/hideCover.json,
  *   so the same campus can be built with other natural cover or none.
  */
 export async function loadWorld({ pieces } = {}) {
@@ -70,7 +70,7 @@ export async function loadWorld({ pieces } = {}) {
       pieces && {
         name: 'hide-cover-override',
         enforce: 'pre',
-        load: (id) => id.endsWith('/src/hideCover.json') ? JSON.stringify({ pieces }) : undefined,
+        load: (id) => id.endsWith('/src/gameplay/hideCover.json') ? JSON.stringify({ pieces }) : undefined,
       },
       ...config.plugins,
     ],
@@ -86,16 +86,16 @@ export async function loadWorld({ pieces } = {}) {
   ])
   const [{ build }, { broadSite }, { terraceBeds }, { instituteBeds }, { alignPaths }, { waterEdges },
     { buildingIndex, inside }, { obstruction }, { passableStep }, { broadWalk }] = await Promise.all([
-    load('build.js'),
-    load('broadCafe.js'),
-    load('keckEngineering.js'),
-    load('institute.js'),
-    load('alignPaths.js'),
-    load('water.js'),
-    load('geo.js'),
-    load('navigation.js'),
-    load('motion.js'),
-    load('broadStairs.js'),
+    load('engine/build.js'),
+    load('world/broad/broadCafe.js'),
+    load('world/keck/keckEngineering.js'),
+    load('world/beckman/institute.js'),
+    load('world/grounds/alignPaths.js'),
+    load('gameplay/water.js'),
+    load('gameplay/geo.js'),
+    load('gameplay/navigation.js'),
+    load('gameplay/motion.js'),
+    load('world/broad/broadStairs.js'),
   ])
   // The same preparation, in the same order, as src/main.js.
   data.survey = data.buildings

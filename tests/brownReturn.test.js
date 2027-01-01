@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { facadeBay } from '../src/facades'
+import { facadeBay } from '../src/world/houses/facades'
 import { landing } from '../src/wayfinding/landings'
 
 // Scott Brown Gym, west facing return beside the track (edge 12).

@@ -1,4 +1,4 @@
-import { toPitch, toWorld } from '../src/soccer.js'
+import { toPitch, toWorld } from '../src/gameplay/soccer.js'
 import { court } from '../src/match/court.js'
 import { expect, test } from './roomTest.js'
 

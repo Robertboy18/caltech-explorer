@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import { Color } from 'three'
-import { stepIndex } from '../src/stairs'
-import { isWindow, reflects } from '../src/glazing'
-import { isBulb } from '../src/lighting'
-import { powellMarker } from '../src/wilsonLabs'
+import { stepIndex } from '../src/gameplay/stairs'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { isBulb } from '../src/engine/lighting'
+import { powellMarker } from '../src/world/wilson/wilsonLabs'
 
 const X = 89.16,
   Z = -32.68,

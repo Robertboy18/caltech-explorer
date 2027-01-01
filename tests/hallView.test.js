@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { roofAt } from '../src/geo'
-import { hallView, diningView } from '../src/hallView'
-import { photographicLight } from '../src/light'
+import { roofAt } from '../src/gameplay/geo'
+import { hallView, diningView } from '../src/interiors/hallView'
+import { photographicLight } from '../src/engine/light'
 
 test('the ninth-floor camera can see through the tower while sunlight still hits it', () => {
   const scene = new T.Scene(),

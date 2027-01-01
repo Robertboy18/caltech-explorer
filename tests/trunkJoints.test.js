@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { Batch } from '../src/build'
-import { tree, stemGeometry } from '../src/grove'
-import { wilsonTrees } from '../src/world/wilsonGrove'
+import { Batch } from '../src/engine/build'
+import { tree, stemGeometry } from '../src/world/grounds/grove'
+import { wilsonTrees } from '../src/world/wilson/wilsonGrove'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())

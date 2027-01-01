@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { PerspectiveCamera, Scene, Vector3 } from 'three'
-import { avatars } from '../src/avatar'
-import { crownView, chaseLeaves, setLeafView } from '../src/world/crownView'
+import { avatars } from '../src/gameplay/avatar'
+import { crownView, chaseLeaves, setLeafView } from '../src/engine/crownView'
 
 const reach = Math.hypot(5,1.15)
 const clear = () => false

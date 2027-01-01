@@ -14,7 +14,7 @@ import { emit, mayKick, setPlayer } from './edit.js'
 import { inReach, launch } from './kicks.js'
 import { judgedAt } from './offside.js'
 import { ruleNow } from './referee.js'
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 // How old a press may claim to be, and what the ball it saw must be. It cannot
 // claim to be newer than now.

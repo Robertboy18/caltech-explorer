@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { carts } from '../src/carts'
-import { halfTrack, cartAxle, cartHalfLength, cartHalfWidth, driverZ } from '../src/cartStops'
-import { inside, bounds } from '../src/polygons'
-import { chaseCamera } from '../src/bike'
+import { carts } from '../src/gameplay/carts'
+import { halfTrack, cartAxle, cartHalfLength, cartHalfWidth, driverZ } from '../src/gameplay/cartStops'
+import { inside, bounds } from '../src/engine/polygons'
+import { chaseCamera } from '../src/gameplay/bike'
 import data from '../public/data/campus.json'
 const build = (shared) =>
   carts(

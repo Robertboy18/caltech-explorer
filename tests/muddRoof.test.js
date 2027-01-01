@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { roofSamples } from './roofSamples'
-import { Batch } from '../src/build'
-import { muddEquipment, muddVolumes } from '../src/muddRoof'
+import { Batch } from '../src/engine/build'
+import { muddEquipment, muddVolumes } from '../src/world/mudd/muddRoof'
 
-import { buildingIndex, obscured, roofAt, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
+import { buildingIndex, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
 import { walk } from './terrainFixture'
 import { flightBlock } from '../rooms/playfield'
 const { top, o } = roofSamples('021')

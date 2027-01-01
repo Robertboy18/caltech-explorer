@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { hallLighting } from '../src/hallLighting'
-import { arcade, endBand, hall, hallColumns, screenDepth } from '../src/hallPlan'
-import { isBulb } from '../src/lighting'
+import { hallLighting } from '../src/world/hall/hallLighting'
+import { arcade, endBand, hall, hallColumns, screenDepth } from '../src/world/hall/hallPlan'
+import { isBulb } from '../src/engine/lighting'
 
 const base = 12,
   ceiling = base + hall.soffit

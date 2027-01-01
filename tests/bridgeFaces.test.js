@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { lindeWest, lindeDeck } from '../src/lindePortal'
-import { bridgeTower } from '../src/bridgeEntrance'
+import { lindeWest, lindeDeck } from '../src/world/linde/lindePortal'
+import { bridgeTower } from '../src/world/bridge/bridgeEntrance'
 import campus from '../public/data/campus.json'
-import { inside } from '../src/geo'
+import { inside } from '../src/gameplay/geo'
 
 test('the low porch steps out in front of seven bays of three rows on the west', () => {
   const boxes = [],
@@ -73,8 +73,8 @@ test('the Bridge coping is one exposed face, and the threshold extends under the
 })
 
 test('the paired bracket lamps light up and the glazed leaves reflect the garden', async () => {
-  const { isBulb } = await import('../src/lighting')
-  const { reflects } = await import('../src/glazing')
+  const { isBulb } = await import('../src/engine/lighting')
+  const { reflects } = await import('../src/materials/glazing')
   const lit = [],
     glass = []
   lindeWest(

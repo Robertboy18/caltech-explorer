@@ -28,7 +28,7 @@ async function held(registration, getRegistration = async () => registration) {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const serviceWorker = Object.assign(new EventTarget(), { controller: {}, getRegistration })
   vi.stubGlobal('navigator', { serviceWorker, onLine: true })
-  const { checkForUpdate } = await import('../src/install.js')
+  const { checkForUpdate } = await import('../src/app/install.js')
   let waited
   const start = Date.now()
   checkForUpdate().then(() => (waited = Date.now() - start))
@@ -114,7 +114,7 @@ test('the local preview lets a loading tab decide when to reload', async () => {
   vi.stubGlobal('document', Object.assign(new EventTarget(), {
     querySelector: key => key === '#loading' ? {} : null, createElement: () => ({}), body:{append},
   }))
-  const {checkForUpdate} = await import('../src/install.js')
+  const {checkForUpdate} = await import('../src/app/install.js')
   await checkForUpdate({manualReload:true})
   service.controller = {}
   service.dispatchEvent(new Event('controllerchange'))

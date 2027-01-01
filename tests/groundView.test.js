@@ -1,9 +1,9 @@
 import { test, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { driverZ } from '../src/cartStops'
-import { renderBikeShadow } from '../src/bikeShadow'
-import { parseView, viewLink } from '../src/viewPose'
+import { avatars } from '../src/gameplay/avatar'
+import { driverZ } from '../src/gameplay/cartStops'
+import { renderBikeShadow } from '../src/engine/bikeShadow'
+import { parseView, viewLink } from '../src/app/viewPose'
 
 beforeEach(() => {
   vi.stubGlobal('innerHeight', 780)

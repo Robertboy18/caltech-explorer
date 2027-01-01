@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { broadNorth } from '../src/broadNorth'
+import { broadNorth } from '../src/world/broad/broadNorth'
 const ink = '#465257'
 
 const center = 20.09,

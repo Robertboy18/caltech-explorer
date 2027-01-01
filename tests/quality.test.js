@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { pixelRatio, qualityController, readQuality } from '../src/quality'
+import { pixelRatio, qualityController, readQuality } from '../src/engine/quality'
 
 function stream(compact = false) {
   const q = qualityController('auto', compact)

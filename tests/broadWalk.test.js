@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { benchInReach } from '../src/benchReach'
+import { createContacts } from '../src/gameplay/contacts'
+import { benchInReach } from '../src/gameplay/benchReach'
 import { walk } from './terrainFixture'
 import { staticBlock, benchSpots } from '../rooms/playfield.js'
-import { isBulb } from '../src/lighting'
-import { broadWalk, broadBedHeight, broadTrees, broadAgaves } from '../src/broadWalk'
+import { isBulb } from '../src/engine/lighting'
+import { broadWalk, broadBedHeight, broadTrees, broadAgaves } from '../src/world/grounds/broadWalk'
 
 function draw() {
   const contacts = createContacts(),
@@ -124,7 +124,7 @@ test('the revised crowns stamp shadows only at their measured scale and location
 })
 
 test('the new agaves use only existing garden draws and stay in their own 65 m tiles', async () => {
-  const { rosettes } = await import('../src/rosettes')
+  const { rosettes } = await import('../src/world/grounds/rosettes')
   const meshes = []
   const sites = [
     [-202.45, 0, -255.31, 0.63],
@@ -145,8 +145,8 @@ test('the new agaves use only existing garden draws and stay in their own 65 m t
 })
 
 test('low drifts fill the seams between the agaves and leave the fixtures, paths and other seeds alone', async () => {
-  const { broadGroundCover } = await import('../src/broadWalk')
-  const { plantLook, reach } = await import('../src/marketGarden')
+  const { broadGroundCover } = await import('../src/world/grounds/broadWalk')
+  const { plantLook, reach } = await import('../src/world/hameetman/marketGarden')
   const { solid } = draw()
   const tiles = { '-3,-4': [], '-4,-4': [], '0,0': [] }
   broadGroundCover(tiles, walk)

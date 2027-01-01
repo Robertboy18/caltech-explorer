@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { move } from '../src/geo'
-import { court, gymPlan } from '../src/braunCourt'
-import { restoreSeat } from '../src/seating'
+import { move } from '../src/gameplay/geo'
+import { court, gymPlan } from '../src/world/braun/braunCourt'
+import { restoreSeat } from '../src/gameplay/seating'
 
 // The seven treads drawn in braunGym.js, written out again so a change to
 // either the walking heights or the model shows up here.

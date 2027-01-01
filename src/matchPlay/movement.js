@@ -2,7 +2,7 @@
 // directions, the restart gap, the sin bin, and what there is to walk round.
 import { SPEED } from '../match/config.js'
 import { FLAGS } from '../match/wire.js'
-import { toPitch, toWorld } from '../soccer.js'
+import { toPitch, toWorld } from '../gameplay/soccer.js'
 import { goalBlocks } from './area.js'
 
 export const running = ['countdown', 'restart', 'live', 'goal', 'halftime', 'shootout']

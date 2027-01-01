@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
-import { mastSolids, signalMast } from '../src/signalMast'
+import { mastSolids, signalMast } from '../src/world/grounds/signalMast'
 
 const X = 12,
   Y = 3,

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { churchBarrier, noyes } from '../src/chemistry'
-import { stepIndex } from '../src/stairs'
+import { churchBarrier, noyes } from '../src/world/chemistry/chemistry'
+import { stepIndex } from '../src/gameplay/stairs'
 
 test('Church rack walls flank a clear central approach',()=>{
   for(const pad of [.22,.52]){
@@ -24,7 +24,7 @@ test('Noyes has four walkable risers and a continuous landing between rails',()=
 })
 
 test('Beckman south stairs and west ramp reach the same loading dock',async()=>{
-  const {instituteEnd}=await import('../src/institute')
+  const {instituteEnd}=await import('../src/world/beckman/institute')
   const steps=stepIndex()
   const b={steps,box(){},tread:steps.add}
   instituteEnd(b,{h:15.4,base:4.45},false,51.2,()=>{},()=>{},
@@ -41,7 +41,7 @@ test('Beckman south stairs and west ramp reach the same loading dock',async()=>{
 })
 
 test('Church uses a pale glass band, aluminum push bars and flat lattice strips',async ()=>{
-  const {churchFront}=await import('../src/chemistry')
+  const {churchFront}=await import('../src/world/chemistry/chemistry')
   const panels=[], boxes=[], diagonals=[]
   const b={quad:(...a)=>diagonals.push(a),box:(...a)=>boxes.push(a)}
   churchFront(b,{h:13},0,15.24,(...a)=>panels.push(a),b.box,(...a)=>a)

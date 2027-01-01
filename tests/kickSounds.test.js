@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { kickSounds } from '../src/kickSounds'
+import { kickSounds } from '../src/audio/kickSounds'
 
 // Just enough of Web Audio to count what is started and where it goes.
 function fakeContext() {

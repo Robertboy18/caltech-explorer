@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { avery, chamber } from '../src/averyDining'
-import { averyHearth } from '../src/averyGallery'
-import { averyPaving } from '../src/averyFloor'
-import { campusRoom } from '../src/campusRooms'
-import { roundSet, sides } from '../src/roomDetails'
-import { roomKit } from '../src/roomKit'
+import { avery, chamber } from '../src/world/avery/averyDining'
+import { averyHearth } from '../src/world/avery/averyGallery'
+import { averyPaving } from '../src/world/avery/averyFloor'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { roundSet, sides } from '../src/interiors/roomDetails'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 const w = 5.7,

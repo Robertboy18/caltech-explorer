@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { keepPlace, keptPlace } from '../src/resume'
+import { keepPlace, keptPlace } from '../src/app/resume'
 
 const walking = { x: 140.04, z: 40, yaw: 1.2, pitch: .17, alt: 1.77, mode: 0 }
 function storage() {
@@ -53,7 +53,7 @@ test('nothing, something malformed and blocked storage all start as usual', () =
 })
 
 test('a physical return stays in this tab with the room, never in its public link', async () => {
-  const { viewLink } = await import('../src/viewPose')
+  const { viewLink } = await import('../src/app/viewPose')
   const store = storage()
   const returnTo = { x: 16.5, z: -287.5, yaw: 1.57, pitch: -0.04 }
   const indoors = { room: '014', entry: 'main', x: 1, z: 2, yaw: 0, pitch: 0 }

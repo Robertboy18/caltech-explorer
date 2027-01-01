@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest'
 import { lobby, enter, leave, handle, persist, restore, attachment } from '../rooms/state.js'
 import { tickMatch } from '../rooms/match.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 
 const wall = 1_000_000
 const settings = { field: 0, format: 3, level: 0, minutes: 1, offside: 0, decider: 0, walls: 0 }

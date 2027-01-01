@@ -1,18 +1,18 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
-import { tyreRadius } from '../src/motion.js'
-import { crossesExit } from '../src/roomBoundary.js'
-import { hallContact } from '../src/arcadeClearance.js'
-import { pavilionContact } from '../src/northFieldPlan.js'
-import { serviceLevel } from '../src/mooreLinkPlan.js'
-import { broadGuardHit, broadLevel, broadPavement } from '../src/broadLanding.js'
-import { stairLevel } from '../src/world/fieldStairPlan.js'
-import { jorgensenLevel, labGuardHit, portalHit } from '../src/jorgensenPlan.js'
-import { studyLevel } from '../src/mooreStudySteps.js'
-import { broadContact } from '../src/broadEntrance.js'
-import { lobbyObstacle } from '../src/watsonPlan.js'
-import { auditoriumSolid, colonnade, drum } from '../src/auditoriumPlan.js'
-import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/northLevels.js'
+import { tyreRadius } from '../src/gameplay/motion.js'
+import { crossesExit } from '../src/interiors/roomBoundary.js'
+import { hallContact } from '../src/world/hall/arcadeClearance.js'
+import { pavilionContact } from '../src/world/athletics/northFieldPlan.js'
+import { serviceLevel } from '../src/world/bechtel/mooreLinkPlan.js'
+import { broadGuardHit, broadLevel, broadPavement } from '../src/world/broad/broadLanding.js'
+import { stairLevel } from '../src/world/athletics/fieldStairPlan.js'
+import { jorgensenLevel, labGuardHit, portalHit } from '../src/world/jorgensen/jorgensenPlan.js'
+import { studyLevel } from '../src/world/bechtel/mooreStudySteps.js'
+import { broadContact } from '../src/world/broad/broadEntrance.js'
+import { lobbyObstacle } from '../src/world/watson/watsonPlan.js'
+import { auditoriumSolid, colonnade, drum } from '../src/world/beckman/auditoriumPlan.js'
+import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/gameplay/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
 
 export const benchSpots = field.benches

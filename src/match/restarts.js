@@ -14,7 +14,7 @@ import { draw, emit, mayKick, release, setPlayer } from './edit.js'
 import { launch } from './kicks.js'
 import { offsideBy } from './offside.js'
 import { spotOf } from './state.js'
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 // A person this near a goal kick is waiting to cut it out.
 const lurk = 10

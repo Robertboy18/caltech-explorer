@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, move, obscured, roofAt, settledAltitude } from '../src/geo'
-import { catalinaBuilding, wingFrame } from '../src/catalina'
-import { catalinaRoof } from '../src/catalinaRoof'
-import { flightBlocked } from '../src/navigation'
-import { createContacts } from '../src/contacts'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, move, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { catalinaBuilding, wingFrame } from '../src/world/catalina/catalina'
+import { catalinaRoof } from '../src/world/catalina/catalinaRoof'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid } from './terrainFixture'
 
 const buildings = structuredClone(data.buildings)

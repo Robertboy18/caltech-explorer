@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { Scene } from 'three'
-import { soccerPlay } from '../src/soccerPlay'
-import { newMatch, passVelocity, toWorld } from '../src/soccer'
-import { pitches } from '../src/pitches'
+import { soccerPlay } from '../src/gameplay/soccerPlay'
+import { newMatch, passVelocity, toWorld } from '../src/gameplay/soccer'
+import { pitches } from '../src/world/athletics/pitches'
 
 const [x, z] = toWorld(0, 0, 0)
 const along = pitches[0][2]

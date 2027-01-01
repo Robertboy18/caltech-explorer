@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { roomKit } from '../src/roomKit'
-import { bechtelSpaces } from '../src/bechtelRooms'
+import { roomKit } from '../src/interiors/roomKit'
+import { bechtelSpaces } from '../src/world/bechtel/bechtelRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

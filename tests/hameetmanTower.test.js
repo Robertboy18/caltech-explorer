@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hameetman } from '../src/hameetman'
+import { hameetman } from '../src/world/hameetman/hameetman'
 import { grid } from './terrainFixture'
 
 const boxes = [],

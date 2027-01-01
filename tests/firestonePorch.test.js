@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import data from '../public/data/campus.json'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 const firestone = { ...data.buildings.find(o => o.code === '050'), base: 0 }
 const outline = firestone.p

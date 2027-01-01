@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { bechtel } from '../src/bechtel'
-import { buildingIndex, move, occupied, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
-import { wings } from '../src/pavilionPlan'
-import { placeBuilding } from '../src/foundations'
+import { bechtel } from '../src/world/bechtel/bechtel'
+import { buildingIndex, move, occupied, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { wings } from '../src/world/bechtel/pavilionPlan'
+import { placeBuilding } from '../src/world/kit/foundations'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { createContacts } from '../src/contacts'
+import { createContacts } from '../src/gameplay/contacts'
 import { staticBlock, flightBlock } from '../rooms/playfield'
 
 const home = structuredClone(campus.buildings.find(b => b.code === '014'))

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, vi } from 'vitest'
-import { lindeCourt } from '../src/lindeCourt'
+import { lindeCourt } from '../src/world/linde/lindeCourt'
 
 // The patio has its own geometry. Only the wall is under test here.
-vi.mock('../src/lindePatio', () => ({ lindePatio() {} }))
+vi.mock('../src/world/linde/lindePatio', () => ({ lindePatio() {} }))
 
-const source = readFileSync(new URL('../src/detail.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../src/materials/detail.js', import.meta.url), 'utf8')
 const orange = '#a55030', wall = '#ede2d3', base = 2
 
 // A stand-in for the footprint, with the portal midway between two bays.

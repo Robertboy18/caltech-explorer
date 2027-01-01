@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { frameStats, transferBytes } from '../src/frameStats'
+import { frameStats, transferBytes } from '../src/engine/frameStats'
 
 test('diagnostics use consecutive real motion, ignoring idle, restore, startup and tab changes', () => {
   const sample = frameStats()

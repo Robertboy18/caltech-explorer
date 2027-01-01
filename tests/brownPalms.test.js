@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { Object3D, Vector3 } from 'three'
-import { createContacts } from '../src/contacts'
-import { plantBrownFront, fieldVerge, fieldSprig } from '../src/fieldGarden'
-import { Batch } from '../src/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { plantBrownFront, fieldVerge, fieldSprig } from '../src/world/athletics/fieldGarden'
+import { Batch } from '../src/engine/build'
 import { grid } from './terrainFixture'
-import { leaningTrunk, palmShaft } from '../src/grove'
+import { leaningTrunk, palmShaft } from '../src/world/grounds/grove'
 
 test('four palms on the barrel front track the lower lasers and high crowns',()=>{
   const shade=[], trees=[]

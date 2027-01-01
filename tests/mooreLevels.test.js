@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mooreDeck, mooreHeight, moorePeak, mooreReceiver, mooreTiles } from '../src/mooreRoof'
+import { mooreDeck, mooreHeight, moorePeak, mooreReceiver, mooreTiles } from '../src/world/moore/mooreRoof'
 
 const ridge = -220.3
 const minus = (a, b) => a.map((v, i) => v - b[i])

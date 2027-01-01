@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { broadGuards, broadLanding, broadLevel, landingPanes } from '../src/broadLanding'
-import { stepIndex } from '../src/stairs'
+import { broadGuards, broadLanding, broadLevel, landingPanes } from '../src/world/broad/broadLanding'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
 
 const west = -217.15,

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import data from '../public/data/campus.json'
-import { flightElevation } from '../src/motion'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { buildingIndex, move, obscured, roofAt, settledAltitude } from '../src/geo'
-import { Batch, structure } from '../src/build'
-import { placeBuilding } from '../src/foundations'
+import { flightElevation } from '../src/gameplay/motion'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { buildingIndex, move, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { Batch, structure } from '../src/engine/build'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid } from './terrainFixture'
 
 const ground = grid.elevation

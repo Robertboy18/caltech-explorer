@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { terrainBuffers, terrainGrid } from '../src/terrainGrid'
-import { groundTiles } from '../src/groundTiles'
-import { ranges } from '../src/distance'
+import { terrainBuffers, terrainGrid } from '../src/engine/terrainGrid'
+import { groundTiles } from '../src/engine/groundTiles'
+import { ranges } from '../src/engine/distance'
 
 function setup(axis, height) {
   const geometry = terrainBuffers(axis, axis, height)

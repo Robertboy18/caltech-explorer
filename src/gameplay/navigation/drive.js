@@ -1,6 +1,6 @@
 // Driving guidance along the mapped walks and roads. It never crosses stairs,
 // checks the cart's footprint, and leaves the last stretch to be walked.
-import { cartHalfLength, cartHalfWidth } from '../../cartStops.js'
+import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
 
 // Roads before paths, so a cart keeps off narrow walks when it can.
 const weight = { service: 1, residential: 1, unclassified: 1, tertiary: 1, secondary: 1.1 }

@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { createContacts } from '../src/contacts'
-import { gymSide } from '../src/braunPlaza'
+import { createContacts } from '../src/gameplay/contacts'
+import { gymSide } from '../src/world/braun/braunPlaza'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
+import { placeBuilding } from '../src/world/kit/foundations'
 
 function wall(){
   const o=structuredClone(data.buildings.find(b=>b.code==='003'))

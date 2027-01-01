@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { diningCourt } from '../src/plazas'
-import { stepIndex } from '../src/stairs'
+import { diningCourt } from '../src/world/grounds/plazas'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
 
 const height = grid.elevation

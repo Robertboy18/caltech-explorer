@@ -1,7 +1,7 @@
 import { expect,test } from 'vitest'
-import { gardenBarrier, gardenScreen } from '../src/gardenWalls'
-import { stepIndex } from '../src/stairs'
-import { courtSteps } from '../src/beckmanCourt'
+import { gardenBarrier, gardenScreen } from '../src/world/grounds/gardenWalls'
+import { stepIndex } from '../src/gameplay/stairs'
+import { courtSteps } from '../src/world/beckman/beckmanCourt'
 
 test('the hedge above the wall shades the lens but leaves flight and both gateways open',()=>{
   const g=(x,z)=>.02*z-1

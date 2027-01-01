@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { plantMooreLane, laneSurface, laneCanopy } from '../src/mooreLane'
+import { plantMooreLane, laneSurface, laneCanopy } from '../src/world/moore/mooreLane'
 
 test('the trees in the long planter lean over the lane without crowding the doors', () => {
   const trees = [],

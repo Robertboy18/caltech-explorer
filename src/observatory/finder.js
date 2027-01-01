@@ -1,4 +1,4 @@
-import { figures, starNames } from '../skyGuide.js'
+import { figures, starNames } from '../engine/skyGuide.js'
 import { frameAxes, rad } from './atlas.js'
 import { optics } from './optics.js'
 

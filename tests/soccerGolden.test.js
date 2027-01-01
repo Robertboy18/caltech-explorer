@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { advance, newMatch } from '../src/soccer.js'
+import { advance, newMatch } from '../src/gameplay/soccer.js'
 
 // The flight of the ball as it was before the flight code was shared with
 // matches. Rooms and screens replay the same touches, so it must not drift.

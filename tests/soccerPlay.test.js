@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Scene } from 'three'
-import { soccerPlay } from '../src/soccerPlay'
-import { advance, newMatch, strike, toWorld } from '../src/soccer'
+import { soccerPlay } from '../src/gameplay/soccerPlay'
+import { advance, newMatch, strike, toWorld } from '../src/gameplay/soccer'
 
 const [x, z] = toWorld(0, 0, 0)
 const flat = () => 0

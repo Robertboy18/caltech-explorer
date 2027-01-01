@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { facadeBay } from '../src/facades'
+import { facadeBay } from '../src/world/houses/facades'
 
 // Surveyed wall starts and lengths, with the Facilities entrance points.
 const west = {

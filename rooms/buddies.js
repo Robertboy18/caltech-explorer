@@ -1,4 +1,4 @@
-import { companion, follow, wait, dismiss, resumeBuddy } from '../src/buddy.js'
+import { companion, follow, wait, dismiss, resumeBuddy } from '../src/gameplay/buddy.js'
 import { trimPatch } from './buddyPaths.js'
 import { expand } from '../src/wayfinding/grid.js'
 import { planner } from '../src/wayfinding/search.js'

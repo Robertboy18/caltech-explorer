@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { test, expect } from 'vitest'
-import { stairBarrier, stairTower, stairTreads } from '../src/annenberg'
-import { isWindow, reflects } from '../src/glazing'
+import { stairBarrier, stairTower, stairTreads } from '../src/world/annenberg/annenberg'
+import { isWindow, reflects } from '../src/materials/glazing'
 
 const cheek = '#34363b', rail = '#283237', beam = '#596165'
 const middle = 107.58, treadEdge = 106.46, foot = -.3

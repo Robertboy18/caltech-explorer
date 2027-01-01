@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured, roofAt } from '../src/geo'
-import { centralPlant } from '../src/plant'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured, roofAt } from '../src/gameplay/geo'
+import { centralPlant } from '../src/world/kit/plant'
 import { grid } from './terrainFixture'
 
 const plant = structuredClone(data.buildings.find((b) => b.code === '005'))

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
-import { move } from '../src/geo'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { move } from '../src/gameplay/geo'
 import { stubRoomCanvas } from './roomCanvas'
 
 let room

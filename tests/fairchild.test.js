@@ -1,6 +1,6 @@
 import { afterEach, test, expect, vi } from 'vitest'
 import { stubRoomCanvas } from './roomCanvas'
-import { fairchildRoom } from '../src/fairchildRoom'
+import { fairchildRoom } from '../src/world/fairchild/fairchildRoom'
 import {
   libraryFloors,
   planPoint,
@@ -10,12 +10,12 @@ import {
   libraryGoal,
   fairchildDoors,
   transferAt,
-} from '../src/fairchildPlan'
+} from '../src/world/fairchild/fairchildPlan'
 import { roomPath } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
-import { viewLink, parseView } from '../src/viewPose'
-import { nearby } from '../src/interiors'
-import { move } from '../src/geo'
+import { viewLink, parseView } from '../src/app/viewPose'
+import { nearby } from '../src/interiors/interiors'
+import { move } from '../src/gameplay/geo'
 
 afterEach(() => vi.unstubAllGlobals())
 test('the library directory links all four floor codes to valid views', () => {

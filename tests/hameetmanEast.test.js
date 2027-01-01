@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { hameetmanPassage } from '../src/hameetman'
-import { isWindow, reflects } from '../src/glazing'
-import { isBulb } from '../src/lighting'
+import { hameetmanPassage } from '../src/world/hameetman/hameetman'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { isBulb } from '../src/engine/lighting'
 
 const base = 1.26
 const range = (points, axis) => {

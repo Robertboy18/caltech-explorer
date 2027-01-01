@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { expect, test } from 'vitest'
-import { slidingDoors } from '../src/spalding'
-import { lobbyDoors } from '../src/watson'
+import { slidingDoors } from '../src/world/spalding/spalding'
+import { lobbyDoors } from '../src/world/watson/watson'
 
 const floor = 3
 const front = lobbyDoors[0]

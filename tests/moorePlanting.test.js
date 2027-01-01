@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { walk } from './terrainFixture'
-import { isBulb } from '../src/lighting'
-import { createContacts } from '../src/contacts'
+import { isBulb } from '../src/engine/lighting'
+import { createContacts } from '../src/gameplay/contacts'
 import { staticBlock, arrivalBlock } from '../rooms/playfield.js'
-import { mallFurniture } from '../src/plazas'
-import { studyLights, studyTrees, studyBedHeight, studyGroundCover } from '../src/moorePlanting'
+import { mallFurniture } from '../src/world/grounds/plazas'
+import { studyLights, studyTrees, studyBedHeight, studyGroundCover } from '../src/world/bechtel/moorePlanting'
 const low = [
   [98.95, -274.98],
   [102.17, -270.24],

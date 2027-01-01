@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { quantumLab } from '../src/quantumLab'
+import { quantumLab } from '../src/world/quantum/quantumLab'
 
 import { grid } from './terrainFixture'
 const datum = grid.elevation(248.52, -343)

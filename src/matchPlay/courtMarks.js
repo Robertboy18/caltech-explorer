@@ -2,8 +2,8 @@
 // boards round an arena, and nets that shake when a goal goes in. Built once
 // per court.
 import * as T from 'three'
-import { pitches } from '../pitches.js'
-import { post, toWorld } from '../soccer.js'
+import { pitches } from '../world/athletics/pitches.js'
+import { post, toWorld } from '../gameplay/soccer.js'
 
 const yellow = 0xffd21f
 const lineWidth = 0.1, lineLift = 0.03

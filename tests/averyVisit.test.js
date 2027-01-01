@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { campusRoom } from '../src/campusRooms'
+import { campusRoom } from '../src/interiors/campusRooms'
 import { stubRoomCanvas } from './roomCanvas'
-import { atRoomExit } from '../src/roomBoundary'
-import { move } from '../src/geo'
+import { atRoomExit } from '../src/interiors/roomBoundary'
+import { move } from '../src/gameplay/geo'
 import * as T from 'three'
 
 let room

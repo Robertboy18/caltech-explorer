@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { stepIndex } from '../src/stairs'
-import { createContacts } from '../src/contacts'
-import { benchInReach, benchSide } from '../src/benchReach'
+import { Batch } from '../src/engine/build'
+import { stepIndex } from '../src/gameplay/stairs'
+import { createContacts } from '../src/gameplay/contacts'
+import { benchInReach, benchSide } from '../src/gameplay/benchReach'
 import { grid } from './terrainFixture'
-import { karmanWalk } from '../src/world/karman'
-import { labProjections } from '../src/flightLabPlan'
+import { karmanWalk } from '../src/world/galcit/karman'
+import { labProjections } from '../src/world/galcit/flightLabPlan'
 
 test('the upper return stops low flight without obstructing the recessed door',()=>{
   const contacts=createContacts()

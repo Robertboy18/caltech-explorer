@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flemingLights } from '../src/flemingDining'
-import { fleming } from '../src/houseRooms'
-import { gardenWindow, walnut } from '../src/roomDetails'
-import { roomKit } from '../src/roomKit'
+import { flemingLights } from '../src/world/fleming/flemingDining'
+import { fleming } from '../src/world/houses/houseRooms'
+import { gardenWindow, walnut } from '../src/interiors/roomDetails'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
-vi.mock('../src/roomDetails', async (importOriginal) => {
+vi.mock('../src/interiors/roomDetails', async (importOriginal) => {
   const original = await importOriginal()
   return { ...original, gardenWindow: vi.fn(original.gardenWindow) }
 })

@@ -1,8 +1,8 @@
 import { stubRoomCanvas } from './roomCanvas'
 import { Matrix4, Vector3 } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { move } from '../src/geo'
-import { interior } from '../src/interiors'
+import { move } from '../src/gameplay/geo'
+import { interior } from '../src/interiors/interiors'
 
 const pi = Math.PI
 const near = (value) => expect.closeTo(value, 4)

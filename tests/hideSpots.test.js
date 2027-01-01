@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import cover from '../src/hideCover.json'
+import cover from '../src/gameplay/hideCover.json'
 import listed from '../rooms/hideSpots.json'
 import survey from '../rooms/hideSight.json'
 import { staticBlock } from '../rooms/playfield'
 import { areas, inArea } from '../src/rules/hide'
 import { clearRay, readArea, sightOf } from '../src/rules/hideSight'
-import { parkingSpots } from '../src/cartStops'
+import { parkingSpots } from '../src/gameplay/cartStops'
 import { hiddenShare, readViews } from '../scripts/hide-reach.mjs'
 import { fromSolids } from '../scripts/hide-rules.mjs'
 

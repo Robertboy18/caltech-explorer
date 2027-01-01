@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { finishTable } from '../src/finishTable'
-import { fringe } from '../src/valleyEdge'
-import { valleyTexture } from '../src/valley'
-import { lakeRoads } from '../src/world/lakePaving'
+import { Batch } from '../src/engine/build'
+import { finishTable } from '../src/materials/finishTable'
+import { fringe } from '../src/world/city/valleyEdge'
+import { valleyTexture } from '../src/world/city/valley'
+import { lakeRoads } from '../src/world/city/lakePaving'
 import terrain from '../public/data/terrain.json'
 import { grid } from './terrainFixture'
 
@@ -32,7 +32,7 @@ test('both Lake and Cordova continue through the office block with clear approac
 })
 
 test('three measured rooflines surround an open stepped plaza in one scenery draw', async () => {
-  const { officeCourt } = await import('../src/world/officeCourt')
+  const { officeCourt } = await import('../src/world/city/officeCourt')
   const mesh = officeCourt(new Batch(), grid.elevation, finishTable())
   const g = mesh.geometry
   const p = g.attributes.position
@@ -64,7 +64,7 @@ test('three measured rooflines surround an open stepped plaza in one scenery dra
 })
 
 test('west lobby stays continuous at the setbacks without double glazing through the block', async () => {
-  const { officeCourt } = await import('../src/world/officeCourt')
+  const { officeCourt } = await import('../src/world/city/officeCourt')
   const batch = new Batch()
   const blocks = [], panels = []
   const box = batch.box.bind(batch), quad = batch.quad.bind(batch)

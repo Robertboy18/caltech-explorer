@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { center, level, pitch, radius, spring, z0 } from '../src/galleryPlan'
-import { mallArcade } from '../src/mall'
-import { stepIndex } from '../src/stairs'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { center, level, pitch, radius, spring, z0 } from '../src/world/hall/galleryPlan'
+import { mallArcade } from '../src/world/hall/mall'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const stucco = '#f5e7d1',
   ring = '#e6d5b9',

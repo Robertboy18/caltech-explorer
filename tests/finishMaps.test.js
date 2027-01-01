@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { RGFormat, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
-import { finishMaps, finishes, uvFinish } from '../src/finishMaps'
-import { layers, mapSize } from '../src/finishPixels'
+import { finishMaps, finishes, uvFinish } from '../src/materials/finishMaps'
+import { layers, mapSize } from '../src/materials/finishPixels'
 
 test('every finish has two distinct, varying, mipmapped channels', () => {
   const maps = finishMaps()

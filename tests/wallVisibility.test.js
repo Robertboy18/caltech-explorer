@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { finishTable } from '../src/finishTable'
-import { district, ranges } from '../src/distance'
-import { faceRuns } from '../src/faceRuns'
+import { Batch } from '../src/engine/build'
+import { finishTable } from '../src/materials/finishTable'
+import { district, ranges } from '../src/engine/distance'
+import { faceRuns } from '../src/engine/faceRuns'
 
 function street(options = {}) {
   const scene = new T.Scene(),

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { test, expect } from 'vitest'
-import { figures } from '../src/people'
+import { figures } from '../src/gameplay/people'
 
 function drawn(person) {
   const scene = new T.Scene(),

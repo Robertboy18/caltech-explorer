@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
-import { createContacts } from '../src/contacts'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { createContacts } from '../src/gameplay/contacts'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { staticBlock } from '../rooms/playfield'
-import { northSign, stairBarrier, stairTower } from '../src/annenberg'
+import { northSign, stairBarrier, stairTower } from '../src/world/annenberg/annenberg'
 
 const base = 3.25, grade = 3.1, wall = -243.05
 const doors = [143.33, 154.53]

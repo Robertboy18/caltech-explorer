@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three'
-import { skyline } from '../src/world/skyline'
+import { skyline } from '../src/world/city/skyline'
 import terrain from '../public/data/terrain.json'
 
 test('distant roof clipping follows each lens and restores the same range without index writes', () => {

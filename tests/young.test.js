@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { youngClinic } from '../src/wellness'
+import { youngClinic } from '../src/world/other/wellness'
 
 test('both long Young window bands sit on the clinic walls under the roof', () => {
   const boxes = []

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { mooreWall } from '../src/moore'
+import { mooreWall } from '../src/world/moore/moore'
 
 // Record the wall-local primitives. Boxes are centred; planes start at the
 // lower left corner.

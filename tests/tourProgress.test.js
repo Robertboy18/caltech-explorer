@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { waterEdges } from '../src/water'
-import { bounds } from '../src/geo'
-import { directory } from '../src/directory'
+import { waterEdges } from '../src/gameplay/water'
+import { bounds } from '../src/gameplay/geo'
+import { directory } from '../src/map/directory'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 test('every numbered walking guide stop maps to one campus arrival', async () => {
-  const { tourKey, tourStops } = await import('../src/tourProgress')
+  const { tourKey, tourStops } = await import('../src/map/tourProgress')
   const places = directory(points, data.buildings.map(b => ({
     ...b, bounds: bounds(b.p), base: 0, top: b.h,
   })), waterEdges(data))
@@ -30,7 +30,7 @@ test('save each new stop once, resume in booklet order and reset', async () => {
     get cookie() { return 'other=1; caltech_walk_v1=hall..made-up.hall.%' },
     set cookie(value) { writes.push(value) },
   })
-  const tour = await import('../src/tourProgress')
+  const tour = await import('../src/map/tourProgress')
   expect(tour.visitCount()).toBe(1)
   expect(tour.suggestedStop()).toBe('beckman')
   tour.recordVisit('hall')
@@ -49,7 +49,7 @@ test('complete the walk in memory with cookies disabled', async () => {
     set cookie(value) { throw Error('blocked') },
   })
   vi.stubGlobal('location', { href: 'http://localhost/' })
-  const tour = await import('../src/tourProgress')
+  const tour = await import('../src/map/tourProgress')
   for (const slug of tour.tourStops.keys()) tour.recordVisit(slug)
   expect(tour.suggestedStop()).toBeUndefined()
   expect(tour.visitCount()).toBe(21)
@@ -64,7 +64,7 @@ test('merge a stop from another tab and respect a remote reset', async () => {
     set cookie(value) { cookie = value.split(';')[0] },
   })
   vi.stubGlobal('location', { href: 'http://localhost/' })
-  const tour = await import('../src/tourProgress')
+  const tour = await import('../src/map/tourProgress')
   tour.recordVisit('hall')
   cookie = 'caltech_walk_v1=hall.cahill'
   tour.recordVisit('athenaeum')

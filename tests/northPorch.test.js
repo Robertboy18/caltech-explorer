@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { clockCenter, lloydDoor, notice, northPorch, soffit, stairZ } from '../src/northPorch'
-import { porchClock, sharedEntry } from '../src/sharedEntry'
+import { clockCenter, lloydDoor, notice, northPorch, soffit, stairZ } from '../src/world/houses/northPorch'
+import { porchClock, sharedEntry } from '../src/world/houses/sharedEntry'
 import { grid, walk } from './terrainFixture'
 import { ground as sharedGround } from '../rooms/playfield'
-import { stepIndex } from '../src/stairs'
-import { createContacts } from '../src/contacts'
+import { stepIndex } from '../src/gameplay/stairs'
+import { createContacts } from '../src/gameplay/contacts'
 
 test('porch hands keep local time at the half hour and across midnight before the epoch', () => {
   const scene = new T.Scene()

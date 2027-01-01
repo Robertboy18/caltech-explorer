@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid, walk } from './terrainFixture'
-import { alignPaths } from '../src/alignPaths'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 import { landing } from '../src/wayfinding/landings'
-import { roomList, nearby } from '../src/interiors'
+import { roomList, nearby } from '../src/interiors/interiors'
 import { staticBlock, arrivalBlock } from '../rooms/playfield'
-import { buildingIndex, settledAltitude } from '../src/geo'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { placeBuilding } from '../src/foundations'
+import { buildingIndex, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
 
 const lab = structuredClone(data.buildings.find((o) => o.code === '024'))
 placeBuilding(lab, grid.elevation)

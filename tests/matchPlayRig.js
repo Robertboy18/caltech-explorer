@@ -1,6 +1,6 @@
 // A solo host on a fake clock, player, storage and page.
 import { soloHost } from '../src/matchPlay/solo.js'
-import { toWorld } from '../src/soccer.js'
+import { toWorld } from '../src/gameplay/soccer.js'
 import { yawFromFace } from '../src/match/court.js'
 
 export function memory() {

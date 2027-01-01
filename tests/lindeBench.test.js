@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { lindeBench } from '../src/lindeBench.js'
+import { lindeBench } from '../src/world/linde/lindeBench.js'
 
 // Below the Linde Laboratory stair, in front of the low planter.
 const site = { x: -153.86, z: 117.74, yaw: -Math.PI / 2 }

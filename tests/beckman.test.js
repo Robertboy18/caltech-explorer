@@ -1,11 +1,11 @@
-import { fountainClock } from '../src/flow'
-import { glanville, basinRadius, glanvilleBarrier } from '../src/glanvillePlan'
+import { fountainClock } from '../src/world/grounds/flow'
+import { glanville, basinRadius, glanvilleBarrier } from '../src/world/beckman/glanvillePlan'
 import campus from '../public/data/campus.json'
-import { basinGeometry } from '../src/relief'
-import { courtFountain } from '../src/beckmanCourt'
+import { basinGeometry } from '../src/world/grounds/relief'
+import { courtFountain } from '../src/world/beckman/beckmanCourt'
 import { expect, test } from 'vitest'
 import { Scene, PerspectiveCamera } from 'three'
-import { auditoriumApron, inFountain, deck } from '../src/beckman'
+import { auditoriumApron, inFountain, deck } from '../src/world/beckman/beckman'
 
 test('each Beckman basin excludes trees and contains the animated spray', () => {
   const scene = new Scene()

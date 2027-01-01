@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { brewTime, returnTime } from '../src/cafe'
-import { counterService } from '../src/counterService'
-import { espresso } from '../src/espressoMachine'
-import { orderDesk } from '../src/storeLobby'
+import { brewTime, returnTime } from '../src/gameplay/cafe'
+import { counterService } from '../src/gameplay/counterService'
+import { espresso } from '../src/world/hameetman/espressoMachine'
+import { orderDesk } from '../src/world/hameetman/storeLobby'
 
 function station() {
   const scene = new T.Group()

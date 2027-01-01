@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Group, Matrix4, Color, Quaternion, Vector3 } from 'three'
-import { brown } from '../src/brownGym'
-import { roomKit } from '../src/roomKit'
+import { brown } from '../src/world/athletics/brownGym'
+import { roomKit } from '../src/interiors/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
 // Room bounds assumed for this check. The end wall is at z = -15.

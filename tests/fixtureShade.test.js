@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ShaderLib, RedFormat } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { roomKit } from '../src/roomKit'
-import { armchair } from '../src/bechtelChair'
-import { coffeeTable } from '../src/bechtelFixtures'
-import { market, menu } from '../src/market'
-import { orderDesk, serviceLine } from '../src/storeLobby'
-import { furnitureFeet } from '../src/world/furnitureShade'
-import { shadeCounters } from '../src/world/worktopShade'
+import { roomKit } from '../src/interiors/roomKit'
+import { armchair } from '../src/world/bechtel/bechtelChair'
+import { coffeeTable } from '../src/world/bechtel/bechtelFixtures'
+import { market, menu } from '../src/world/hameetman/market'
+import { orderDesk, serviceLine } from '../src/world/hameetman/storeLobby'
+import { furnitureFeet } from '../src/interiors/furnitureShade'
+import { shadeCounters } from '../src/world/hameetman/worktopShade'
 
 let kit
 beforeEach(() => { stubRoomCanvas(); kit = roomKit(51, { smallParts: true }) })

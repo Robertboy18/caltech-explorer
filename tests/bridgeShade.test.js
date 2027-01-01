@@ -1,9 +1,9 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { createContacts } from '../src/contacts'
-import { patioChair } from '../src/catalinaPatio'
-import { benchInReach } from '../src/benchReach'
-import { bridgeShade } from '../src/bridgeShade.js'
+import { createContacts } from '../src/gameplay/contacts'
+import { patioChair } from '../src/world/catalina/catalinaPatio'
+import { benchInReach } from '../src/gameplay/benchReach'
+import { bridgeShade } from '../src/world/bridge/bridgeShade.js'
 
 const X = -120.35,
   Z = 151.98,
@@ -248,7 +248,7 @@ test('the rim and inner fabric stop a high camera without filling the space belo
 })
 
 test('the clipped bank starts beyond the through path and stops short of the service lane', async () => {
-  const { bridgeBank } = await import('../src/bridgeShade')
+  const { bridgeBank } = await import('../src/world/bridge/bridgeShade')
   const contacts = createContacts(),
     shrubs = []
   bridgeBank(

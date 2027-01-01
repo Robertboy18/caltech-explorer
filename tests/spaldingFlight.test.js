@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, roofAt, settledAltitude } from '../src/geo'
-import { flightBlocked } from '../src/navigation'
-import { eastFront } from '../src/spalding'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { flightBlocked } from '../src/gameplay/navigation'
+import { eastFront } from '../src/world/spalding/spalding'
 
 const ground = grid.elevation
 const building = structuredClone(data.buildings.find((b) => b.code === '006'))

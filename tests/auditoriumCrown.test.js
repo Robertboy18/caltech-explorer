@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { auditoriumCrown } from '../src/auditoriumCrown.js'
+import { auditoriumCrown } from '../src/world/beckman/auditoriumCrown.js'
 
 const apex = { x: -22, y: 17.84, z: -165.6 }
 const ball = 14 * 0.0254 / 2

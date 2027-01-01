@@ -19,7 +19,7 @@ import { start as kickOff } from '../match/referee.js'
 import { keepOut, takerSpot } from '../match/restarts.js'
 import { step } from '../match/sim.js'
 import { act } from '../match/act.js'
-import { toPitch, toWorld } from '../soccer.js'
+import { toPitch, toWorld } from '../gameplay/soccer.js'
 import { buildView } from './viewState.js'
 import { clearMatch, saveMatch } from './save.js'
 

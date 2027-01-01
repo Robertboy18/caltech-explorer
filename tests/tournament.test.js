@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { parkGrove, parkSoil, tournamentGate } from '../src/world/tournament'
+import { Batch } from '../src/engine/build'
+import { parkGrove, parkSoil, tournamentGate } from '../src/world/athletics/tournament'
 import { grid } from './terrainFixture'
 
 test('the Wilson gate rises at the survey pier, clear of both aprons', () => {

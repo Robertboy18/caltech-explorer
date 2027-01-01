@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { reflects, isWindow } from '../src/glazing'
-import { calderBridge } from '../src/calder'
+import { reflects, isWindow } from '../src/materials/glazing'
+import { calderBridge } from '../src/world/chemistry/calder'
 
-vi.mock('../src/calderRelief', () => ({ calderRelief: () => {} }))
+vi.mock('../src/world/chemistry/calderRelief', () => ({ calderRelief: () => {} }))
 
 const base = 10
 const boxes = []

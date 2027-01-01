@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { openingClock, darkOutside } from '../src/openingTime'
-import { localDateTime } from '../src/astro'
+import { openingClock, darkOutside } from '../src/app/openingTime'
+import { localDateTime } from '../src/engine/astro'
 import { createWorld } from '../rooms/world.js'
 
 // 11:05 pm in Pasadena on 24 December 2026.

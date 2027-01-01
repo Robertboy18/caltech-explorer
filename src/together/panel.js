@@ -1,5 +1,5 @@
 import { savedWorlds, forget, lastVisit, forgetVisit } from './owned'
-import { $, dialog, modal, icon } from '../ui'
+import { $, dialog, modal, icon } from '../app/ui'
 import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'

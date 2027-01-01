@@ -1,4 +1,4 @@
-import { tyreRadius } from '../src/motion.js'
+import { tyreRadius } from '../src/gameplay/motion.js'
 
 // Match the bake's 65 × 65 corner probes. The stair index expands every bin
 // past the rail ends, so first discard bins that cannot touch either a bike

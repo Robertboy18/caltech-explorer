@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { lindeTrees, roseBeds } from '../src/spineGarden'
-import { createContacts } from '../src/contacts'
-import { entrySurfaces } from '../src/surfaces'
+import { lindeTrees, roseBeds } from '../src/world/grounds/spineGarden'
+import { createContacts } from '../src/gameplay/contacts'
+import { entrySurfaces } from '../src/world/grounds/surfaces'
 
 test('the red paving stays between the two light approach strips, with open grass below', () => {
   for (const atlas of [true, false]) {

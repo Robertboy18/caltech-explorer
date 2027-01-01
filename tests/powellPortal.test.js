@@ -1,8 +1,8 @@
 import { beforeAll, expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { streetFace } from '../src/wilsonLabs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 // The i=17 south portal of Powell-Booth, drawn on its mapped edge.
 let o, length, soffit

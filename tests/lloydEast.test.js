@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { facadeBay } from '../src/facades'
+import { facadeBay } from '../src/world/houses/facades'
 import data from '../public/data/campus.json'
 
 const door = { u: 6.43, width: 1.04, height: 2.1, outer: 1.2 }

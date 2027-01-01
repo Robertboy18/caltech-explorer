@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { streetObjects } from '../src/streets'
-import { createContacts } from '../src/contacts'
+import { streetObjects } from '../src/world/grounds/streets'
+import { createContacts } from '../src/gameplay/contacts'
 import { grid, walk } from './terrainFixture'
 import { arrivalBlock, flightBlock } from '../rooms/playfield'
 import data from '../public/data/campus.json'
@@ -74,7 +74,7 @@ test('high arms project over Hill and California without a clearance penalty bel
 })
 
 test('17 signal heads share the street phase by axis with no giant sign above the drive', async () => {
-  const { crossingLights } = await import('../src/crossingSignals')
+  const { crossingLights } = await import('../src/world/grounds/crossingSignals')
   const lights = [],
     signs = []
   crossingLights(lights, g, (...p) => signs.push(p))
@@ -101,11 +101,11 @@ test('17 signal heads share the street phase by axis with no giant sign above th
 })
 
 test('all four overhead arms and seven lamp supports remain in the 200 m draw range', async () => {
-  const { Batch } = await import('../src/build')
-  const { finishTable } = await import('../src/finishTable')
-  const { cylinderLOD } = await import('../src/packedGeometry')
-  const { tileMesh } = await import('../src/distance')
-  const { crossingPosts } = await import('../src/crossingSignals')
+  const { Batch } = await import('../src/engine/build')
+  const { finishTable } = await import('../src/materials/finishTable')
+  const { cylinderLOD } = await import('../src/engine/packedGeometry')
+  const { tileMesh } = await import('../src/engine/distance')
+  const { crossingPosts } = await import('../src/world/grounds/crossingSignals')
   const { CylinderGeometry, Scene, Vector3 } = await import('three')
   const b = new Batch(null, [])
   b.posts = []

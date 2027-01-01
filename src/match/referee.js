@@ -19,7 +19,7 @@ import { setRestart, struck } from './restarts.js'
 import { award, penal, ruleAdvantage, ruleFoul, ruleOffside } from './rulings.js'
 import { shootoutReferee, startShootout } from './shootout.js'
 import { halt } from './stoppage.js'
-import { ballRadius } from '../soccer.js'
+import { ballRadius } from '../gameplay/soccer.js'
 
 const minute = ticks(60)
 // The restarts that may score straight into the other goal.

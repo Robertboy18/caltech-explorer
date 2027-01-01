@@ -1,10 +1,10 @@
 // Reproduce the public list from the same numbered rows and stops as the map.
 import { writeFileSync } from 'node:fs'
-import { bounds } from '../src/geo.js'
-import { directory } from '../src/directory.js'
-import { catsNumber } from '../src/housing.js'
-import { waterEdges } from '../src/water.js'
-import { stops } from '../src/routes.js'
+import { bounds } from '../src/gameplay/geo.js'
+import { directory } from '../src/map/directory.js'
+import { catsNumber } from '../src/map/housing.js'
+import { waterEdges } from '../src/gameplay/water.js'
+import { stops } from '../src/map/routes.js'
 import data from '../public/data/campus.json' with { type: 'json' }
 import points from '../public/data/landmarks.json' with { type: 'json' }
 import index from '../public/data/directory.json' with { type: 'json' }

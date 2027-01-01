@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { schlingerSides } from '../src/chemistry.js'
-import { schlingerEntry } from '../src/schlingerEntry.js'
+import { schlingerSides } from '../src/world/chemistry/chemistry.js'
+import { schlingerEntry } from '../src/world/chemistry/schlingerEntry.js'
 
 const base = 1.2,
   threshold = 3.42 - base,

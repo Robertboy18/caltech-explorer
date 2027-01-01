@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { button, fakeDoc } from './matchDomRig'
 
 const page = vi.hoisted(() => ({ nodes: new Map(), dialog: null, doc: null }))
-vi.mock('../src/ui', () => ({
+vi.mock('../src/app/ui', () => ({
   $: (name) => page.nodes.get(name),
   get dialog() {
     return page.dialog

@@ -1,5 +1,5 @@
-import { icon, dialog } from '../ui'
-import { stops } from '../routes'
+import { icon, dialog } from '../app/ui'
+import { stops } from '../map/routes'
 import { privateTerrace } from './approaches.js'
 import { lengthOf } from './journey.js'
 import { indoorTarget } from './indoors.js'

@@ -2,9 +2,9 @@
 // player, how far cover is drawn and how the avatar and camera stoop.
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { chaseCamera, squatDrop } from '../src/bike'
-import { clipped, fairCover, ranges } from '../src/distance'
+import { avatars } from '../src/gameplay/avatar'
+import { chaseCamera, squatDrop } from '../src/gameplay/bike'
+import { clipped, fairCover, ranges } from '../src/engine/distance'
 import { hide } from '../src/gameplay/hide'
 import { crouch } from '../src/gameplay/hide/crouch'
 import { areaFor, gait, keepInArea } from '../src/rules/hide'

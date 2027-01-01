@@ -2,7 +2,7 @@ import { test, expect } from 'vitest'
 import { acceptMove, initMotion } from '../rooms/motion'
 import { ground, staticBlock, arrivalBlock, flightBlock } from '../rooms/playfield'
 import { teammateLanding } from '../rooms/teleport'
-import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/northLevels'
+import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/gameplay/northLevels'
 import { packPose } from '../src/together/protocol'
 
 const tier = 1,

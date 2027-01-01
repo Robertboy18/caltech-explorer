@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { hameetman } from '../src/hameetman'
-import { createContacts } from '../src/contacts'
-import { stepIndex } from '../src/stairs'
+import { Batch } from '../src/engine/build'
+import { hameetman } from '../src/world/hameetman/hameetman'
+import { createContacts } from '../src/gameplay/contacts'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const base = -1.36
 const fixtures = [], steps = stepIndex()

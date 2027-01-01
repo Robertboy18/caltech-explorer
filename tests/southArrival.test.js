@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { southFront, southPassage } from '../src/southHouses'
-import { galleryAt } from '../src/houseGalleries'
+import { southFront, southPassage } from '../src/world/houses/southHouses'
+import { galleryAt } from '../src/world/houses/houseGalleries'
 
 const house = { code: '059', base: -1.5 }
 const { l, r, wall } = galleryAt(house.code, 245)

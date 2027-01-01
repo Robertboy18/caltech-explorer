@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { Vector3, Euler } from 'three'
-import { roomKit } from '../src/roomKit'
-import { envelope, onPlan } from '../src/fairchildFrame'
+import { roomKit } from '../src/interiors/roomKit'
+import { envelope, onPlan } from '../src/world/fairchild/fairchildFrame'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())

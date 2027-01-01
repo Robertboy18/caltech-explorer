@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { createContacts } from '../src/contacts'
-import { arcadeRails } from '../src/arcadeRails'
+import { Batch } from '../src/engine/build'
+import { createContacts } from '../src/gameplay/contacts'
+import { arcadeRails } from '../src/world/athenaeum/arcadeRails'
 
 const iron = '#272f2c'
 const north = 85.5

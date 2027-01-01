@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { morrisroe } from '../src/plant'
+import { morrisroe } from '../src/world/kit/plant'
 
 const west = -230.15,
   base = -4.431,
@@ -106,8 +106,8 @@ it('ties both grips to their own door glass at top and bottom', () => {
 })
 
 it('plants the triangular island while leaving the Y-shaped path through to the door', async () => {
-  const { morrisroeBed, morrisroeTree } = await import('../src/plant')
-  const { createContacts } = await import('../src/contacts')
+  const { morrisroeBed, morrisroeTree } = await import('../src/world/kit/plant')
+  const { createContacts } = await import('../src/gameplay/contacts')
   const { grid } = await import('./terrainFixture')
   const g = grid.elevation,
     contacts = createContacts(),
@@ -115,7 +115,7 @@ it('plants the triangular island while leaving the Y-shaped path through to the 
     trees = []
   morrisroeBed({ box: (...p) => blocks.push(p), contacts }, g)
   morrisroeTree(trees, () => {})
-  const { axle, tyreRadius } = await import('../src/motion')
+  const { axle, tyreRadius } = await import('../src/gameplay/motion')
   // Reference centre, within the measured uncertainty. The rear tyre
   // clears a 43 cm trunk when mounting to face the threshold.
   expect(Math.hypot(trees[0][0] + 236.43, trees[0][1] - 471.6)).toBeLessThan(0.6)

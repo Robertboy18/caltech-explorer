@@ -1,8 +1,8 @@
 // No piece of cover can be seen through by a seeker standing against it.
 import { expect, test } from 'vitest'
 import { sightOf } from '../src/rules/hideSight.js'
-import { solidsOf } from '../src/hideCover.js'
-import cover from '../src/hideCover.json'
+import { solidsOf } from '../src/gameplay/hideCover.js'
+import cover from '../src/gameplay/hideCover.json'
 import survey from '../rooms/hideSight.json'
 
 const sees = sightOf(survey)

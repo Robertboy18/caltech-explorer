@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { photographicLight } from '../src/light'
-import { reflector } from '../src/reflections'
+import { photographicLight } from '../src/engine/light'
+import { reflector } from '../src/engine/reflections'
 
 // A renderer that records the order of passes and, like Three, calls
 // onBeforeRender for the mirrors while it draws the scene.

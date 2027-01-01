@@ -1,7 +1,7 @@
-import { serviceYard } from '../src/parking'
-import { inside } from '../src/geo'
+import { serviceYard } from '../src/world/grounds/parking'
+import { inside } from '../src/gameplay/geo'
 import { expect, test } from 'vitest'
-import { edgeDistances, isStreet, refineCurbs } from '../src/streets'
+import { edgeDistances, isStreet, refineCurbs } from '../src/world/grounds/streets'
 import data from '../public/data/campus.json'
 
 test('every class of motor street receives the same edge treatment', () => {

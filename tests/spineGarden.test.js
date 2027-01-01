@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { spineGarden } from '../src/spineGarden'
+import { spineGarden } from '../src/world/grounds/spineGarden'
 
 const ground = (x, z) => 2 + 0.01 * x - 0.02 * z
 

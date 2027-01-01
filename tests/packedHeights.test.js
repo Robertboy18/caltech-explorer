@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { loadHeights, packHeights, unpackHeights } from '../src/heights'
+import { loadHeights, packHeights, unpackHeights } from '../src/engine/heights'
 import { host, installed, paths, release, storage } from './offlineHarness.js'
 
 const raw = readFileSync('public/data/relief.bin')

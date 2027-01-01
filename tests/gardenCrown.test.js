@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { gardenTree } from '../src/athenaeumPlants'
+import { gardenTree } from '../src/world/athenaeum/athenaeumPlants'
 
 const { abs, cos, hypot, max, min, sin } = Math
 const X = 300.38,

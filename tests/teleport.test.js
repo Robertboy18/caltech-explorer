@@ -1,17 +1,17 @@
-import { lectureHeight } from '../src/lectureTiers'
+import { lectureHeight } from '../src/world/lectures/lectureTiers'
 import { stubRoomCanvas } from './roomCanvas'
-import { interior } from '../src/interiors'
-import { campusRoom } from '../src/campusRooms'
-import { gymPlan } from '../src/braunCourt'
+import { interior } from '../src/interiors/interiors'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { gymPlan } from '../src/world/braun/braunCourt'
 import { expect, test, vi } from 'vitest'
 import { enter, handle, leave, lobby } from '../rooms/state'
 import { ground, indoorBlock, staticBlock, roomExit } from '../rooms/playfield'
 import { acceptLanding } from '../rooms/motion'
-import { atRoomExit } from '../src/roomBoundary'
+import { atRoomExit } from '../src/interiors/roomBoundary'
 import positions from '../rooms/seatPositions.json'
 import { clusters } from '../src/together/markers'
 import { libraryRooms, packPose, validCommand } from '../src/together/protocol'
-import { buildingSpaces, spaceKey } from '../src/buildingSpaces'
+import { buildingSpaces, spaceKey } from '../src/interiors/buildingSpaces'
 
 const now = 120000
 function setup() {

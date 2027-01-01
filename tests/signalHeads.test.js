@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { pedestrianHead, trafficBulbs, trafficHead } from '../src/signalHeads'
+import { pedestrianHead, trafficBulbs, trafficHead } from '../src/world/grounds/signalHeads'
 
 const AT = [12, 5, -7]
 const YAWS = [0, Math.PI / 2, Math.PI, -Math.PI / 2]

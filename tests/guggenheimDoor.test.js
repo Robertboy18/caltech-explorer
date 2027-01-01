@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 const L = 11 * 5.85
 const middle = L / 2

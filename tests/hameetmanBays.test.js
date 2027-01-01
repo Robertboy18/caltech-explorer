@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hameetman } from '../src/hameetman'
+import { hameetman } from '../src/world/hameetman/hameetman'
 
 const X = 0,
   Y = 1,

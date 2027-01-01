@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { catalog, interior, nearby } from '../src/interiors'
-import { hasInterior, roomEvidence } from '../src/photoCatalog'
-import { pageLandings, pageDoorAt } from '../src/northPorch'
+import { catalog, interior, nearby } from '../src/interiors/interiors'
+import { hasInterior, roomEvidence } from '../src/map/photoCatalog'
+import { pageLandings, pageDoorAt } from '../src/world/houses/northPorch'
 import { approaches } from '../src/wayfinding/approaches'
-import { parseView, viewLink } from '../src/viewPose'
+import { parseView, viewLink } from '../src/app/viewPose'
 import { stubRoomCanvas } from './roomCanvas'
-import { pageHall } from '../src/houseRooms'
+import { pageHall } from '../src/world/houses/houseRooms'
 import raw from '../public/data/campus.json'
 
 const rooms = catalog(structuredClone(raw).buildings, [])

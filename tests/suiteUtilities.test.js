@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { plaster } from '../src/bechtelFixtures'
-import { roomKit } from '../src/roomKit'
-import { bechtelSpaces } from '../src/bechtelRooms'
+import { plaster } from '../src/world/bechtel/bechtelFixtures'
+import { roomKit } from '../src/interiors/roomKit'
+import { bechtelSpaces } from '../src/world/bechtel/bechtelRooms'
 import { stubRoomCanvas } from './roomCanvas'
 
 beforeEach(stubRoomCanvas)

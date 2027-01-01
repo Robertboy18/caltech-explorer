@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
-const source = readFileSync('src/offline-worker.js', 'utf8')
+const source = readFileSync('src/app/offline-worker.js', 'utf8')
 const scope = 'https://example.test/campus/'
 const revision = 'a'.repeat(20)
 const files = ['index.html', 'assets/app.js', 'data/events.json', 'data/relief.bin', 'data/heights.packed']

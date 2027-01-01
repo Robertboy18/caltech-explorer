@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { entranceLetters } from '../src/entranceLetters'
+import { entranceLetters } from '../src/world/grounds/entranceLetters'
 
 const painted = []
 beforeAll(() => {

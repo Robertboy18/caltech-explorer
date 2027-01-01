@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tolmanTables } from '../src/tolmanTables'
+import { tolmanTables } from '../src/world/tolman/tolmanTables'
 
 const slope = (x, z) => 5.039 + (x + 95.58) * 0.008 + (z + 225.48) * 0.004
 const grade = slope(-95.58, -225.48)

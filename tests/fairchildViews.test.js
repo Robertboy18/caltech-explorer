@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { Box3, Matrix4, Raycaster, ShaderLib, Vector3 } from 'three'
-import { fairchildRoom } from '../src/fairchildRoom'
+import { fairchildRoom } from '../src/world/fairchild/fairchildRoom'
 import { stubRoomCanvas } from './roomCanvas'
 
 let service, study

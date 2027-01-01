@@ -1,13 +1,13 @@
 // Offline review tooling. Nothing in the app imports this module.
-import { broadSite } from '../broadCafe'
-import { placeBuilding } from '../foundations'
-import { catalog } from '../interiors'
-import { directory } from '../directory'
-import { waterEdges } from '../water'
+import { broadSite } from '../world/broad/broadCafe'
+import { placeBuilding } from '../world/kit/foundations'
+import { catalog } from '../interiors/interiors'
+import { directory } from '../map/directory'
+import { waterEdges } from '../gameplay/water'
 import { approaches } from '../wayfinding/approaches'
-import { libraryFloors } from '../fairchildPlan'
-import { roomKey } from '../roomKey'
-import { roomEvidence } from '../photoCatalog'
+import { libraryFloors } from '../world/fairchild/fairchildPlan'
+import { roomKey } from '../interiors/roomKey'
+import { roomEvidence } from '../map/photoCatalog'
 import { modelIndex, nearestFootprint, roomLabel } from './records'
 
 const historicalExtras = new Set([355, 356, 357, 440, 685])
@@ -126,9 +126,9 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
           status: key === '053' ? 'unverified' : 'estimated' }))
       if (key === '043') for (const floor of libraryFloors) {
         if (floor.key === key) continue
-        floors.push(item('floor/' + floor.key, 'src/fairchildPlan.js',
+        floors.push(item('floor/' + floor.key, 'src/world/fairchild/fairchildPlan.js',
           'Does this level match its floor plan and a dated view?', { key: floor.key, title: floor.title }))
-        links.push(item('link/' + floor.key, 'src/fairchildPlan.js', 'Check both floor transfers.',
+        links.push(item('link/' + floor.key, 'src/world/fairchild/fairchildPlan.js', 'Check both floor transfers.',
           { kind: 'library floor', from: key, to: floor.key, view: '#inside-' + floor.key, status: 'estimated' }))
       }
     }
@@ -144,7 +144,7 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
           status: key === '051-4' ? 'unverified' : 'estimated' }))
       const threshold = thresholds[key]
       links.push(threshold
-        ? item('link/' + key, 'src/places.js', 'Walk both ways and compare the shared threshold.',
+        ? item('link/' + key, 'src/map/places.js', 'Walk both ways and compare the shared threshold.',
           { ...threshold, to: key, status: 'estimated' })
         : item('link/' + key, source, 'Seek a continuous walk or plan before connecting.',
           { from: code, to: key, kind: 'picker only', status: 'unverified' }))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lindePortal, lindeWest } from '../src/lindePortal'
+import { lindePortal, lindeWest } from '../src/world/linde/lindePortal'
 
 const center = 2.98,
   edge = 6.02,

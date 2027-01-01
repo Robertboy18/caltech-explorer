@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { facade } from '../src/campus'
-import { mooreEnd } from '../src/mooreEnd'
+import { facade } from '../src/world/kit/campus'
+import { mooreEnd } from '../src/world/bechtel/mooreEnd'
 
 const wall = { x: 107.89, z: -276.735, base: 4.2, left: 100.46, right: 115.32, top: 12.35 }
 const screen = { left: 106, right: 111.35, foot: 4.11, head: 12.1 }

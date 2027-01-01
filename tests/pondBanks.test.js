@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { rockGarden, pondLevel, pondRing, basking } from '../src/garden'
-import { pondDeck } from '../src/pondBridges'
-import { inside } from '../src/polygons'
+import { Batch } from '../src/engine/build'
+import { rockGarden, pondLevel, pondRing, basking } from '../src/world/throop/garden'
+import { pondDeck } from '../src/world/throop/pondBridges'
+import { inside } from '../src/engine/polygons'
 import data from '../public/data/campus.json'
 import {grid} from './terrainFixture'
 

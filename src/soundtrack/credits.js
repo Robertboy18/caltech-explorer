@@ -1,4 +1,4 @@
-import { modal } from '../ui'
+import { modal } from '../app/ui'
 import { tracks } from './tracks'
 
 const licences = {

@@ -1,10 +1,10 @@
 import { Scene } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
-import { friendship, friends } from '../src/friends'
-import { friendPoints } from '../src/friendPins'
-import { atlasPositions } from '../src/mapPins'
-import { chat, friendLines, student, studentCount } from '../src/students'
-import { walkers } from '../src/walkers'
+import { friendship, friends } from '../src/gameplay/friends'
+import { friendPoints } from '../src/map/friendPins'
+import { atlasPositions } from '../src/map/mapPins'
+import { chat, friendLines, student, studentCount } from '../src/gameplay/students'
+import { walkers } from '../src/gameplay/walkers'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -37,7 +37,7 @@ test('friends saved on an earlier visit are listed on the next one', async () =>
     setItem: (k, v) => saved.set(k, v),
   })
   vi.resetModules()
-  const later = await import('../src/friends')
+  const later = await import('../src/gameplay/friends')
   expect([...later.friends(studentCount)]).toEqual([3])
 })
 

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import source from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, occupied, obscured, roofAt, inside } from '../src/geo'
-import { flightRoofs } from '../src/flightRoofs'
-import { panelBanks } from '../src/roofDetails'
-import { oliveLabFace } from '../src/oliveLabs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, occupied, obscured, roofAt, inside } from '../src/gameplay/geo'
+import { flightRoofs } from '../src/world/galcit/flightRoofs'
+import { panelBanks } from '../src/world/kit/roofDetails'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 function site(code) {
   const b = structuredClone(source.buildings.find(o => o.code === code))

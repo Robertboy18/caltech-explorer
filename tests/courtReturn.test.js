@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { alignPaths } from '../src/alignPaths'
-import { createContacts } from '../src/contacts'
-import { canRide } from '../src/motion'
-import { obstruction } from '../src/navigation'
-import { diningCourt } from '../src/plazas'
-import { stepIndex, walkingSurface } from '../src/stairs'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { createContacts } from '../src/gameplay/contacts'
+import { canRide } from '../src/gameplay/motion'
+import { obstruction } from '../src/gameplay/navigation'
+import { diningCourt } from '../src/world/grounds/plazas'
+import { stepIndex, walkingSurface } from '../src/gameplay/stairs'
 import { grid, survey } from './terrainFixture'
 
 const height = grid.elevation
@@ -228,7 +228,7 @@ test('the exposed soil meets the terrain before either end of the rim is walkabl
 })
 
 test('the return and its narrow verge stay free of procedural plants', async () => {
-  const { plantingMask } = await import('../src/planting')
+  const { plantingMask } = await import('../src/world/grounds/planting')
   const mask = plantingMask({ ...data, paths: alignPaths(data.paths) })
   for (const [x, z] of [
     [131.7, 10.84],

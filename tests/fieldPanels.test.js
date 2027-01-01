@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { fieldPanels } from '../scripts/field-panels.mjs'
-import { diamondRails, fieldBarrier } from '../src/fields'
+import { diamondRails, fieldBarrier } from '../src/world/athletics/fields'
 import { grid } from './terrainFixture'
 
 test('the actual narrow planter ring keeps an open turning apron outside its diagonal',()=>{

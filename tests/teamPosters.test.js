@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { teamPosters } from '../src/braunFinish'
+import { teamPosters } from '../src/world/braun/braunFinish'
 
 afterEach(() => vi.unstubAllGlobals())
 

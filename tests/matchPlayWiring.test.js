@@ -5,7 +5,7 @@ import { matchPlay } from '../src/matchPlay/index.js'
 import { SAVE_KEY } from '../src/matchPlay/save.js'
 import { FLAGS } from '../src/match/wire.js'
 import { court, yawFromFace } from '../src/match/court.js'
-import { toPitch, toWorld } from '../src/soccer.js'
+import { toPitch, toWorld } from '../src/gameplay/soccer.js'
 import { memory } from './matchPlayRig.js'
 import { field, game } from './matchPlayWiringRig.js'
 

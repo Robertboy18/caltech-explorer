@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { grid, walk } from './terrainFixture'
-import { obstruction, flightBlocked } from '../src/navigation'
-import { fieldBarrier } from '../src/fields'
-import { stairLevel } from '../src/world/fieldStairPlan'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
+import { fieldBarrier } from '../src/world/athletics/fields'
+import { stairLevel } from '../src/world/athletics/fieldStairPlan'
 
 const clear = () => false
 const blocked = (x,z,ride=false) => obstruction(clear,clear,walk,x,z,undefined,ride)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { steeleWalk, steeleWalkBoxes } from '../src/steeleWalk'
-import { streetBarrier } from '../src/wilsonLabs'
+import { steeleWalk, steeleWalkBoxes } from '../src/world/steele/steeleWalk'
+import { streetBarrier } from '../src/world/wilson/wilsonLabs'
 
 // Sloping ground, so sampling anywhere but (99, -75) shifts every height.
 const ground = (x, z) => x * 0.01 + z * 0.02

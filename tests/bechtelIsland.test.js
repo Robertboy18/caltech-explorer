@@ -1,8 +1,8 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import * as T from 'three'
-import { roomKit } from '../src/roomKit'
-import { commons } from '../src/bechtelCommons'
-import { bechtelSpaces } from '../src/bechtelRooms'
+import { roomKit } from '../src/interiors/roomKit'
+import { commons } from '../src/world/bechtel/bechtelCommons'
+import { bechtelSpaces } from '../src/world/bechtel/bechtelRooms'
 
 import { stubRoomCanvas } from './roomCanvas'
 

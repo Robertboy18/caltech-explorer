@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid, walk } from './terrainFixture'
-import { buildingIndex, settledAltitude, roofAt } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
+import { buildingIndex, settledAltitude, roofAt } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { clearance, heading } from '../src/wayfinding/journey'
-import { obstruction, flightBlocked } from '../src/navigation'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
 import { ground, arrivalBlock, staticBlock, flightBlock } from '../rooms/playfield.js'
 
 const entries = data.buildings.map((o) => {

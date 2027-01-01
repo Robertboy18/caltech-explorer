@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { facadeBay } from '../src/facades'
-import { profiles } from '../src/profiles'
+import { facadeBay } from '../src/world/houses/facades'
+import { profiles } from '../src/world/kit/profiles'
 import data from '../public/data/campus.json'
 
 const base = -0.821,

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cafe, resetCafeOrder } from '../src/cafe'
-import { campusShifts } from '../src/walkers'
-import { soundtrack } from '../src/music'
+import { cafe, resetCafeOrder } from '../src/gameplay/cafe'
+import { campusShifts } from '../src/gameplay/walkers'
+import { soundtrack } from '../src/audio/music'
 
 afterEach(() => {
   resetCafeOrder()

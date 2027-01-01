@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { expect, test } from 'vitest'
-import photos from '../src/interiorPhotos.json'
+import photos from '../src/map/interiorPhotos.json'
 
 test('the standalone interior CSV reads the same photo catalogue as the browser', async () => {
   const { stdout } = await promisify(execFile)(process.execPath, ['scripts/interior-index.mjs'])

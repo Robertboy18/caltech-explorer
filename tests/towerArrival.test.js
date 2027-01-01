@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { facade } from '../src/campus'
-import { isWindow, reflects } from '../src/glazing'
-import { techHub } from '../src/hallFront'
-import { hall } from '../src/hallPlan'
+import { facade } from '../src/world/kit/campus'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { techHub } from '../src/world/hall/hallFront'
+import { hall } from '../src/world/hall/hallPlan'
 import { grid } from './terrainFixture'
 
 const base = grid.elevation(...hall.terrace)

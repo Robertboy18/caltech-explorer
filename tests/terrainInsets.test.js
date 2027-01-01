@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { Mesh, Scene, Vector3, Raycaster } from 'three'
-import { terrainBuffers, terrainGrid, surveyNormals } from '../src/terrainGrid'
-import { groundTiles } from '../src/groundTiles'
-import { ranges } from '../src/distance'
+import { terrainBuffers, terrainGrid, surveyNormals } from '../src/engine/terrainGrid'
+import { groundTiles } from '../src/engine/groundTiles'
+import { ranges } from '../src/engine/distance'
 
 const x = Array.from({ length: 46 }, (_, i) => i - 20)
 const z = Array.from({ length: 32 }, (_, i) => i - 14)

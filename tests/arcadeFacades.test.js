@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { facadeBay } from '../src/facades'
-import { streetFace } from '../src/wilsonLabs'
-import { admissions } from '../src/admissions'
-import { labFront, wellBarrier } from '../src/labCourt'
+import { facadeBay } from '../src/world/houses/facades'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
+import { admissions } from '../src/world/other/admissions'
+import { labFront, wellBarrier } from '../src/world/other/labCourt'
 
 function geometry(x){
   const planes=[], boxes=[], quads=[]

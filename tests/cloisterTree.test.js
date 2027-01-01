@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { cloisterTrees, plantCloister } from '../src/cloister'
+import { cloisterTrees, plantCloister } from '../src/world/houses/cloister'
 
 test('the south garden has four crowns in the surveyed clusters and a clear central walk',()=>{
  const trees=[...cloisterTrees,[140,19,0,6.3]]

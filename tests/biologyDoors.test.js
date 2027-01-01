@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { placeBuilding } from '../src/foundations'
-import { mallHall } from '../src/mallHalls'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { mallHall } from '../src/world/baxter/mallHalls'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

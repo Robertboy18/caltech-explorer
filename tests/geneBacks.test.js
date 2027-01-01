@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
-import { genePool, promenade } from '../src/genePool'
+import { genePool, promenade } from '../src/world/grounds/genePool'
 
 // The fountain jets are not part of the planting.
-vi.mock('../src/flow', () => ({ jets: () => ({ stream() {}, build() {} }) }))
+vi.mock('../src/world/grounds/flow', () => ({ jets: () => ({ stream() {}, build() {} }) }))
 
 // Sloped so that a slab set from the wrong grade cannot pass.
 const ground = (x, z) => 3.9 + 0.01 * (x + 80) + 0.02 * (z + 166)

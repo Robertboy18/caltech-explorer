@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { Scene } from 'three'
-import { obstruction } from '../src/navigation'
+import { obstruction } from '../src/gameplay/navigation'
 import data from '../public/data/campus.json'
 import { grid, steps, treads, walk } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, roofAt, settledAltitude } from '../src/geo'
-import { entranceLetters } from '../src/entranceLetters'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { entranceLetters } from '../src/world/grounds/entranceLetters'
 
 function placed(code) {
   const o = structuredClone(data.buildings.find((b) => b.code === code))

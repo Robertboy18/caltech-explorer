@@ -6,8 +6,8 @@ import * as T from 'three'
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
 try {
   const { grid } = await vite.ssrLoadModule('/tests/terrainFixture.js')
-  const { ranges, tileMesh } = await vite.ssrLoadModule('/src/distance.js')
-  const { groundTiles } = await vite.ssrLoadModule('/src/groundTiles.js')
+  const { ranges, tileMesh } = await vite.ssrLoadModule('/src/engine/distance.js')
+  const { groundTiles } = await vite.ssrLoadModule('/src/engine/groundTiles.js')
   const g = new T.BufferGeometry()
   g.setAttribute('position', grid.p)
   g.setIndex(new T.BufferAttribute(grid.index, 1))

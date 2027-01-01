@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { fieldVerge, pavilionPlants, fieldAgaves } from '../src/fieldGarden'
+import { fieldVerge, pavilionPlants, fieldAgaves } from '../src/world/athletics/fieldGarden'
 import { grid } from './terrainFixture'
 
 const g = grid.elevation

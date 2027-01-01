@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { oliveLabFace } from '../src/oliveLabs'
+import { oliveLabFace } from '../src/world/galcit/oliveLabs'
 
 const length = 63.8,
   pitch = length / 17,

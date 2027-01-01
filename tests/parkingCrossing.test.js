@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
+import { Batch } from '../src/engine/build'
 import { grid, walk } from './terrainFixture'
-import { flightBlocked, obstruction } from '../src/navigation'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { garageFront } from '../src/p3'
+import { garageFront } from '../src/world/athletics/p3'
 
 test('the low refuge on the P3 drive tops out at the B23 concrete returns',()=>{
   const b = new Batch()

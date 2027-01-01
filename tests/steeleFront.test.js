@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
-import { northHolliston } from '../src/northHolliston'
-import { createContacts } from '../src/contacts'
-import { flightBlocked } from '../src/navigation'
+import { northHolliston } from '../src/world/north/northHolliston'
+import { createContacts } from '../src/gameplay/contacts'
+import { flightBlocked } from '../src/gameplay/navigation'
 import { grid } from './terrainFixture'
-import { stepIndex } from '../src/stairs'
+import { stepIndex } from '../src/gameplay/stairs'
 
 const base=4, glass='#27343b', ivory='#faf8f0', shutter='#304639'
 

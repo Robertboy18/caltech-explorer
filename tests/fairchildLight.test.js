@@ -1,15 +1,15 @@
 import { afterEach, test, expect, vi } from 'vitest'
-import { libraryFloor } from '../src/fairchildFloor'
+import { libraryFloor } from '../src/world/fairchild/fairchildFloor'
 
 // Record the drawing commands rather than rasterizing them.
 const log = vi.hoisted(() => ({ ops: [] }))
-vi.mock('../src/roomKit', () => ({
+vi.mock('../src/interiors/roomKit', () => ({
   painted: (w, h, draw) => {
     draw(document.createElement('canvas').getContext('2d'), w, h)
     return null
   },
 }))
-vi.mock('../src/roomDetails', () => ({
+vi.mock('../src/interiors/roomDetails', () => ({
   pool: (c, x, z, rx, rz, style) => log.ops.push({ kind: 'pool', x, z, rx, rz, style }),
 }))
 

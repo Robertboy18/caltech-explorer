@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { poolView } from '../src/poolView'
-import { pondLevel } from '../src/garden'
+import { poolView } from '../src/engine/poolView'
+import { pondLevel } from '../src/world/throop/garden'
 
 const tile = (x, y, z) => {
   const g = new T.BoxGeometry(1, 1, 1).translate(x, y, z)

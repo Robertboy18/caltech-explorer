@@ -1,8 +1,8 @@
 // The match ball as drawn: it rolls the way it travels, bobs as it is carried,
 // has a shadow, and shows through whatever hides it.
 import * as T from 'three'
-import { ballRadius, toWorld } from '../soccer.js'
-import { ballMesh } from '../soccerPlay.js'
+import { ballRadius, toWorld } from '../gameplay/soccer.js'
+import { ballMesh } from '../gameplay/soccerPlay.js'
 
 // Carried faster than this, it hops a little with each stride.
 const walking = 1, hop = 0.06, strides = 4

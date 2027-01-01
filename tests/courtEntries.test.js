@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { admissions } from '../src/admissions'
-import { kellogg } from '../src/quads'
+import { admissions } from '../src/world/other/admissions'
+import { kellogg } from '../src/world/other/quads'
 import { approaches } from '../src/wayfinding/approaches'
 import { grid } from './terrainFixture'
 import { data } from './visitFixture'

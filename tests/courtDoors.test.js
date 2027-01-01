@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courtDoors } from '../src/courtDoors.js'
+import { courtDoors } from '../src/world/bechtel/courtDoors.js'
 
 const EPS = 1e-6
 const WALL = -286
@@ -81,7 +81,7 @@ describe('court door detail', () => {
 })
 
 it('wraps the end glazing around the west corner and matches it in the dining view', async()=>{
-  const { courtGallery } = await import('../src/courtGallery')
+  const { courtGallery } = await import('../src/world/bechtel/courtGallery')
   for (const compact of [false,true]) {
     const pieces=[]
     courtGallery((x,y,z,w,h,d,tint)=>pieces.push({x,y,z,w,h,d,tint}),undefined,undefined,compact)

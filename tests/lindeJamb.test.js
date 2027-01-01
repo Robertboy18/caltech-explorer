@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { Batch } from '../src/build'
-import { lindeCourt } from '../src/lindeCourt'
-import { placeBuilding } from '../src/foundations'
-import { createContacts } from '../src/contacts'
+import { Batch } from '../src/engine/build'
+import { lindeCourt } from '../src/world/linde/lindeCourt'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { createContacts } from '../src/gameplay/contacts'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 

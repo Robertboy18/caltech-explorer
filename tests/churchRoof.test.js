@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import source from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, settledAltitude, occupied, roofAt, inside } from '../src/geo'
-import { flightRoofs } from '../src/flightRoofs'
-import { churchFront } from '../src/chemistry'
-import { streetFace } from '../src/wilsonLabs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, settledAltitude, occupied, roofAt, inside } from '../src/gameplay/geo'
+import { flightRoofs } from '../src/world/galcit/flightRoofs'
+import { churchFront } from '../src/world/chemistry/chemistry'
+import { streetFace } from '../src/world/wilson/wilsonLabs'
 
 const o = structuredClone(source.buildings.find((b) => b.code === '029'))
 placeBuilding(o, grid.elevation)
@@ -90,7 +90,7 @@ test.each([
   [-200, 12, 11.1],
   [-175, 8, 15.4],
 ])('flights and saved views respect the projecting coping at %f,%f', async (x, z, y) => {
-  const { flightBlocked } = await import('../src/navigation')
+  const { flightBlocked } = await import('../src/gameplay/navigation')
   const wet = () => false
   expect(inside(o.p, x, z)).toBe(false)
   expect(flightBlocked(at, wet, dry, x, z, y)).toBeTruthy()
