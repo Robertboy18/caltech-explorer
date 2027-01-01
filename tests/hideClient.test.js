@@ -358,6 +358,61 @@ test('name tags go, and visitors are drawn to the sight range, during a round', 
   peers.sync(null)
 })
 
+test('a hider out of sight keeps their figure, and nothing of where they were', () => {
+  const tag = { remove: vi.fn(), style: { setProperty() {} }, hidden: true }
+  vi.stubGlobal('document', {
+    createElement: () => tag,
+    querySelector: () => ({ append: vi.fn() }),
+  })
+  const scene = new T.Scene()
+  const peers = visitors({
+    scene, cam: new T.PerspectiveCamera(), rooms: { location: () => undefined },
+    sight: () => false, fleet: { models: [] }, ground: () => 0,
+  })
+  const pose = { room: '', x: 0, z: -10, y: 0, yaw: 0, mode: 0, pitch: 0 }
+  const me = { room: '', x: 0, z: 0, y: 0 }
+  const player = { id: 2, slot: 1, look: 1, pose }
+  const frame = (players, now) => {
+    const state = { players, carts: [] }
+    peers.sync(state, 1)
+    peers.advance(state, 1, 0.06)
+    peers.draw(state, me, now, 0.06)
+  }
+  frame([player], 0)
+  const figure = scene.children[0]
+  const lost = { ...player, pose: null, away: true, hidden: true }
+  frame([lost], 20)
+  expect(scene.children).toEqual([figure])
+  expect(figure.visible).toBe(false)
+  expect(tag.remove).not.toHaveBeenCalled()
+  expect(peers.position(2)).toBeUndefined()
+  expect(peers.velocity(2)).toBeUndefined()
+  // Seen again somewhere else: the same figure, placed there without a slide.
+  frame([{ ...player, pose: { ...pose, x: 4 }, away: false, hidden: false }], 40)
+  expect(scene.children).toEqual([figure])
+  expect(figure.visible).toBe(true)
+  expect(peers.position(2).x).toBe(4)
+  // Someone who has gone for any other reason is let go of.
+  frame([{ ...player, pose: null, away: true }], 60)
+  expect(scene.children).toHaveLength(0)
+  expect(tag.remove).toHaveBeenCalledOnce()
+})
+
+test('the results say who left, not that they were never found', () => {
+  const t = setup()
+  t.client.sync(record({
+    phase: 'reveal', until: 52000, out: { 3: 'left' }, scores: { 1: 0, 2: 25 },
+  }), 2)
+  const rows = hide.round().result
+  expect(rows.find((row) => row.name === 'Pulsar')).toMatchObject({ out: 'left' })
+  expect(rows.find((row) => row.name === 'Comet')).not.toHaveProperty('out')
+  const root = fakeRoot()
+  hideHud(root).draw(hide.round())
+  const said = byId(root, 'hideResult').textContent
+  expect(said).toContain('left')
+  expect(said.match(/never found/g)).toHaveLength(1)
+})
+
 // The banner, blindfold and results.
 
 const shown = (round) => ({

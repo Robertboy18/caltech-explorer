@@ -113,6 +113,9 @@ export function practice({
   // The computer seeker's own memory.
   let plan = [],
     search = null,
+    // Where `search` is headed, and where a chase last found no way to.
+    sought = null,
+    noWay = null,
     goal = null,
     look = lookFor,
     noticed = 0,
@@ -187,13 +190,17 @@ export function practice({
     if (ways.clear(bot, to)) {
       plan = [to]
       search = null
-    } else search ??= ways.seek(bot, to)
+    } else if (!search) {
+      search = ways.seek(bot, to)
+      sought = to
+    }
   }
   function think() {
     const step = search?.next()
     if (!step?.done) return
     search = null
     plan = step.value ?? []
+    if (!step.value) noWay = sought
   }
 
   function walk(bot, speed, seconds, player) {
@@ -257,6 +264,7 @@ export function practice({
     } else noticed = Math.max(0, noticed - seconds)
     if (!chasing && noticed >= reaction - 1e-9) {
       chasing = true
+      noWay = null
       drop()
     }
     think()
@@ -267,7 +275,8 @@ export function practice({
         if ((!plan.length && !search) || apart(goal ?? bot, last) > 1) {
           goal = last
           const near = ways.nearest(last.x, last.z, 3)
-          if (near) go(bot, near)
+          // Searching the same yard again would only fail again.
+          if (near && !(noWay && apart(noWay, near) <= 1)) go(bot, near)
         }
       } else if (!plan.length && !search) {
         chasing = false

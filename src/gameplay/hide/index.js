@@ -5,7 +5,7 @@
 // or { phase: 'lobby'|'hiding'|'seeking'|'reveal',
 //      role: 'seeker'|'hider'|'watching'|null, area, left (ms), hiders (still
 //      hidden), total, note, solo,
-//      result: null | [{ name, seeker, found, points, you }] }
+//      result: null | [{ name, seeker, found, points, you, out? }] }
 import { gait, keepInArea } from '../../rules/hide.js'
 
 let source = null

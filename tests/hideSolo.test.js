@@ -9,6 +9,18 @@ import { areaFor, gait, scoreRound } from '../src/rules/hide'
 import { fakeDoc, find } from './matchDomRig'
 import * as T from 'three'
 
+// Where each computer player's search for a way was headed.
+const sought = vi.hoisted(() => [])
+vi.mock('../src/gameplay/hide/path', async (original) => {
+  const real = await original()
+  return {
+    ...real,
+    pathfinder(options) {
+      const ways = real.pathfinder(options)
+      return { ...ways, seek: (from, to) => (sought.push(to), ways.seek(from, to)) }
+    },
+  }
+})
 vi.mock('../src/activities/huntSession', () => ({ huntSession: () => ({ active: false }) }))
 vi.mock('../src/gameplay/exhibits', () => ({ cart: () => ({}), patrol: () => ({}), craft: () => ({}) }))
 vi.mock('../src/app/ui', () => {
@@ -256,6 +268,24 @@ test('a quarter hint after a minute, whistles from two minutes', () => {
   expect(Math.abs(first.turn)).toBeLessThanOrEqual(Math.PI)
   run(match, 20, player)
   expect(match.round(0).whistle.key).not.toBe(first.key)
+})
+
+test('one it can see but cannot reach is not searched for over and over', () => {
+  const yard = { x: cx, z: cz - 12 }
+  const ring = (x, z) => {
+    const d = Math.max(Math.abs(x - yard.x), Math.abs(z - yard.z))
+    return d > 4 && d < 5
+  }
+  const match = game('hider', { blocked: ring })
+  const inside = standing(yard.x, yard.z)
+  run(match, 30, inside)
+  sought.length = 0
+  run(match, 40, inside)
+  const near = (to) => Math.hypot(to.x - yard.x, to.z - yard.z) < 1
+  expect(sought.filter(near)).toHaveLength(1)
+  // Once they come out it goes after them again.
+  run(match, 10, standing(cx + 2, cz - 6))
+  expect(match.found[1]).toBeDefined()
 })
 
 // The wiring: the games menu, the figures and the shared round.

@@ -46,6 +46,7 @@ export function hideClient({ send, roomNow, name, yaw, place, reveal, conceal, b
         found: !!record.found?.[id],
         points: record.scores?.[id] ?? 0,
         you: id === self,
+        ...(record.out?.[id] && { out: record.out[id] }),
       }))
       .sort((a, b) => b.points - a.points)
 
