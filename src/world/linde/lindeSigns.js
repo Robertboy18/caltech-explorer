@@ -1,3 +1,5 @@
+import { jitter } from '../grounds/bedPieces'
+
 // Caltech Facilities, February 2024 Exterior Signage, pp. 6–8. These
 // are cap heights and gaps, in inches. Approximate widths from page 8.
 // Both portals use the same physical type in the merged wall batch.
@@ -48,20 +50,21 @@ export function lindeBed(u,v) {
   return u > -157 && u < -145 && v > 182.85 && v < 186.7
 }
 
-export function lindeCover(tiles,ground,gardenTile) {
-  for (let i=0;i<30;i++) for(let j=0;j<10;j++) {
-    const u=-156.44+.371*i+.064*Math.sin(i+8*j)
-    const v=183+.334*j+.048*Math.cos(j+5*i)
-    // Bed sprigs have a 1.71 maximum spread times a rotated corner
-    // radius of hypot(.79,.23). Fit even the widest tips in the gap.
-    const edge=Math.max(Math.abs(u-x)-foot/2, Math.abs(v-z)-.175)
-    const clearance=Math.min(edge,186.36-v,u+156.67,-145.27-u)
-    const h=Math.min(.272+.052*Math.sin(i*31+j*13), clearance/1.42)
-    if (h<.128) continue
-    // Fixed rotations and shades leave the rest of the campus seed intact.
-    tiles[gardenTile(u,v)]?.push([u,ground(u,v),v,h,{
-      turn:2.34*i+1.45*j, rise:.92,
-      tint:(i+j)%3 ? [1.36,1.53,2.11] : [1.62,1.67,2.5],
-    }])
+// One continuous mat of star jasmine from the walk to the grey foot, white
+// with flowers at 785-798 s. Pads are [x, y, z, radius, height, turn].
+export function lindeMat(ground) {
+  const pads = []
+  for (let i=0;i<29;i++) for(let j=0;j<9;j++) {
+    const radius=.33+.04*jitter(i+j,3)
+    // Stagger alternate rows so no furrows run through the mat.
+    const u=Math.min(-145.27-radius,Math.max(-156.6+radius,
+      -156.4+.39*i+.19*(j%2)+.16*(jitter(i,j)-.5)))
+    let v=Math.min(186.36-radius,183.08+.37*j+.14*(jitter(j,i)-.5))
+    // Draw the edge of the mat up to the foot without running into it.
+    if (Math.abs(u-x) < foot/2+radius && Math.abs(v-z) < .18+radius)
+      v=z+(v<z ? -1 : 1)*(.18+radius)
+    v=Math.min(186.36-radius,v)
+    pads.push([u,ground(u,v),v,radius,.21+.14*jitter(i,j+7),6.28*jitter(j,i+5)])
   }
+  return pads
 }
