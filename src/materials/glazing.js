@@ -261,6 +261,8 @@ export function glazing(shader, centerGrade) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
+ // The shaded color, before the finish adds its grain and joints.
+ vec3 plain=outgoingLight;
  if(pane>22.5){
    // Soft sky and tree reflections in the granite, with fine mottling
    // that fades before it can shimmer from across the water.
@@ -322,7 +324,9 @@ export function glazing(shader, centerGrade) {
    vec3 sheen=texture2D(environmentStrip,uv,3.).rgb;
    float edge=pow(fresnel,3.);
    float shine=pow(max(0.,ray.y),8.);
-   outgoingLight*=.48+.36*(tiny.a-.5)+.55*(weather.r-.5);
+   // Keep the metal from going black under the lamps.
+   float body=.48+.36*(tiny.a-.5)+.55*(weather.r-.5);
+   outgoingLight*=mix(body,max(body,.7),lamps);
    outgoingLight+=sheen*vec3(.89,.774,.76)*(.048+.26*edge+.187*shine)*(1.-.94*lamps);
    outgoingLight+=vec3(.72,.81,1.)*(.164*shine)*(1.-lamps);
  }else if(pane>12.5){
@@ -460,8 +464,22 @@ export function glazing(shader, centerGrade) {
    }
    outgoingLight*=mix(1.,surface,.45+.55*detail);
    if(glow < -1.)outgoingLight+=lamps*(-glow-1.)*diffuseColor.rgb*vec3(.853,.976,1.039);
-   if(lamps>0. && worldN.y>.5 && glow<=0.)
-     outgoingLight+=lamps*litSurface(pointOnWall,worldN,bumpedWorld,response,diffuseColor.rgb,0.);
+ }
+ // Every opaque finish takes the lamps. Glass reflects, and bulbs and lit
+ // windows (positive glow, or finish 10) already shine.
+ bool glazed=(pane>.5&&pane<1.5)||(pane>4.5&&pane<8.5)||(pane>16.5&&pane<18.5);
+ if(lamps>0. && glow<=0. && !glazed && !(pane>9.5&&pane<10.5)){
+   vec3 luma=vec3(.2126,.7152,.0722);
+   float pattern=clamp(dot(outgoingLight,luma)/max(.0001,dot(plain,luma)),.7,1.4);
+   vec3 albedo=diffuseColor.rgb*pattern;
+   // Floors keep the height of their own level. Blend over sloping faces.
+   float floorness=smoothstep(.35,.65,worldN.y);
+   vec3 lit=vec3(0.);
+   if(floorness>0.)
+     lit+=floorness*litSurface(pointOnWall,worldN,bumpedWorld,response,albedo,0.);
+   if(floorness<1.)
+     lit+=(1.-floorness)*litWall(pointOnWall,worldN,bumpedWorld,albedo);
+   outgoingLight+=lamps*lit;
  }
  ${wallFinish}
  float dayAmount=1.-lamps;

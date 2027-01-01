@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { inside } from '../src/gameplay/geo'
-import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/engine/lighting'
+import {
+  isBulb, lampGlow, lamps, lightMap, poolShader, poolSource, poolUniforms,
+} from '../src/engine/lighting'
 import { mallFurniture } from '../src/world/grounds/plazas'
 import { pathLamps } from '../src/world/grounds/pathLamps'
 import { pondPaving } from '../src/world/grounds/surfaces'
@@ -32,7 +34,7 @@ test('the light map stores the lit window of the grid, with a dark rim', () => {
   const n = 2048
   expect(one.userData.window.z).toBe(n)
   // A lamp lights a few metres. Nothing as large as the grid is allocated.
-  expect(one.image.data.length).toBe(2 * one.image.width * one.image.height)
+  expect(one.image.data.length).toBe(4 * one.image.width * one.image.height)
   expect(one.image.width).toBeLessThan(20)
   // Two lamps need the rectangle that spans both, and no more. The third
   // hangs on the ground and lights nothing.
@@ -45,7 +47,7 @@ test('the light map stores the lit window of the grid, with a dark rim', () => {
   let lit = 0
   for (let b = -10; b <= 10; b++)
     for (let a = -10; a <= 10; a++)
-      for (const channel of [0, 1]) {
+      for (const channel of [0, 1, 2, 3]) {
         const value = lightTexel(one, i + a, j + b, channel)
         expect(lightTexel(both, i + a, j + b, channel)).toBe(value)
         lit += value > 0
@@ -56,9 +58,46 @@ test('the light map stores the lit window of the grid, with a dark rim', () => {
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++)
         if (!x || !y || x === width - 1 || y === height - 1)
-          expect(data[2 * (y * width + x)] + data[2 * (y * width + x) + 1]).toBe(0)
+          expect(data.slice(4 * (y * width + x), 4 * (y * width + x) + 4)
+            .reduce((sum, v) => sum + v, 0)).toBe(0)
   const dark = lightMap([], () => 0, [], true).image
-  expect([dark.width, dark.height, ...dark.data]).toEqual([1, 1, 0, 0])
+  expect([dark.width, dark.height, ...dark.data]).toEqual([1, 1, 0, 0, 0, 0])
+})
+
+// Walls and ceilings have no receiver height. They fade with the rise to the
+// bulb, which the map carries beside the intensity.
+test('each light texel stores the height of its strongest bulb', () => {
+  const map = lightMap([[0, 3, 0], [4, 8, 0]], () => 0)
+  const mid = map.userData.window.z / 2
+  const texel = (i, channel) => lightTexel(map, mid + i, mid, channel)
+  // Byte 115 is 3 m and byte 140 is 8 m, whichever lamp is baked last.
+  expect([texel(0, 2), texel(0, 3)]).toEqual([115, 255])
+  expect([texel(8, 2), texel(8, 3)]).toEqual([140, 255])
+  const reversed = lightMap([[4, 8, 0], [0, 3, 0]], () => 0)
+  expect(reversed.image.data).toEqual(map.image.data)
+  expect([texel(40, 2), texel(40, 3)]).toEqual([0, 0])
+})
+
+test('a floodlight records its height where its throw is the strongest', () => {
+  const map = lightMap([[0, 12, 0, 20, .4], [6, 3, 0]], () => 0)
+  const mid = map.userData.window.z / 2
+  const height = (i) => lightTexel(map, mid + i, mid, 2) / 5 - 20
+  expect(height(-10)).toBe(12)
+  expect(height(12)).toBe(3)
+})
+
+test('planting and parked cars look the lamps up at their own vertices', () => {
+  const shader = {
+    uniforms: {},
+    vertexShader: 'void main(){\n#include <project_vertex>\n}',
+    fragmentShader: 'void main(){\n#include <opaque_fragment>\n}',
+  }
+  lampGlow(shader)
+  expect(shader.uniforms.poolsMap).toBe(lamps.pools)
+  expect(shader.uniforms.lampNight).toBe(lamps.night)
+  expect(shader.vertexShader).toContain('instanceMatrix*lampPoint')
+  expect(shader.fragmentShader.indexOf('lampLight*diffuseColor.rgb'))
+    .toBeLessThan(shader.fragmentShader.indexOf('#include <opaque_fragment>'))
 })
 
 test('the three night shaders share the window with the map', () => {

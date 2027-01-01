@@ -86,7 +86,7 @@ test('the low rosettes are blue-green and tall ones darker, without replacing th
     if (isAccent(p)) assert.ok(c.g < 0.9 && c.r < 0.8)
     else assert.ok(c.b > c.r && c.g > 1)
   })
-  const shader = { fragmentShader: '#include <fog_fragment>' }
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <fog_fragment>' }
   bed.material.onBeforeCompile(shader)
   assert.match(shader.fragmentShader, /fogColor/)
 })

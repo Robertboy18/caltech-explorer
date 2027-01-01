@@ -16,7 +16,7 @@ import { diamondGarden, plantDiamond, diamondWalk } from '../world/athletics/dia
 import { mallHall } from '../world/baxter/mallHalls'
 import { finishShader, finishTable } from '../materials/finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
-import { isBulb, windowGlow, lightMap, poolShader, poolSource, poolUniforms } from './lighting'
+import { isBulb, windowGlow, lightMap, poolShader, poolUniforms, lamps } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from '../world/other/wellness'
 import { downs, labTrees } from '../world/other/downs'
 import { cahill } from '../world/cahill/cahill'
@@ -192,8 +192,8 @@ const mat = new T.MeshLambertMaterial({
   vertexColors: true,
   side: T.DoubleSide,
 })
-export const nightLight = { value: 0 }
-const poolsMap = poolSource()
+export const nightLight = lamps.night
+const poolsMap = lamps.pools
 const localGrade = { value: null }
 const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze

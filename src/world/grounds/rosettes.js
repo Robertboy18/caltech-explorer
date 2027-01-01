@@ -6,6 +6,7 @@ import { inStrip } from '../bechtel/northCourt'
 import { inChenBed } from '../wilson/wilsonMarkers'
 import { clipped } from '../../engine/distance'
 import { haze } from '../../materials/detail'
+import { lampGlow } from '../../engine/lighting'
 
 // The Lura entrance beds have blue-green agave rosettes among low grasses.
 // Each folded leaf rises out of the shaded crown, fans out and tapers to
@@ -77,7 +78,10 @@ function gateBed(ground) {
 export function rosettes(scene, tiles, ground, accents = []) {
   const geo = agaveGeometry()
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  mat.onBeforeCompile = haze
+  mat.onBeforeCompile = (s) => {
+    haze(s)
+    lampGlow(s)
+  }
   const obj = new T.Object3D()
   const clusters = {}
   for (const [key,samples] of Object.entries(tiles)) {
