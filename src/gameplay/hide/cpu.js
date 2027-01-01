@@ -5,6 +5,7 @@ import {
 } from '../../rules/hide.js'
 import { nicknames } from '../../together/protocol.js'
 import { pathfinder } from './path.js'
+import { alongWay, traceWay } from './trail.js'
 import { foundText, hintText, missText, statusLine } from './hud.js'
 
 const you = 1
@@ -20,6 +21,8 @@ const lookFor = 1.8,
   turnRate = 8
 // The longest stride checked in one piece.
 const stride = 0.2
+// Closer in height than half a floor, there is no floor between two people.
+const halfFloor = 1.4
 const noteFor = 4000,
   whistleFor = 5000
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -123,6 +126,11 @@ export function practice({
     last = null,
     heard = null
   const visited = new Set()
+  // The visitor's way up off the ground, that way as the seeker last saw it,
+  // and how far the seeker has gone along it.
+  let way = [],
+    lead = [],
+    climbed = []
 
   const name = (id) => (id === you ? 'You' : bots.find((b) => b.id === id)?.name)
   const say = (text) => (note = { text, until: elapsed + noteFor })
@@ -203,6 +211,23 @@ export function practice({
     if (!step.value) noWay = sought
   }
 
+  // Not through a person, though someone a floor away is not in the way.
+  function crowds(bot, to, player) {
+    const gap = apart(to, player)
+    return Math.abs(player.y - bot.y) < 1 && gap < berth && gap < apart(bot, player)
+  }
+
+  // Off the ground there is only the way up and the way back down.
+  function climb(bot, seconds, player, visible) {
+    const { x, z } = bot
+    climbed = alongWay(bot, climbed, lead, gait.run * seconds, (to) => crowds(bot, to, player))
+    const moved = apart(bot, { x, z }) > 1e-6
+    if (moved && !visible) turn(bot, bearingTo({ x, z }, bot), seconds)
+    if (!lead.length && climbed.length === 1) climbed = []
+    // As far as it can go, and nobody in sight: back down.
+    else if (!moved && !visible) lead = []
+  }
+
   function walk(bot, speed, seconds, player) {
     if (plan.length) turn(bot, bearingTo(bot, plan[0]), seconds)
     let left = speed * seconds
@@ -215,9 +240,8 @@ export function practice({
       }
       const step = Math.min(left, d, stride)
       const to = { x: bot.x + ((next.x - bot.x) * step) / d, z: bot.z + ((next.z - bot.z) * step) / d }
-      const gap = apart(to, player)
       // Not through a wall, and not through a person.
-      if ((gap < berth && gap < apart(bot, player)) || !ways.clear(bot, to)) {
+      if (crowds(bot, to, player) || !ways.clear(bot, to)) {
         plan = []
         break
       }
@@ -268,13 +292,27 @@ export function practice({
       drop()
     }
     think()
+    if (chasing && visible) {
+      lead = way.length > 1 ? way : []
+      turn(bot, bearingTo(bot, player), seconds)
+      // Up a stair, it has to get to their floor: the reach of a tag goes further.
+      const level = way.length < 2 || Math.abs(player.y - bot.y) < halfFloor
+      if (level && inTagReach(bot, player)) return catchOne(you, bot.id)
+    }
+    if (climbed.length) return climb(bot, seconds, player, visible)
     if (chasing) {
+      // Up a stair, the chase makes for the foot of the way they took.
+      const up = lead.length > 1
+      const foot = up && ways.nearest(lead[0].x, lead[0].z, 3)
+      if (foot && apart(bot, foot) < 0.5) {
+        drop()
+        return climb(bot, seconds, player, visible)
+      }
+      const mark = up ? lead[0] : last
       if (visible) {
-        turn(bot, bearingTo(bot, player), seconds)
-        if (inTagReach(bot, player)) return catchOne(you, bot.id)
-        if ((!plan.length && !search) || apart(goal ?? bot, last) > 1) {
-          goal = last
-          const near = ways.nearest(last.x, last.z, 3)
+        if ((!plan.length && !search) || apart(goal ?? bot, mark) > 1) {
+          goal = mark
+          const near = ways.nearest(mark.x, mark.z, 3)
           // Searching the same yard again would only fail again.
           if (near && !(noWay && apart(noWay, near) <= 1)) go(bot, near)
         }
@@ -282,6 +320,7 @@ export function practice({
         chasing = false
         noticed = 0
         goal = null
+        lead = []
         look = lookFor
         return
       }
@@ -314,6 +353,7 @@ export function practice({
       if (phase === 'done') return
       elapsed += Math.round(seconds * 1000)
       for (const bot of bots) bot.travel = 0
+      if (!seeking) way = traceWay(way, player, ground)
       if (phase === 'hiding') {
         if (elapsed - since >= times.hiding) {
           phase = 'seeking'
