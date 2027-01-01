@@ -1,7 +1,7 @@
 // The upper walks and stairs of the Catalina apartments, which the room's single
 // ground does not hold. The plan and the footing on it are the code a walker's
 // own screen runs.
-import { accessPlan, catalinaWalk, inCatalina } from '../src/world/catalina/catalinaAccess.js'
+import { accessPlan, catalinaWalk } from '../src/world/catalina/catalinaAccess.js'
 import { ground } from './playfield.js'
 
 // Each wing with walkways, as the campus builds it (tests/catalina.test.js):
@@ -37,47 +37,5 @@ export const walkways = accessPlan(
 // The room has no guard rails to weigh, only the floors.
 const clear = { hits: () => false }
 
-// Poses travel to the centimetre, which can round a walker over the edge of a
-// tread or a walkway.
-const rounding = [[0, 0], [0.01, 0], [-0.01, 0], [0, 0.01], [0, -0.01]]
-function floorAt(x, z, y) {
-  for (const [u, v] of rounding) {
-    const floor = catalinaWalk(walkways, x + u, z + v, y, clear)
-    if (Number.isFinite(floor)) return floor
-  }
-}
-
 /** Whether a walker claiming height `y` is standing on a walkway or a stair. */
-export const onWalkway = (x, z, y) => floorAt(x, z, y) !== undefined
-
-// Higher than this over the ground, a walker is up a flight: their own screen
-// lets them step off one only from its lowest treads, and no height allowed on
-// the ground comes to as much.
-const raised = 1.05
-const upstairs = (x, z, y) => y - ground(x, z) > raised
-
-// No longer than a tread is deep, so that none is stepped over.
-const stride = 0.12
-
-/**
- * Where the walker's own footing leads, followed in a straight line from where
- * they were last accepted. A level is only left by way of its stair.
- * @returns {{y: number, on: boolean, upstairs: boolean} | undefined} undefined
- *   away from every walkway; `on` is whether the walk ends on one or a stair.
- */
-export function follow(from, x, z) {
-  if (!inCatalina(from.x, from.z) && !inCatalina(x, z)) return
-  const strides = Math.max(1, Math.ceil(Math.hypot(x - from.x, z - from.z) / stride))
-  let y = from.y,
-    on = false
-  for (let i = 1; i <= strides; i++) {
-    const u = from.x + ((x - from.x) * i) / strides,
-      v = from.z + ((z - from.z) * i) / strides
-    const floor = floorAt(u, v, y)
-    on = floor !== undefined
-    // A corner cut between two walkways keeps its height; the ground is followed.
-    if (on) y = floor
-    else if (!upstairs(u, v, y)) y = ground(u, v)
-  }
-  return { y, on, upstairs: upstairs(x, z, y) }
-}
+export const onWalkway = (x, z, y) => Number.isFinite(catalinaWalk(walkways, x, z, y, clear))

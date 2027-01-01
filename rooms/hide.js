@@ -17,7 +17,7 @@ import { packPose } from '../src/together/protocol.js'
 import spots from './hideSpots.json' with { type: 'json' }
 import { ground, arrivalBlock, cannonBase } from './playfield.js'
 import { cannonHeight } from './objects.js'
-import { follow, onWalkway } from './walkways.js'
+import { onWalkway } from './walkways.js'
 import { walkStep, obstructed } from './motion.js'
 import { releaseWorld, disembark } from './world.js'
 import { tourCommand } from './tours.js'
@@ -39,9 +39,6 @@ const edge = 1.5,
 // a claimed height may be any found within two metres, give or take `give`.
 const around = [-2, -1, 0, 1, 2],
   give = 0.35
-// On a walkway a claim this close to the walked height is the same tread: the
-// screen's ground can put a stair's foot a little off the room's.
-const stepped = 0.33
 // A whistle from this near says so.
 const close = 20
 
@@ -105,15 +102,8 @@ export function forbidden(s, p, msg) {
   return unprompted.includes(msg.type) ? undefined : refuse(p, 'Not during hide-and-seek.')
 }
 
-// A height up a Catalina stair or walkway is believed only where the walk from
-// the last one leads, and nobody steps off up there: undefined refuses the step.
-function footing(old, x, z, y) {
-  const walk = follow(old, x, z)
-  if (walk) {
-    if (walk.upstairs && !walk.on) return
-    if (Math.abs(y - walk.y) < stepped && onWalkway(x, z, y)) return centi(y)
-    if (walk.upstairs) return centi(walk.y)
-  }
+function footing(x, z, y) {
+  if (onWalkway(x, z, y)) return centi(y)
   const near = around.flatMap((u) => around.map((v) => ground(x + u, z + v)))
   return centi(Math.max(Math.min(...near) - give, Math.min(Math.max(...near) + give, y)))
 }
@@ -404,9 +394,7 @@ export function roundStep(s, p, pose, now) {
   const area = areaFor(r.area)
   const past = (at) => Math.hypot(at.x - area.x, at.z - area.z)
   if (past(pose) > area.r + edge && past(pose) > past(old)) return false
-  const y = footing(old, pose.x, pose.z, pose.y)
-  if (y === undefined) return false
-  let next = { ...pose, y }
+  let next = { ...pose, y: footing(pose.x, pose.z, pose.y) }
   if (r.phase === 'hiding' && r.seekers.includes(p.id)) {
     // Blindfolded and still. Keep the old spot, so small shifts never add up.
     if (apart(old, pose) > shuffle) return false

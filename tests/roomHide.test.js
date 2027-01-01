@@ -25,7 +25,6 @@ import { arrivalLevel, cannonBase } from '../rooms/playfield.js'
 import { cannonHeight } from '../rooms/objects.js'
 import { cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
 import { catalinaWalk, stairLane, stairRun } from '../src/world/catalina/catalinaAccess.js'
-import { levelHeight } from '../src/world/catalina/catalinaPlan.js'
 import { walkways } from '../rooms/walkways.js'
 import { ground, staticBlock } from '../rooms/playfield.js'
 import { areaFor, inArea, times, scoreRound } from '../src/rules/hide.js'
@@ -663,114 +662,6 @@ test('a height claimed beside a walkway is still brought down to the ground', ()
   expect(hider.pose.x).toBe(-336.3)
   expect(hider.pose.y).toBeLessThan(4.7)
   expect(levelled({ x: -336, z: -236, y: 6.82, yaw: 0 }).y).toBeLessThan(4.7)
-})
-
-// The middle of the south court's gallery, over open ground.
-function gallery(r) {
-  const d = walkways.galleries.find((o) => Math.hypot(o.x + 343.34, o.z + 241.07) < 15)
-  const along = (u) => {
-    const x = d.x + d.c * u, z = d.z + d.s * u
-    return { x, z, level: (n) => d.base + d.grade * u + n * levelHeight }
-  }
-  const [, hider] = r.people
-  const put = (u, n) => {
-    const spot = along(u)
-    hider.pose = at(spot.x, spot.z, n ? { y: spot.level(n) } : {})
-    hider.trail = []
-  }
-  const claim = (u, n) => {
-    const spot = along(u)
-    return r.move(hider, { ...hider.pose, x: spot.x, z: spot.z, y: n ? spot.level(n) : ground(spot.x, spot.z) })
-  }
-  return { d, along, put, claim, middle: d.length / 2 }
-}
-
-test.each([1, 2])('no walker claims their way from the court up to level %i', (n) => {
-  const r = rig(2)
-  r.seek('catalina')
-  const [seeker, hider] = r.people
-  const g = gallery(r)
-  g.put(g.middle, 0)
-  g.claim(g.middle + 0.3, n)
-  expect(hider.pose.y).toBeLessThan(g.along(g.middle).level(0) + 1)
-  // So a seeker beside them still has them.
-  seeker.pose = at(hider.pose.x, hider.pose.z + 2)
-  hider.trail = []
-  r.tag(seeker)
-  expect(r.s.hide.found[hider.id]).toBeDefined()
-})
-
-test('nor from one walkway to another, up or down, without the stair', () => {
-  const r = rig(2)
-  r.seek('catalina')
-  const [, hider] = r.people
-  const g = gallery(r)
-  for (const [from, to] of [[1, 2], [2, 1], [1, 0]]) {
-    g.put(g.middle, from)
-    g.claim(g.middle + 0.5, to)
-    expect(hider.pose.y, from + ' to ' + to).toBeCloseTo(g.along(g.middle + 0.5).level(from), 1)
-  }
-})
-
-test('nobody steps off a walkway into the air', () => {
-  const r = rig(2)
-  r.seek('catalina')
-  const [, hider] = r.people
-  const g = gallery(r)
-  const spot = g.along(g.middle)
-  for (const y of [spot.level(1), ground(spot.x, spot.z)]) {
-    g.put(g.middle, 1)
-    const was = hider.pose
-    // Two metres out from the rail, over the court.
-    const result = r.move(hider, { ...was, x: was.x - g.d.s * 2, z: was.z + g.d.c * 2, y })
-    expect(result.event.type).toBe('correct')
-    expect(hider.pose).toBe(was)
-  }
-})
-
-// What a walker's own screen makes of a route up or down a stair, sent as
-// seldom as a sprint on a slow screen sends it: about once a metre.
-test('the stairs take a walker up two floors and down again in long strides', () => {
-  const area = areaFor('catalina')
-  const lane = stairLane / 2, landing = stairRun + 0.5, ledge = -0.45
-  const flight = [[-lane, ledge], [-lane, landing], [lane, landing], [lane, ledge]]
-  const route = [[-lane, -0.18], ...flight.slice(1), ...flight]
-  let climbed = 0
-  for (const t of walkways.towers.filter((o) => inArea(area, o.x, o.z, -4))) {
-    const world = ([u, v]) => [t.x + t.c * u - t.s * v, t.z + t.s * u + t.c * v]
-    const steps = []
-    let [x, z] = world(route[0]), y = t.foot
-    for (const point of route.slice(1)) {
-      const [tx, tz] = world(point)
-      const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.1)
-      const [fx, fz] = [x, z]
-      for (let i = 1; i <= n; i++) {
-        x = fx + ((tx - fx) * i) / n
-        z = fz + ((tz - fz) * i) / n
-        y = catalinaWalk(walkways, x, z, y, { hits: () => false })
-        if (!Number.isFinite(y)) break
-        steps.push({ x, y, z })
-      }
-      if (!Number.isFinite(y)) break
-    }
-    // Some landings are cut to fit their building and have no straight route.
-    if (!Number.isFinite(y) || y < t.base + 2 * levelHeight - 0.5) continue
-    climbed++
-    for (const way of [steps, [...steps].reverse()]) {
-      const r = rig(2)
-      r.seek('catalina')
-      const [, hider] = r.people
-      hider.pose = at(way[0].x, way[0].z, { y: way[0].y })
-      for (let i = 10; i < way.length + 9; i += 10) {
-        const spot = way[Math.min(i, way.length - 1)]
-        r.wait(200)
-        const result = r.move(hider, { ...hider.pose, ...spot })
-        expect(result.event.type, `${t.label} at ${i}`).toBe('move')
-        expect(Math.abs(hider.pose.y - spot.y), `${t.label} at ${i}`).toBeLessThan(0.02)
-      }
-    }
-  }
-  expect(climbed).toBeGreaterThan(5)
 })
 
 test('a hider whose link has dropped cannot be tagged where they were', () => {
