@@ -511,6 +511,11 @@ function cabView(cart, cam, pitch, angle) {
   cam.rotation.set(pitch, -angle, 0, 'YXZ')
 }
 
+// How far up or down a rider can look. The follow camera and a cart's roof
+// stop just above the horizon. From the saddle the sky is open.
+export const ridingPitch = (pitch, firstPerson, cart = false) =>
+  T.MathUtils.clamp(pitch, -0.72, firstPerson && !cart ? 1.35 : 0.3)
+
 // On a flight of steps the bars tilt back as the front wheel climbs.
 // Let the rider shift with the grade without rolling the horizon in turns.
 function saddleView(p, cam, ground, obstacle, y, grade) {
@@ -527,7 +532,8 @@ function saddleView(p, cam, ground, obstacle, y, grade) {
   }
   cam.position.set(p.x - sin(p.yaw) * back, eye, p.z + cos(p.yaw) * back)
   const pitch = p.pitch - .21 + .09 * portrait + (grade < 0 ? .72 : .5) * grade * cos(p.orbit)
-  cam.rotation.set(pitch, -angle, 0, 'YXZ')
+  // A steep climb on top of an upward look must not tip past vertical.
+  cam.rotation.set(Math.min(1.46, pitch), -angle, 0, 'YXZ')
   p.arm = undefined
   p.closeView = false
 }

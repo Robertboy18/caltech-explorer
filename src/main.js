@@ -4,7 +4,7 @@ import { frameHud } from './ui/frameHud'
 import { spaceAt } from './interiors/buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './app/drag'
-import { leaveKey } from './app/keys'
+import { leaveKey, shiftHeld } from './app/keys'
 import { lightweight, profiles, qualityController, readQuality } from './engine/quality'
 import { checkForUpdate, installButton, saveCampus } from './app/install'
 import { frameStats, movement } from './engine/frameStats'
@@ -16,7 +16,7 @@ import { kelloggClock } from './world/throop/throopClock'
 import { terraceBeds } from './world/keck/keckEngineering'
 import { instituteBeds } from './world/beckman/institute'
 import { alignPaths } from './world/grounds/alignPaths'
-import { followOrbit, seatYaw, squatDrop } from './gameplay/bike'
+import { followOrbit, ridingPitch, seatYaw, squatDrop } from './gameplay/bike'
 import { renderBikeShadow, prepareRiderShadow } from './engine/bikeShadow'
 import {
   cannonAboard,
@@ -33,8 +33,8 @@ import { parseView, report, viewLink } from './app/report'
 import { keepPlace, keptPlace } from './app/resume'
 import { roomObjects } from './interiors/roomObjects'
 import { cannonCrew } from './gameplay/cannonCrew'
-import { hardStop, walkUp } from './together/movement'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './gameplay/motion'
+import { hardStop, walkUp, cartCrowded, knocks, firmly } from './together/movement'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin, cartRolls } from './gameplay/motion'
 import { catalinaWalk, inCatalina } from './world/catalina/catalinaAccess'
 import { patioChair } from './world/catalina/catalinaPatio'
 import { residenceFloor } from './world/bechtel/northResidence'
@@ -469,9 +469,23 @@ function aroundPeople(from, dx, dz, dt) {
   const end = walkUp(from, to, people, dt, match.elbow())
   return [end.x - from.x, end.z - from.z]
 }
+// A cart too slow to knock anyone down stops short of them, as a room requires.
+function cartStopped(x, z, from) {
+  if (fleet.blocked(x, z, p.yaw, from)) return true
+  if (social?.connected ? firmly(p.speed, social.world.motion.rules) : knocks(p.speed)) return false
+  const floor = ground(from.x, from.z)
+  const people = [
+    ...updateWalkers.near()
+      // A companion halts right at the tail, and must not pin the cart there.
+      .filter((v) => !v.fall && v.buddy?.owner !== 1 && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
+      .map((v) => ({ x: v.X, z: v.Z })),
+    ...(social?.near(from) ?? []),
+  ]
+  return cartCrowded(from, { x, z, yaw: p.yaw }, people)
+}
 function onUpperWalk(){
   if (stairY === undefined)
-    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() !== undefined
+    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() > 0
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
   return stairY>ground(p.x,p.z)+clearance
 }
@@ -963,7 +977,7 @@ const soccer = kickaround(scene, ground, $('#hud'), () => social?.connected
   : undefined, {
   p,
   canKick: () => mode === 0 && canPlay(),
-  sprint: () => !!(keys.ShiftLeft || sprinting),
+  sprint: () => shiftHeld(keys) || sprinting,
   audio: () => musicOutput() ?? ambient.output,
 })
 // A match against the CPUs on either pitch.
@@ -977,7 +991,7 @@ const match = matchPlay({
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
   !photo && !p.seat && !p.knockdown && !p.fall && !roundHeld
 const kickOffer = () => mode === 0 && canPlay()
-  ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
+  ? soccer.offer(p, () => shiftHeld(keys) || sprinting) : undefined
 const rooms = places(p, replay, () => {
   // A round has the prompt to itself: a tag, or nothing. No doors or seats.
   if (roundHeld) return hide.offer()
@@ -1053,6 +1067,7 @@ const navigation = directions({
     bikeBlocked,
     cartBlocked: (x, z) => fleet.parked(x, z, .52) ||
       obstruction(buildingAt, wet, ground, x, z, undefined, true, false, .52),
+    cartRolls: (from, to) => cartRolls(ground, from, to),
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
@@ -1304,7 +1319,7 @@ onkeydown = (e) => {
       if (!e.repeat) games.shoot()
       return
     }
-    if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
+    if (games.frozen || !/^(Key[WASD]|Shift(Left|Right)|Arrow.+)$/.test(e.code)) return
   }
   // Space and F kick a ball in reach. Neither does anything else on foot.
   soccer.down(e.code, e.repeat)
@@ -1517,7 +1532,7 @@ function frame(now) {
   social?.move(dt)
   if (games.frozen) reset()
   syncCrouch(dt)
-  const fast = keys.ShiftLeft || sprinting
+  const fast = shiftHeld(keys) || sprinting
   let step = dt * (match.speed(fast) ?? hide.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
   if (crouch.on) step = Math.min(step, dt * gait.crouch)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
@@ -1565,9 +1580,9 @@ function frame(now) {
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
     s = 0
-    p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
+    p.pitch = ridingPitch(p.pitch, p.firstPerson, !!fleet.active)
   }
-  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
+  if(fleet.active && oldYaw!==p.yaw && cartStopped(p.x,p.z,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
   let a = Math.sin(framed ?? p.yaw),
     b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
@@ -1613,7 +1628,7 @@ function frame(now) {
       dx,
       dz,
       (x, z) => {
-        if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if(fleet.active)return cartStopped(x,z,p)
         if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { Scene } from 'three'
 import { expect, test } from 'vitest'
 import { chat, student, studentCount } from '../src/gameplay/students'
 import { cartImpact, walkers } from '../src/gameplay/walkers'
+import { cartHalfWidth } from '../src/gameplay/cartStops'
+import { cartCrowded, firmly, knocks } from '../src/together/movement'
 
 test('every student has a distinct professor and project', () => {
   const students = Array.from({ length: studentCount }, (_, i) => student(i))
@@ -138,4 +141,64 @@ test('flight height simplifies a walker without oscillating at the boundary or o
   expect(at(19)).toEqual(near)
   scene.userData.graphics = 'maximum'
   expect(at(60)).toEqual(near)
+})
+
+test('a cart only knocks someone down at knockdown speed', () => {
+  const cart = { x: 0, z: 0, yaw: 0, frameTime: 1 / 60 }
+  // 0.3 m/s forward and 2.4 m/s backing up.
+  expect(cartImpact(cart, .005, 0, -1.5)).toBeNull()
+  expect(cartImpact(cart, -.04, 0, 1.5)).toBeNull()
+  // 12 m/s forward and 3.6 m/s backing up.
+  expect(cartImpact(cart, .2, 0, -1.5)).not.toBeNull()
+  expect(cartImpact(cart, -.06, 0, 1.5)).not.toBeNull()
+})
+
+test('a creeping cart on campus leaves a walker standing', () => {
+  const tick = walkers(new Scene(), { buildings: [], paths: [] }, () => 0, () => false)
+  const player = { x: -22, z: -26, yaw: Math.PI / 2, frameTime: 1 / 60 }
+  const { friend } = tick(0, player, false, 9, player, {})
+  player.x = friend.X - 1.5
+  player.z = friend.Z
+  tick(16, player, false, 9, player, {}, .005)
+  expect(friend.fall).toBeUndefined()
+  tick(32, player, false, 9, player, {}, .2)
+  expect(friend.fall).toBeDefined()
+})
+
+// cartStopped lives in main.js, which cannot load without the page.
+function cartStopped(people, from, x, z) {
+  const [source] = readFileSync('src/main.js', 'utf8').match(/function cartStopped\(x, z, from\) \{[\s\S]*?\n\}/)
+  return new Function('fleet', 'social', 'p', 'firmly', 'knocks', 'ground', 'updateWalkers', 'cartCrowded',
+    source + '\nreturn cartStopped')({ blocked: () => false }, undefined, { ...from, speed: 0 },
+    firmly, knocks, () => 0, { near: () => people }, cartCrowded)(x, z, from)
+}
+
+test('alone, a slow cart stops for a walker but can back up toward its own companion', () => {
+  const from = { x: 0, z: 0, yaw: 0 }
+  // Behind the cart, as near as a companion comes to a visitor at the wheel.
+  const behind = { X: 0, Z: 1.85 }
+  expect(cartStopped([behind], from, 0, .05)).toBe(true)
+  expect(cartStopped([{ ...behind, fall: {} }], from, 0, .05)).toBe(false)
+  expect(cartStopped([{ ...behind, buddy: { owner: 1 } }], from, 0, .05)).toBe(false)
+})
+
+// Off the axes, driving straight past moves the distance by rounding alone.
+test.each([1, 2.5, -.6])('a slow cart drives past someone beside it, heading %s', (yaw) => {
+  const forward = [Math.sin(yaw), -Math.cos(yaw)], right = [Math.cos(yaw), Math.sin(yaw)]
+  const person = (along, side) => ({
+    x: 140 + forward[0] * along + right[0] * side,
+    z: -210 + forward[1] * along + right[1] * side,
+  })
+  const cart = (along) => ({ ...person(along, 0), yaw })
+  for (const aside of [-.25, -.1, .1, .25]) {
+    const beside = [person(0, Math.sign(aside) * cartHalfWidth + aside)]
+    // Forward and back, with them going from one bumper to the other.
+    for (const way of [1, -1])
+      for (let i = 0; i < 100; i++)
+        expect(cartCrowded(cart(way * (i * .034 - 1.7)), cart(way * (i * .034 - 1.666)), beside),
+          [aside, way, i].join()).toBe(false)
+  }
+  // Coming up on someone still stops short of them, and backing away is open.
+  expect(cartCrowded(cart(-2.1), cart(-2.07), [person(0, 0)])).toBe(true)
+  expect(cartCrowded(cart(-2.07), cart(-2.1), [person(0, 0)])).toBe(false)
 })

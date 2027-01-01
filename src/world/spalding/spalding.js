@@ -162,6 +162,7 @@ export function slidingDoors(scene,ground,extra=[]){
       leaves.push({leaf,side,x,z,X,Z,dx,dz,half,open:0})
     }
   }
+  // A room counts who is near. Alone, the caller passes nobody while flying or indoors.
   return (p,dt)=>{
     let changed=false
     for(const door of leaves){

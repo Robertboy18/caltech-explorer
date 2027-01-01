@@ -200,3 +200,8 @@ test('the lamp arm and diamond stop flight without blocking the ground below', (
     expect(contacts.hits(x,z,.03,.44,2.18)).toBe(false)
   }
 })
+
+test('the Wilson service court wall is solid to its top course', () => {
+  for (const h of [0, 2.4, 2.7, 2.85]) expect(frontageBarrier(-230, -296, h, .22, () => 0), String(h)).toBe(true)
+  expect(frontageBarrier(-230, -296, 2.9, .22, () => 0)).toBe(false)
+})

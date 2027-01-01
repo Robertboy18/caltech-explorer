@@ -6,6 +6,7 @@ import { roadGraph, driveRoute, cartFits } from '../src/gameplay/navigation/driv
 import campus from '../public/data/campus.json'
 import stops from '../src/gameplay/tours/stops.json'
 import { parkingSpots } from '../src/gameplay/cartStops'
+import { cartRolls } from '../src/gameplay/motion'
 
 const clear = () => true
 // A road east, a shortcut through a gate, and a stair that would be quicker.
@@ -73,6 +74,19 @@ test('something in the way one direction leaves the other', async () => {
   ])
   const bollard = (x, z) => Math.hypot(x - 25, z) < 1
   const route = await driveRoute(loop, [50, 0.5], [{ position: [0, -3] }], cartFits(bollard))
+  expect(route.line).toContainEqual([100, 40])
+  expect(route.line.at(-1)).toEqual([0, 0])
+})
+
+test('a drive takes the other way round rather than off a ledge', async () => {
+  const loop = roadGraph([
+    [[[0, 0], [100, 0]], 6, 'service'],
+    [[[100, 0], [100, 40], [0, 40], [0, 0]], 6, 'service'],
+  ])
+  // A two-metre trench across the south road.
+  const ground = (x, z) => (x > 20 && x < 30 && z < 20 ? -2 : 0)
+  const level = (from, to) => cartRolls(ground, from, to)
+  const route = await driveRoute(loop, [50, 0.5], [{ position: [0, -3] }], cartFits(() => false, 0, level))
   expect(route.line).toContainEqual([100, 40])
   expect(route.line.at(-1)).toEqual([0, 0])
 })
