@@ -41,14 +41,79 @@ const bulbs = new Set([
 export const neutralWash = (strength) => -1 - Math.max(0, strength)
 export const isBulb = (color) => bulbs.has(color)
 
-// Stable across frames and detail changes. Large curtain walls use a
-// per-room mask in the glazing shader instead of one switch per wall.
+const keyWeights = [17.19, 73.21, 41.37, 29.53, 53.11]
+function draw(keys) {
+  let sum = 0
+  for (let i = 0; i < keys.length; i++) sum += keys[i] * keyWeights[i]
+  const seed = Math.sin(sum) * 43758.545
+  return seed - Math.floor(seed)
+}
+const lit = (f) => (f < 0.61 ? 0 : 0.38 + (f - 0.61) * 1.2)
+// One draw for a whole opening, so all of its panes and leaves agree. Pass it
+// as the room value of every piece. The keys are a position or the numbers
+// which tell the opening apart.
+export const roomGlow = (...keys) => lit(draw(keys))
+
+// Stable across frames and detail changes. An opening too large for one
+// switch asks the glazing shader for a grid of rooms spread over it. The
+// value is -1 - (rooms - 1 + 32 * (floors - 1) + 256 * seed), a whole number
+// which a half float keeps exactly. Panes without corner coordinates fall
+// back to a world grid.
 export function windowGlow(x, y, z, w, h) {
   if (h < 0.38 || w < 0.24) return 0
-  if (w > 4.8 || (h > 5 && w > 1)) return -1
-  const seed = Math.sin(x * 17.19 + y * 73.21 + z * 41.37) * 43758.545
-  const f = seed - Math.floor(seed)
-  return f < 0.61 ? 0 : 0.38 + (f - 0.61) * 1.2
+  const f = draw([x, y, z])
+  if (w <= 4.8 && !(h > 5 && w > 1)) return lit(f)
+  const rooms = Math.max(1, Math.min(32, Math.round(w / 3.4)))
+  const floors = h > 5 ? Math.max(1, Math.min(8, Math.round(h / 3.85))) : 1
+  if (rooms === 1 && floors === 1) return lit(f)
+  return roomGrid(rooms, floors, Math.floor(8 * f))
+}
+// Up to 32 rooms across and 8 floors up. The seed, 0 to 7, tells apart
+// openings of the same shape.
+export const roomGrid = (rooms, floors, seed) =>
+  -1 - (rooms - 1) - 32 * (floors - 1) - 256 * (seed & 7)
+
+// Pieces side by side or stacked, no further apart than a mullion or transom
+// bar and no larger together than one room, are one opening.
+const mullion = 0.22,
+  opening = 3.6
+const touches = (gap) => gap > -0.05 && gap <= mullion
+const same = (a, b) => Math.abs(a - b) < 0.12
+
+// Remembers the last few openings of a batch, so that a second leaf or light
+// takes the value drawn for the first. tx,tz is the direction along the wall.
+export function openingMemory() {
+  const recent = []
+  return (glow, x, y, z, tx, tz, w, h) => {
+    if (glow < 0 || w < 0.24 || h < 0.38) return glow
+    const bottom = y - h / 2,
+      top = y + h / 2
+    for (const o of recent) {
+      const dx = x - o.x,
+        dz = z - o.z
+      if (Math.abs(tx * o.tz - tz * o.tx) > 0.02 || Math.abs(dz * o.tx - dx * o.tz) > 0.1)
+        continue
+      const along = dx * o.tx + dz * o.tz,
+        left = Math.min(o.left, along - w / 2),
+        right = Math.max(o.right, along + w / 2),
+        low = Math.min(o.bottom, bottom),
+        high = Math.max(o.top, top)
+      const beside =
+        same(bottom, o.bottom) && same(top, o.top) && right - left <= opening &&
+        touches(Math.max(along - w / 2 - o.right, o.left - along - w / 2))
+      const stacked =
+        same(along - w / 2, o.left) && same(along + w / 2, o.right) && high - low <= opening &&
+        touches(Math.max(bottom - o.top, o.bottom - top))
+      // A door light set into a glazed sheet belongs to the sheet.
+      const inside = left === o.left && right === o.right && low === o.bottom && high === o.top
+      if (!beside && !stacked && !inside) continue
+      Object.assign(o, { left, right, bottom: low, top: high })
+      return o.glow
+    }
+    recent.unshift({ x, z, tx, tz, left: -w / 2, right: w / 2, bottom, top, glow })
+    if (recent.length > 8) recent.pop()
+    return glow
+  }
 }
 
 // Red stores intensity. Green stores the highest receiver below the bulbs,

@@ -16,7 +16,7 @@ import { diamondGarden, plantDiamond, diamondWalk } from '../world/athletics/dia
 import { mallHall } from '../world/baxter/mallHalls'
 import { finishShader, finishTable } from '../materials/finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
-import { isBulb, windowGlow, lightMap, poolShader, poolUniforms, lamps } from './lighting'
+import { isBulb, windowGlow, openingMemory, lightMap, poolShader, poolUniforms, lamps } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from '../world/other/wellness'
 import { downs, labTrees } from '../world/other/downs'
 import { cahill } from '../world/cahill/cahill'
@@ -254,6 +254,7 @@ export class Batch {
   }
   count = 0
   lamps = []
+  openings = openingMemory()
   trim = []
   // For a batch whose positions have no reader left. Sharing corners moves
   // the geometry to new arrays, and these old ones would otherwise stay.
@@ -348,7 +349,12 @@ export class Batch {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
     } else if (isWindow(pane) && g===cube) {
-      const glow=room ?? windowGlow(x,y,z,Math.max(w,d),h)
+      let glow=room
+      if(glow===undefined) {
+        // A turned box runs along its longer side.
+        const along=w>=d, width=along ? w : d, c=C(ry), s=S(ry)
+        glow=this.openings(windowGlow(x,y,z,width,h),x,y,z,along?c:s,along?-s:c,width,h)
+      }
       if(glow) this.lamps.push([this.count,n,glow])
     }
     this.reserve(n)
@@ -396,7 +402,12 @@ export class Batch {
   quad(a, b, c, d, t, m = 1, room, framed = true) {
     const pane=reflects(t)
     if(isWindow(pane)){
-      const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
+      let glow=room
+      if(glow===undefined) {
+        const w=Math.hypot(b[0]-a[0],b[2]-a[2]), h=Math.abs(d[1]-a[1])
+        glow=this.openings(windowGlow(...a,w,h),
+          (a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,(b[0]-a[0])/w,(b[2]-a[2])/w,w,h)
+      }
       if(glow) this.lamps.push([this.count,6,glow])
     }
     this.corners(a, b, c, d, t, m)
@@ -764,7 +775,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
       if (facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt) || len < 3) return
       // Keep all named campus and satellite buildings on their existing plans.
       if (!core && !o.code && !name && fh >= 2.6)
-        return pasadenaBays(plane, len, floors, fh, l, t)
+        return pasadenaBays(plane, len, floors, fh, l, t, i)
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
         w = len / n

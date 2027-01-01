@@ -1,3 +1,5 @@
+import { roomGrid } from '../../engine/lighting'
+
 // South Lake at Cordova. USGS LA B23 dominant roofs and penthouses,
 // checked against the City's 251 South Lake facade study and Pasarroyo's
 // views from the east. Recesses and colours are estimates at distance.
@@ -8,15 +10,17 @@ const stone = '#eeeae1', enamel = '#faf7f1', glass = '#415c6b', soffit = '#b3aca
 // anchored to each floor rather than copied once per pane of office glass.
 function facade(b, planes, bottom, top, floors, fins) {
   const spacing = (top - bottom) / floors
-  for (const [x,z,nx,nz,span] of planes) {
+  for (const [face,[x,z,nx,nz,span]] of planes.entries()) {
     const point = (at,y,offset) => [x+nx*offset+nz*at,y,z+nz*offset-nx*at]
     const edge = span/2 - .45
+    // An even number of bays, so that a room two bays wide ends at a fin.
+    const pitch = fins ? 1.87 : 1.62
+    const bays = 2*Math.max(1,Math.round(edge/pitch))
     for (let i = 0; i < floors; i++) {
       const a = bottom + i*spacing + spacing*.12, u = a + spacing*.66
-      b.quad(point(-edge,a,.09),point(edge,a,.09),point(edge,u,.09),point(-edge,u,.09),glass)
+      b.quad(point(-edge,a,.09),point(edge,a,.09),point(edge,u,.09),point(-edge,u,.09),glass,1,
+        roomGrid(Math.min(32,bays/2),1,i+3*face))
     }
-    const pitch = fins ? 1.87 : 1.62
-    const bays = Math.max(1,Math.round(2*edge/pitch))
     const depth = fins ? .68 : .2
     const width = fins ? .36 : .28
     for (let i = 0; i <= bays; i++) {

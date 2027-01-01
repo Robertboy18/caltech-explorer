@@ -1,5 +1,6 @@
 import { InstancedMesh, Color, Object3D } from 'three'
 import { allees, shopperBays } from './lakePaving'
+import { roomGlow } from '../../engine/lighting'
 
 // Simplified USGS B23 roof sections and 2024 aerial sight lines. Heights
 // are relative to the local terrain at the centre of each block. Planting,
@@ -62,7 +63,7 @@ function terraces(b, ground) {
       for(let j=0;j<n;j++) for(let level=0;level<floors;level++) {
         const a = z + j*pitch + .56, end = a+pitch-1.12
         const y = floor + h*level/floors + .86, top=y+(shop && !level ? 2.82 : 2.08)
-        b.quad([plane,y,a],[plane,y,end],[plane,top,end],[plane,top,a],glass)
+        b.quad([plane,y,a],[plane,y,end],[plane,top,end],[plane,top,a],glass,1,roomGlow(plane,y,a))
       }
       // Returns onto Del Mar and the alleys, seen on diagonal approaches.
       const end = side < 0 ? z-.1 : v+.1
@@ -71,7 +72,7 @@ function terraces(b, ground) {
         const y = floor + 1 + h*k/floors
         for(let a=x+1.25;a<u-4;a+=7.5) {
           const last = Math.min(a+5.9,u-1)
-          b.quad([a,y,end],[last,y,end],[last,y+2.24,end],[a,y+2.24,end],glass)
+          b.quad([a,y,end],[last,y,end],[last,y+2.24,end],[a,y+2.24,end],glass,1,roomGlow(a,y,end))
         }
       }
     }
@@ -95,7 +96,7 @@ function bullocks(b, ground) {
   for (const x of [-756.15,-729.85]) {
     for(let i=0; i<10; i++) {
       const z = -186+6*i
-      b.quad([x,y+15,z],[x,y+15,z+5.6],[x,y+18,z+5.6],[x,y+18,z],glass)
+      b.quad([x,y+15,z],[x,y+15,z+5.6],[x,y+18,z+5.6],[x,y+18,z],glass,1,roomGlow(x,y+15,z))
     }
   }
   // Fit the wings as rigid blocks so the cap, fascia and rows of columns

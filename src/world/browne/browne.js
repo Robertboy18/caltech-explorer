@@ -2,6 +2,7 @@ import { CylinderGeometry, Euler, IcosahedronGeometry, Vector3 } from 'three'
 import { browneReturn } from './browneReturn'
 import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, signPier, westCanopy, windows } from './brownePlan'
 import { hedge } from '../grounds/walkDetails'
+import { roomGlow } from '../../engine/lighting'
 
 const stucco = '#e5cdb2',
   bronze = '#322e2b',
@@ -50,7 +51,8 @@ export function browneFlightShade(terrain) {
 export function browneWest(b) {
   // The 2024 terrace view shows a deep flat soffit, a coarse aggregate
   // fascia and narrow openings. Keep the lower two landings unobstructed.
-  const wall = (z, y, depth, w, h, d, c) => b.box(front - depth, y, entryZ + z, d, h, w, c)
+  const wall = (z, y, depth, w, h, d, c, room) =>
+    b.box(front - depth, y, entryZ + z, d, h, w, c, 0, 0, 0, room)
   wall(0, 1.56, -0.19, 18.78, 5.42, 0.34, stucco)
   wall(0, 3.62, 0.77, 18.78, 1.14, 2.17, '#d9b898')
   wall(0, 3.047, 0.79, 18.82, 0.04, 2.15, '#ecdac4')
@@ -66,10 +68,12 @@ export function browneWest(b) {
     wall(u, 2.24, 0.118, 0.941, 0.052, 0.085, bronze)
   }
   wall(0, 1.37, 0.04, 2.074, 2.87, 0.151, bronze)
-  wall(0, 2.51, 0.121, 1.94, 0.432, 0.037, darkGlass)
+  // Both leaves and the light over them open on one lobby.
+  const door = roomGlow(front, 1.2, entryZ)
+  wall(0, 2.51, 0.121, 1.94, 0.432, 0.037, darkGlass, door)
   wall(0, 0.021, 0.151, 2.08, 0.044, 0.331, '#88786d')
   for (const s of sides) {
-    wall(s * 0.481, 1.205, 0.138, 0.875, 1.921, 0.037, darkGlass)
+    wall(s * 0.481, 1.205, 0.138, 0.875, 1.921, 0.037, darkGlass, door)
     wall(s * 0.48, 1.031, 0.19, 0.951, 0.065, 0.101, bronze)
     wall(s * 0.987, 1.38, 0.136, 0.069, 2.75, 0.078, '#635548')
     wall(s * 1.56, 1.676, 0.043, 0.091, 2.74, 0.075, stone)
@@ -118,9 +122,10 @@ function northWindows(b) {
   box(185.795, 1.58, -6.598, 0.41, 3.93, 0.574, stucco)
   box(east, 3.28, -6.582, 2.01, 0.51, 0.603, stucco)
   box(east, 1.48, -6.444, 2.01, 3.1, 0.152, '#282c29')
-  box(east, 2.732, -6.531, 1.815, 0.439, 0.046, darkGlass)
+  const door = roomGlow(east, 1.3, -6.5)
+  box(east, 2.732, -6.531, 1.815, 0.439, 0.046, darkGlass, 0, 0, 0, door)
   for (const s of sides) {
-    box(east + s * 0.494, 1.338, -6.538, 0.806, 2.184, 0.065, darkGlass)
+    box(east + s * 0.494, 1.338, -6.538, 0.806, 2.184, 0.065, darkGlass, 0, 0, 0, door)
     box(middle + s * 1.011, 1.454, -6.614, 0.083, 2.862, 0.159, bronze)
   }
   for (const x of [middle, east]) {
@@ -175,16 +180,18 @@ function northCourt(b) {
   box(163.194, 0.012, porchZ, 1.26, 0.035, 2.52, '#29272a')
   box(porchX + 0.088, 1.55, porchZ, 0.2, 3.2, 3.27, bronze)
   const shaded = '#232323'
-  box(porchX - 0.02, 2.82, porchZ, 0.056, 0.488, 3.08, shaded)
+  const porch = roomGlow(porchX, 1.3, porchZ)
+  box(porchX - 0.02, 2.82, porchZ, 0.056, 0.488, 3.08, shaded, 0, 0, 0, porch)
   // The panels meet at x=160.5 and tuck into the east wall above the walk.
   box(162.21, 3.178, -5.23, 3.42, 0.06, 4.02, '#bdab95')
   box(159.575, 3.178, -5.15, 1.85, 0.06, 3.43, '#bdab95')
-  const leaf = (u, y, depth, w, h, d, c) => box(porchX - depth, y, porchZ + u, d, h, w, c)
+  const leaf = (u, y, depth, w, h, d, c, room) =>
+    box(porchX - depth, y, porchZ + u, d, h, w, c, 0, 0, 0, room)
   leaf(0, 1.267, 0.045, 0.133, 2.53, 0.087, bronze)
   pulls(leaf, 0.0885)
   for (const s of sides) {
     box(158.65, 1.565, -5.15 + s * 1.65, 0.15, 3.21, 0.11, bronze)
-    leaf(s * 0.764, 1.355, 0.04, 1.418, 2.236, 0.066, shaded)
+    leaf(s * 0.764, 1.355, 0.04, 1.418, 2.236, 0.066, shaded, porch)
     leaf(s * 0.777, 1.07, 0.09, 1.442, 0.069, 0.057, bronze)
     box(162.2 + s * 1.65, 1.57, -7.31, 0.11, 3.21, 0.15, bronze)
     porchLantern(b, 162.2 + s * 1.93, -7.521, 0)

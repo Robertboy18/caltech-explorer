@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { gymGarden } from './braunGarden'
 import { entranceLabels } from '../athletics/athleticsWalk'
-import { windowGlow } from '../../engine/lighting'
+import { roomGlow } from '../../engine/lighting'
 import {
   gymYaw,
   northDoor,
@@ -54,10 +54,9 @@ function frame(b, y) {
   return { b, pt, box, strip }
 }
 
-function fanlight({ b, pt, box, strip }, u) {
+function fanlight({ b, pt, box, strip }, u, glow) {
   const R = halfBay,
     t = glassLine
-  const glow = windowGlow(...pt(u, 3.37, t), 2 * R, 3.21)
   const center = pt(u, spring, t)
   const point = (i, v) => pt(u + R * cos((i * PI) / 20), spring + rise * sin((i * PI) / 20), v)
   const crown = spring + rise
@@ -124,10 +123,9 @@ function fanlight({ b, pt, box, strip }, u) {
   box(u, crown + 0.01, t - 0.135, 2 * R, 0.16, 0.2, recess)
 }
 
-function doors({ b, pt, box, strip }, u, divided) {
+function doors({ b, pt, box, strip }, u, divided, room) {
   const r = halfBay
   const v = glassLine
-  const room = windowGlow(...pt(u, 1, v), r * 2, head)
   b.quad(
     pt(u - r, 0.04, v),
     pt(u + r, 0.04, v),
@@ -191,8 +189,10 @@ export function gymFacade(b, y) {
   box(0, 4.424, 0.53, width, 10.665, 1.28, recess)
   box(0, 7.8, 1.548, width, 3.96, 0.704, stone)
   for (let j = -2; j <= 2; j++) {
-    fanlight(f, j * gymPitch)
-    doors(f, j * gymPitch, Math.abs(j) <= 1)
+    // A door and the fanlight over it are one opening, keyed on the fanlight.
+    const room = roomGlow(...f.pt(j * gymPitch, 3.37, glassLine))
+    fanlight(f, j * gymPitch, room)
+    doors(f, j * gymPitch, Math.abs(j) <= 1, room)
   }
   for (let j = -2.5; j <= 2.5; j++) {
     const u = j * gymPitch,

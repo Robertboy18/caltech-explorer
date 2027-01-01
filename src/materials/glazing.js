@@ -263,6 +263,21 @@ export function glazing(shader, centerGrade) {
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
  // The shaded color, before the finish adds its grain and joints.
  vec3 plain=outgoingLight;
+ bool glazed=(pane>.5&&pane<1.5)||(pane>4.5&&pane<8.5)||(pane>16.5&&pane<18.5);
+ // The light in the room behind a window. A negative value asks for a grid
+ // of rooms, coded as in windowGlow(). Panes which carry their corners spread
+ // it over the opening, so no room is left as a sliver. Others use a world grid.
+ float roomLight=max(0.,glow);
+ if(glazed && glow<-.5){
+   vec3 room=floor(pointOnWall/vec3(3.1,3.85,3.1));
+   if(sash.z>.5){
+     float code=floor(-glow-.5);
+     vec2 rooms=vec2(mod(code,32.),mod(floor(code/32.),8.))+1.;
+     room=vec3(floor(clamp(sash.xy,0.,.999)*rooms),code);
+   }
+   float roomSeed=fract(sin(dot(room,vec3(17.19,73.21,41.37)))*43758.545);
+   roomLight=step(.61,roomSeed)*roomSeed;
+ }
  if(pane>22.5){
    // Soft sky and tree reflections in the granite, with fine mottling
    // that fades before it can shimmer from across the water.
@@ -306,7 +321,7 @@ export function glazing(shader, centerGrade) {
    outgoingLight=mix(vColor.rgb*.61,outgoingLight,screen)
       +glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
    outgoingLight+=curtain*blinds*vec3(.028,.025,.021)*(1.-lamps);
-   outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
+   outgoingLight+=lamps*roomLight*vec3(.84,.49,.20);
  }else if(pane>15.5){
    outgoingLight*=1.+detail*(.63*(tiny.r-.5)+.72*(tiny.a-.5)+.52*(weather.r-.5));
  }else if(pane>14.5){
@@ -404,15 +419,11 @@ export function glazing(shader, centerGrade) {
      outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.081,.112,.16)*(.85+1.6*fresnel*fresnel)*(1.-.95*lamps);
    }
    // Apply room light after the tint, which replaces the diffuse shading.
-   if(pane>4.5) outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
+   // A grid of rooms has had no light added before the finish.
+   if(pane>4.5||glow<-.5) outgoingLight+=lamps*roomLight*vec3(.84,.49,.20);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
    if(pane>7.5) diffuseColor.a=gl_FrontFacing
      ? mix(.36-.225*lamps+.47*fresnel*fresnel,1.,smoothstep(40.,72.,dist)) : 0.;
-   if(glow<-.5){
-     vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));
-     float roomSeed=fract(sin(dot(cell,vec3(17.19,73.21,41.37)))*43758.545);
-     outgoingLight+=lamps*step(.61,roomSeed)*roomSeed*vec3(.84,.49,.20);
-   }
  }else{
    float fine=tiny.r-.5;
    float weathering=(weather.a-.5)*.128+(weather.r-.5)*.28;
@@ -467,7 +478,6 @@ export function glazing(shader, centerGrade) {
  }
  // Every opaque finish takes the lamps. Glass reflects, and bulbs and lit
  // windows (positive glow, or finish 10) already shine.
- bool glazed=(pane>.5&&pane<1.5)||(pane>4.5&&pane<8.5)||(pane>16.5&&pane<18.5);
  if(lamps>0. && glow<=0. && !glazed && !(pane>9.5&&pane<10.5)){
    vec3 luma=vec3(.2126,.7152,.0722);
    float pattern=clamp(dot(outgoingLight,luma)/max(.0001,dot(plain,luma)),.7,1.4);

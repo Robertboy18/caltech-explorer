@@ -32,6 +32,9 @@ function entrance(f) {
     }
   }
 }
+// The glazed reception lobby is one room and stays lit into the evening. The
+// value is above a small window's, as its clear glass shows less of it.
+const lobbyLight = 1.15
 export function jorgensen(b, glass, o, ground) {
   const y = o.base
   // The original laboratory sits behind the lower 2012 reception pavilion.
@@ -90,7 +93,7 @@ export function jorgensen(b, glass, o, ground) {
   f.box(0, 4.54, -6.6, 10.47, 0.12, 12.98, '#e6e4da')
   for (let k of [-1, 1]) {
     const side = facade(b, 131.78 + k * 5.28, y, -38.9, (k * PI) / 2)
-    pane(glass, side, -5.63, 0, 11.26, 4.58)
+    pane(glass, side, -5.63, 0, 11.26, 4.58, 0, lobbyLight)
     for (let j = -3; j <= 3; j++)
       side.box(j * 1.68, 2.24, 0, 0.056, 4.65, 0.12, charcoal)
     side.box(0, 3.32, 0.09, 11.3, 0.054, 0.097, charcoal)
@@ -104,7 +107,7 @@ export function jorgensen(b, glass, o, ground) {
   f.box(0, 4.57, -1.25, 12.65, 0.09, 2.42, '#e6e4da')
   for (let j = -4; j <= 4; j++)
     b.cyl(...f.pt(j * 1.42, 4.518, -0.66), 0.094, 0.036, '#fff6ca')
-  pane(glass, f, -5.25, -1.46, 10.5, 4.51)
+  pane(glass, f, -5.25, -1.46, 10.5, 4.51, 0, lobbyLight)
   for (let q of [-5.25, -4, -2.7, -1.45, 0, 1.45, 2.7, 4, 5.25]) {
     // Over the doors the grid starts above the single glazed transom.
     const [v, h] = Math.abs(q) < 2.24 ? [3.9875, 1.155] : [2.27, 4.59]
