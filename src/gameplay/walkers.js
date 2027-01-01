@@ -12,7 +12,7 @@ import { obstruction } from './navigation'
 import { parkingBarrier } from '../world/grounds/parking'
 import { deckBarrier } from '../world/athletics/aquatics'
 import { mallBarrier } from '../world/hall/mall'
-import { paceRoute, rejoinPhase, turnout } from './stroll'
+import { paceRoute, rejoinPhase, stridePhase, turnout } from './stroll'
 import { complete } from '../engine/loadSlices'
 import { spectatorBays } from '../world/athletics/tennis'
 
@@ -333,7 +333,7 @@ export function walkers(
         p,
         y,
         yaw,
-        step * 4.6,
+        step * stridePhase,
         range < 20,
         fall,
         gait,

@@ -1480,7 +1480,7 @@ function frame(now) {
   // A queued frame can predate initialization or WebGL restoration.
   // Running exponential camera damping backwards can invert the view.
   now = Math.max(now, last)
-  if (updateSignals(now) && !photo) drawn = null
+  if (updateSignals(now, cam) && !photo) drawn = null
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now

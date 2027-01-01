@@ -8,6 +8,7 @@ import { applyFall, studentAt } from '../src/together/movement.js'
 import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
 import { helperDelay } from '../src/gameplay/roomRules.js'
 import { buddyAt, companion } from '../src/gameplay/buddy.js'
+import { stridePhase } from '../src/gameplay/stroll.js'
 
 function setup() {
   const a = { id: 1 }
@@ -467,4 +468,24 @@ test('a cannon helper walks forwards on the way back to their footway', () => {
     expect(at.step - last.step).toBeLessThan(0.2)
     last = at
   }
+})
+
+test('a cannon helper finishes the task with their legs where the route has them', () => {
+  const { m } = setup()
+  const from = studentPosition(m, 0, 0)
+  const help = (via, to) => ({
+    task: {
+      kind: 'help', period: m.period, via, ...to,
+      yaw: 0, time: 0, arriveAt: 3500, until: 12000,
+    },
+  })
+  const legs = (at) => [Math.sin(stridePhase * at.step), Math.cos(stridePhase * at.step)]
+  m.students[0] = help({ x: from.x + 3, z: from.z }, { x: from.x + 3, z: from.z + 4 })
+  const last = legs(studentPosition(m, 0, 11999.999))
+  const next = legs(studentPosition(m, 0, 12000))
+  expect(last[0]).toBeCloseTo(next[0], 3)
+  expect(last[1]).toBeCloseTo(next[1], 3)
+  // Already at the gun, there is no walk to count.
+  m.students[0] = help({ x: from.x, z: from.z }, { x: from.x, z: from.z })
+  expect(studentPosition(m, 0, 11000).step).toBe(from.step)
 })

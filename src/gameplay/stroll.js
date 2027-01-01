@@ -1,6 +1,8 @@
 // Distance is measured along a single checked footway. Keep the same
 // one-metre buffer at either end for standing, turning and rejoining.
 const rampSeconds = 0.5
+// The legs swing this many radians to a metre of a walker's step count.
+export const stridePhase = 4.6
 const stopSeconds = (id) => (id % 4 === 1 ? 1.6 + 0.36 * (id % 5) : 0.12)
 const span = (person, length) => length - 2 + (rampSeconds + stopSeconds(person.id)) * person.speed
 

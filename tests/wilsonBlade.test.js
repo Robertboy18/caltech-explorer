@@ -317,3 +317,32 @@ test('signal bulbs are uploaded, and ask for a repaint, only when a phase change
   expect(changes).toEqual([0, 19, 22, 24, 43, 46, 48, 67, 70, 72, 91, 94])
   expect(uploads).toBe(changes.length)
 })
+
+test('a phase change asks for a repaint only when a signal is in view', () => {
+  vi.stubGlobal('document', {
+    createElement: () => ({ getContext: () => recordingContext([]) }),
+  })
+  vi.stubGlobal('Path2D', class {})
+  const scene = new T.Scene()
+  const update = streetLights(scene, ground)
+  const bulbs = scene.children.find((m) => m.isInstancedMesh)
+  const first = new T.Matrix4()
+  bulbs.getMatrixAt(0, first)
+  const lamp = new T.Vector3().setFromMatrixPosition(first)
+  const view = new T.PerspectiveCamera(62, 1.6, 0.2, 34000)
+  const from = (z, toward) => {
+    view.position.set(lamp.x, lamp.y, z)
+    view.lookAt(lamp.x, lamp.y, toward)
+    return view
+  }
+  // South of every signal, facing further south. The colours still change.
+  expect(update(0, from(230, 1000))).toBe(false)
+  expect(bulbs.instanceColor.version).toBe(1)
+  // Turned round.
+  expect(update(19000, from(230, lamp.z))).toBe(true)
+  // So far off that a lamp is about a pixel across.
+  expect(update(22000, from(1200, lamp.z))).toBe(false)
+  expect(bulbs.instanceColor.version).toBe(3)
+  // In view, but nothing has changed.
+  expect(update(23000, from(230, lamp.z))).toBe(false)
+})
