@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { Scene } from 'three'
 import { expect, test } from 'vitest'
 import { chat, student, studentCount } from '../src/gameplay/students'
 import { cartImpact, walkers } from '../src/gameplay/walkers'
+import { cartCrowded, firmly, knocks } from '../src/together/movement'
 
 test('every student has a distinct professor and project', () => {
   const students = Array.from({ length: studentCount }, (_, i) => student(i))
@@ -136,4 +138,21 @@ test('a creeping cart on campus leaves a walker standing', () => {
   expect(friend.fall).toBeUndefined()
   tick(32, player, false, 9, player, {}, .2)
   expect(friend.fall).toBeDefined()
+})
+
+// cartStopped lives in main.js, which cannot load without the page.
+function cartStopped(people, from, x, z) {
+  const [source] = readFileSync('src/main.js', 'utf8').match(/function cartStopped\(x, z, from\) \{[\s\S]*?\n\}/)
+  return new Function('fleet', 'social', 'p', 'firmly', 'knocks', 'ground', 'updateWalkers', 'cartCrowded',
+    source + '\nreturn cartStopped')({ blocked: () => false }, undefined, { ...from, speed: 0 },
+    firmly, knocks, () => 0, { near: () => people }, cartCrowded)(x, z, from)
+}
+
+test('alone, a slow cart stops for a walker but can back up toward its own companion', () => {
+  const from = { x: 0, z: 0, yaw: 0 }
+  // Behind the cart, as near as a companion comes to a visitor at the wheel.
+  const behind = { X: 0, Z: 1.85 }
+  expect(cartStopped([behind], from, 0, .05)).toBe(true)
+  expect(cartStopped([{ ...behind, fall: {} }], from, 0, .05)).toBe(false)
+  expect(cartStopped([{ ...behind, buddy: { owner: 1 } }], from, 0, .05)).toBe(false)
 })

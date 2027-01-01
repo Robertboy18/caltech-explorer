@@ -474,7 +474,8 @@ function cartStopped(x, z, from) {
   const floor = ground(from.x, from.z)
   const people = [
     ...updateWalkers.near()
-      .filter((v) => !v.fall && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
+      // A companion halts right at the tail, and must not pin the cart there.
+      .filter((v) => !v.fall && v.buddy?.owner !== 1 && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
       .map((v) => ({ x: v.X, z: v.Z })),
     ...(social?.near(from) ?? []),
   ]
