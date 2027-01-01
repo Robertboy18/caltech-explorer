@@ -12,3 +12,6 @@ export function leaveKey({ code, target, metaKey, ctrlKey, altKey }) {
   return code !== 'Escape' &&
     !!target?.matches?.('textarea, input:not([type="range"]):not([type="checkbox"])')
 }
+
+/** Either Shift goes faster. */
+export const shiftHeld = (keys) => !!(keys.ShiftLeft || keys.ShiftRight)
