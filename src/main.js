@@ -291,6 +291,13 @@ const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
 // A separate height sampler follows this visitor up the stacked flights.
 // Map, camera and traffic queries keep the level below the landings.
 const footing = residenceFloor(ground, p)
+// A room's correction or placement gives a height back. Up Catalina's flights the
+// visitor holds it here, and left on the court a round would refuse their steps.
+const restoreDeck = footing.restoreHeight
+footing.restoreHeight = y => {
+  restoreDeck(y)
+  if (inCatalina(p.x,p.z)) stairY = catalinaWalk(ground.galleries,p.x,p.z,y,ground.contacts) ?? undefined
+}
 const cameraKey = 'caltech.groundView'
 let preferFirst = false, linkedView
 try {
@@ -2260,6 +2267,8 @@ function teleport(at) {
     // any other pose. No nudge out of an obstacle or earlier knock applies.
     if (hide.active()) {
       Object.assign(p, { x: at.x, z: at.z })
+      // Again: leaving another way of moving drops a stair's height.
+      footing.restoreHeight(at.y)
       p.knockdown = undefined
     }
   }
