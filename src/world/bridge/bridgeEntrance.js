@@ -3,9 +3,14 @@ import { towerTop } from './bridgePlan'
 const cream = '#e6ddca',
   trim = '#efe7d6',
   stone = '#b9ae9a',
-  wood = '#694737',
-  panelWood = '#7a5541',
-  frame = '#3f2d24',
+  ashlar = '#c9c1ad',
+  joint = '#a09883',
+  moulding = '#ddd5c2',
+  architrave = '#d0c8b4',
+  reveal = '#c4bba7',
+  wood = '#86694a',
+  panelWood = '#94764f',
+  frame = '#57402c',
   glass = '#527483',
   iron = '#292e31',
   lamp = '#e7c98f',
@@ -14,8 +19,9 @@ const cream = '#e6ddca',
 const center = 3
 const panelBases = [.295, 1, 1.705, 2.41]
 const windows = [4.62, 8.93]
+const course = 0.33 // stone base courses, up to the underside of its cap
 
-// Kryy4JoY2iQ 667–676 s, corroborated by the campus 033E photograph.
+// Kryy4JoY2iQ 662–676 s, corroborated by the campus 033E photograph.
 // The 1920 tablet occupies the head of the door. The sash starts above
 // the projecting coping. Dimensions below the surveyed roof are estimates.
 function portal(plane, box) {
@@ -25,13 +31,20 @@ function portal(plane, box) {
     const u = center + side * 0.555
     plane(u - 0.545, 0.13, 1.09, 3, 0.05, wood)
     for (const v of panelBases) plane(u - 0.37, v, 0.74, 0.56, 0.07, panelWood)
-    box(center + side * 1.16, 1.63, 0.12, 3, 0.09, 0.12, stone)
-    box(center + side * 1.4, 1.86, 0.36, 3.46, 0.17, 0.34, cream)
-    box(center + side * 1.43, 3.97, 0.3, 0.76, 0.1, 0.2, cream)
+    // A deep roll moulding between a shadowed reveal and a flat architrave,
+    // standing on a plinth. The outer fillet turns into the base's cap.
+    box(center + side * 1.16, 1.65, 0.12, 3.04, 0.09, 0.18, reveal)
+    box(center + side * 1.33, 1.82, 0.2, 3.38, 0.15, 0.3, moulding)
+    box(center + side * 1.33, 1.82, 0.1, 3.38, 0.18, 0.36, moulding)
+    box(center + side * 1.33, 0.3, 0.26, 0.34, 0.19, 0.38, reveal)
+    box(center + side * 1.53, 2.92, 0.2, 2.82, 0.06, 0.12, architrave)
+    box(center + side * 1.69, 2.92, 0.08, 2.82, 0.085, 0.17, moulding)
   }
+  box(center, 3.17, 2.44, 0.08, 0.09, 0.18, reveal)
+  // The head is shallower than the jambs, to keep the inscription in sight.
+  box(center, 3.44, 2.86, 0.14, 0.1, 0.2, moulding)
   box(center + 0.115, 1.574, 0.082, 0.082, 0.145, 0.072, brass)
   box(center, 3.342, 2.44, 0.424, 0.06, 0.12, '#dfd4bf')
-  box(center, 3.555, 2.445, 0.09, 0.126, 0.06, trim)
   box(center, 3.965, 2.56, 0.73, 0.06, 0.12, '#e2d7bf')
   box(center, 4.34, 2.56, 0.08, 0.095, 0.19, stone)
   box(center, 4.42, 3.5, 0.14, 0.25, 0.5, trim)
@@ -49,12 +62,10 @@ function mouldings(plane, box) {
     for (const v of panelBases) {
       // Narrow bevels around a recessed panel, with a shadow under its rail.
       plane(u - 0.425, v - 0.05, 0.85, 0.66, 0.059, frame)
-      plane(u - 0.397, v - 0.029, 0.794, 0.594, 0.063, '#a67d56')
-      plane(u - 0.37, v + 0.507, 0.74, 0.053, 0.077, '#594131')
+      plane(u - 0.397, v - 0.029, 0.794, 0.594, 0.063, '#b8996f')
+      plane(u - 0.37, v + 0.507, 0.74, 0.053, 0.077, '#6c5037')
     }
-    box(center + side * 1.25, 1.825, 0.075, 3.39, 0.34, 0.061, trim)
-    for (const v of [0.61, 1.09, 1.57, 2.05, 2.53, 3.01])
-      plane(center + side * 1.4 - 0.18, v, 0.36, 0.012, 0.349, stone)
+    stoneJoints(plane, side)
     // Keep the higher limestone relief within the existing wall clearance.
     for (const v of windows) {
       plane(center + side * 0.655 - 0.045, v, 0.09, 1.74, 0.023, trim)
@@ -70,6 +81,30 @@ function mouldings(plane, box) {
   plane(center - 0.55, 8.39, 1.1, 0.42, 0.016, '#d4c7ae')
   for (const v of windows)
     for (const h of [0.42, 1.3]) plane(center - 0.645, v + h, 1.29, 0.027, 0.035, cream)
+}
+
+// Block joints on the architrave and on the base, which breaks them from one
+// course to the next.
+function stoneJoints(plane, side) {
+  for (const v of [1.96, 2.42, 2.88, 3.34, 3.8])
+    plane(center + side * 1.53 - 0.1, v, 0.2, 0.012, 0.121, joint)
+  const inner = 1.46, width = 3 - inner
+  for (let row = 0; row < 7; row++) {
+    const top = 1.23 - row * course
+    plane(center + (side < 0 ? -3 : inner), top - 0.007, width, 0.014, 0.091, joint)
+    for (let d = row % 2 ? 0.42 : 0.84; d < width; d += 0.84)
+      plane(center + side * (inner + d) - 0.006, top - course, 0.012, course, 0.092, joint)
+  }
+}
+
+// Coursed stone either side of the door under a two step cap. It runs below
+// the sill, as the walk falls away toward the south end of the bay.
+function base(box) {
+  for (const side of [-1, 1]) {
+    box(center + side * 2.23, 0.115, 1.54, 2.23, 0.045, 0.09, ashlar)
+    box(center + side * 2.19, 1.31, 1.62, 0.16, 0.06, 0.12, ashlar)
+    box(center + side * 2.19, 1.45, 1.62, 0.12, 0.085, 0.17, ashlar)
+  }
 }
 
 // A downward-tapering lantern standing on an iron bracket (eEnDLCdxopk C6,
@@ -142,5 +177,6 @@ export function bridgeTower(o, plane, box, fine = (draw) => draw()) {
   const face = (u, v, ...rest) => plane(u, v + sill, ...rest)
   const solid = (u, v, ...rest) => box(u, v + sill, ...rest)
   bridgeEntrance({ base: 0.05 }, face, solid)
+  base(solid)
   fine(() => mouldings(face, solid))
 }
