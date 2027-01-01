@@ -1,8 +1,9 @@
-import { ExtrudeGeometry, RepeatWrapping, Shape } from 'three'
+import { ExtrudeGeometry, Shape } from 'three'
 import { bronze, circle, gardenWindow, pool, sides } from '../../interiors/roomDetails'
 import { painted } from '../../interiors/roomKit'
 import { table } from '../../interiors/roomFurniture'
 import { courtGlass } from '../../interiors/courtGlass'
+import { damask, tapestry } from './diningHangings'
 
 const pi = Math.PI
 const walnut = '#512c22'
@@ -14,14 +15,15 @@ const gilt = '#bf9b60'
 function lunettes(n) {
   // Paint each wall at once. Separate planes per arch would multiply draws.
   return painted(n * 192, 120, (g, w, h) => {
-    g.fillStyle = '#d2b67e'
+    // Gilt ground between the arches, close to the lit ceiling above it.
+    g.fillStyle = '#b8954f'
     g.fillRect(0, 0, w, h)
     for (let i = 0; i < n; i++) {
       const x = i * 192 + 96
       const color = ['#866153', '#843e37', '#715843', '#555f79', '#7a353d'][i % 5]
-      for (const [r, hue] of [[96, '#705446'], [93, '#f2d8a5'], [89, '#a5794d'], [86, '#513439']])
+      for (const [r, hue] of [[96, '#705446'], [93, '#f2d8a5'], [89, '#a5794d'], [86, '#5c2d29']])
         circle(g, x, 105, r, hue)
-      pool(g, x, 85, 76, 63, '#aa5263a8')
+      pool(g, x, 85, 76, 63, '#ad4d47a8')
       for (let a = .045; a < pi; a += .054)
         circle(g, x + 91 * Math.cos(a), 105 - 91 * Math.sin(a), 1.3, '#825f38')
       circle(g, x, 64, 35, '#ae8555')
@@ -40,31 +42,6 @@ function lunettes(n) {
     g.fillRect(0, 102, w, 18)
     for (let x = 8; x < w; x += 16) circle(g, x, 111, 2.1, '#c9ae72')
   })
-}
-
-function damask() {
-  const map = painted(192, 224, g => {
-    g.fillStyle = '#756e60'
-    g.fillRect(0, 0, 192, 224)
-    for (const x of [0, 96, 192]) for (const y of x === 96 ? [112] : [0, 224]) {
-      for (let i = 0; i < 8; i++) {
-        const a = i * pi / 4
-        for (const [d, r, color] of [[41, 19, '#514a40'], [41, 14, '#9c917d'], [29, 9, '#70644d']]) {
-          circle(g, x + d * Math.sin(a), y + d * 1.21 * Math.cos(a), r, color)
-        }
-        const u = x + 79 * Math.sin(a + pi / 8)
-        const v = y + 91 * Math.cos(a + pi / 8)
-        circle(g, u, v, 16, '#b3a589')
-        circle(g, u, v, 12, '#675847')
-        circle(g, u, v, 6, '#93866d')
-      }
-      circle(g, x, y, 17, '#b4a283')
-      circle(g, x, y, 12, '#675847')
-    }
-  })
-  map.wrapS = map.wrapT = RepeatWrapping
-  map.repeat.set(31, 6)
-  return map
 }
 
 // Baked once into the floor along with table and chair contacts.
@@ -99,22 +76,62 @@ function rug(c, w, d) {
   c.restore()
 }
 
-function vault(k) {
+// A gilt flower set in the middle of each bay, a little proud of the panel.
+function bloom() {
+  const path = new Shape()
+  const n = 96
+  for (let i = 0; i <= n; i++) {
+    const a = i * 2 * pi / n
+    const r = .215 + .075 * Math.abs(Math.sin(a * 4))
+    path[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a))
+  }
+  // Extruded downwards from the panel once laid flat.
+  return new ExtrudeGeometry(path, { depth: .05, bevelEnabled: false }).rotateX(pi / 2)
+}
+
+// One bay to a lunette. The gilded bays in the June 2026 view step in twice
+// around a flower, between deep ribs. Widths, drops and colours are estimates.
+function coffers(k) {
   const { box, w, d, h } = k
   const span = 2 * w / 5, depth = 2 * d / 7
   for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) {
     const x = i * span, z = j * depth
-    box(x, h - .045, z, span - .04, .1, depth - .04, '#fff3df')
-    k.drum(x, h - .124, z, .464, .072, .464, '#ac8a5e')
-    k.drum(x, h - .175, z, .346, .068, .346, '#e6c884')
-    k.oval(x, h - .2, z, .186, .13, .186, gilt)
+    box(x, h - .045, z, span - .04, .1, depth - .04, '#ffec94')
+    for (const [inset, drop, width, thick, color, finish] of [
+      [.3, .13, .13, .085, '#c99a42', 'matte'],
+      [.39, .185, .045, .03, '#ffe59a', 'metal'],
+      [.68, .12, .065, .05, '#e4b452', 'matte'],
+    ]) {
+      for (const s of sides) {
+        box(x, h - drop, z + s * (depth / 2 - inset), span - 2 * inset + width, thick, width, color, finish)
+        box(x + s * (span / 2 - inset), h - drop, z,
+          width, thick - .006, depth - 2 * inset - width, color, finish)
+      }
+    }
   }
-  for (const [width, drop, color] of [[.26, .14, '#a4895c'], [.195, .22, '#ebcf9d'], [.1, .27, gilt]]) {
+  for (const [width, drop, color, finish] of [
+    [.36, .17, '#b48434', 'matte'], [.24, .28, '#f2cb70', 'matte'], [.11, .34, '#dcab4c', 'metal'],
+  ]) {
     for (let i = 0; i <= 5; i++)
-      box(i * span - w, h - drop / 2, 0, width, drop, d * 2, color)
+      box(i * span - w, h - drop / 2, 0, width, drop, d * 2, color, finish)
     for (let j = 0; j <= 7; j++)
-      box(0, h - drop / 2, j * depth - d, w * 2, drop - .008, width, color)
+      box(0, h - drop / 2, j * depth - d, w * 2, drop - .008, width, color, finish)
   }
+  // Profiled after the first metal parts so they share one lit material.
+  const flower = k.profile('Ceiling flower', 'metal', bloom())
+  for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) {
+    const x = i * span, z = j * depth
+    k.drum(x, h - .124, z, .5, .072, .5, '#b48737')
+    flower(x, h - .16, z, '#f4c85c')
+    k.oval(x, h - .22, z, .19, .11, .19, '#ffeaa0', 'metal')
+  }
+  for (let i = 1; i < 5; i++) for (let j = 1; j < 7; j++)
+    k.drum(i * span - w, h - .345, j * depth - d, .2, .05, .2, '#e9bc5c', 'metal')
+}
+
+function vault(k) {
+  const { box, w, d, h } = k
+  coffers(k)
   const ends = lunettes(5), returns = lunettes(7), paper = damask()
   const murals = []
   for (const s of sides) {
@@ -138,6 +155,13 @@ function vault(k) {
           flank.drum(z + r * (1.019 + .098 * i), 2.073, .128, .147, 4.131, .173,
             i % 2 ? '#6b4628' : '#977441', 'upholstery')
       }
+    }
+    // The tapestry takes the middle of the left wall. The door is opposite.
+    if (s < 0) {
+      murals.push(flank.panel(0, 2.72, .06, 5.4, 3.38, tapestry(k.random)))
+      flank.box(0, 4.49, .09, 5.72, .055, .07, gilt, 'metal')
+      for (const r of sides) flank.drum(2.9 * r, 4.49, .09, .1, .14, .1, gilt, 'metal')
+      continue
     }
     flank.box(0, 1.364, .058, 2.448, 2.728, .18, '#422d22')
     for (const r of sides) {

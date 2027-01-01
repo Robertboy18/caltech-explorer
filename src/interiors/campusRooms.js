@@ -127,8 +127,9 @@ export function campusRoom(code,level,staged,footprints) {
   const pavilion = code === '014' && !detail
   const dayPanes = []
   const props = { ...kit, code, w, d, h, dayPanes, footprints }
+  // The Athenaeum's end walls are mustard, around gold damask on the flanks.
   const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' :
-    code === '001' ? '#d1dce9' : '#e3dbce'
+    code === '001' ? '#d1dce9' : code === '061' ? '#dcb13c' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   // Hameetman's upper landing supplies a return around a glazed opening.
   // Fleming supplies the pierced wall shared with its lounge.
@@ -210,7 +211,9 @@ export function campusRoom(code,level,staged,footprints) {
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   // Other floors of a timber building are ordinary plaster.
-  const bounce = !detail && warmCeilings.includes(code) ? 0xd0ad91 : 0xe4e0da
+  // The Athenaeum's gilt ceiling is warmly lit from below by its pendants.
+  const bounce = code === '061' ? 0xffdc9c :
+    !detail && warmCeilings.includes(code) ? 0xd0ad91 : 0xe4e0da
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, bounce)
   if (skylight) sky.groundColor.set('#fcfaf8')
   if (code === '093') sky.groundColor.set('#fbf8f1')
