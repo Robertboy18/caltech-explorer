@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { Scene } from 'three'
 import { expect, test } from 'vitest'
 import { slidingDoors } from '../src/world/spalding/spalding'
@@ -33,4 +34,19 @@ test('Watson doors slide along each wall and leave the terrace accessible', asyn
     expect((b.x-a.x)*dx+(b.z-a.z)*dz).toBeGreaterThan(half*2.9)
     expect((b.x-a.x)*dz-(b.z-a.z)*dx).toBeCloseTo(0)
   })
+})
+
+test('alone, the doors stay shut under a flyer and open again on foot', async () => {
+  const { lobbyDoors } = await import('../src/world/watson/watson')
+  const scene = new Scene()
+  const update = slidingDoors(scene, () => 0, lobbyDoors)
+  const closed = scene.children.map((leaf) => leaf.position.toArray())
+  const { x, z } = lobbyDoors[0]
+  for (let i = 0; i < 10; i++) expect(update({ x, z }, .1, false)).toBe(false)
+  expect(scene.children.map((leaf) => leaf.position.toArray())).toEqual(closed)
+  expect(update({ x, z }, .1, true)).toBe(true)
+  // Taking off above an open door closes it.
+  for (let i = 0; i < 10; i++) update({ x, z }, .1, false)
+  expect(scene.children.map((leaf) => leaf.position.toArray())).toEqual(closed)
+  expect(readFileSync('src/main.js', 'utf8')).toContain('doors(p,dt,mode !== 1 && !rooms.inside)')
 })

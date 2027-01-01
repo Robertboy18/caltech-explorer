@@ -162,11 +162,12 @@ export function slidingDoors(scene,ground,extra=[]){
       leaves.push({leaf,side,x,z,X,Z,dx,dz,half,open:0})
     }
   }
-  return (p,dt)=>{
+  // A room counts who is near. Alone, nobody flying or indoors opens a door.
+  return (p,dt,grounded=true)=>{
     let changed=false
     for(const door of leaves){
       const {leaf,side,x,z,X,Z,dx,dz,half,open}=door
-      const distance=roomObjects ? roomObjects.doorDistance(x,z) : Math.hypot(p.x-x,p.z-z)
+      const distance=roomObjects ? roomObjects.doorDistance(x,z) : grounded ? Math.hypot(p.x-x,p.z-z) : Infinity
       const next=distance<1.65?1:T.MathUtils.clamp(open+(distance<3.8?1:-1)*dt*1.65,0,1)
       if(open===next)continue
       door.open=next

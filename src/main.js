@@ -1758,7 +1758,7 @@ function frame(now) {
     photo || starGuide, fleet.active, walk)
   if (onMatchCamera) match.camera(cam, dt)
   setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
-  if (doors(p,dt)) drawn = null
+  if (doors(p,dt,mode !== 1 && !rooms.inside)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
