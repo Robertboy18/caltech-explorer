@@ -57,8 +57,11 @@ export function galleryContact(x, z, eye, floor) {
     return floor + top
 }
 
-// Iron closes every arch but the two over the stairs.
-export const guardBays = Object.freeze([-44.08, -36.36, -32.5, -28.64, -20.92])
+// Iron closes the arches beside the stair bays. The east end bay stays open
+// for the mapped walk and carts: DTFS36IaRQ8 at 1182 s instead shows a level
+// way through the second arch east of the bust and a door in this one, where
+// the model still has steps.
+export const guardBays = Object.freeze([-44.08, -36.36, -32.5, -28.64])
 // One finite box for both the browser and the room's flight survey.
 export const hale = Object.freeze({
   x: center, z: z0 - .05, width: .676, depth: .54, stone: 1.69, bronze: .468,

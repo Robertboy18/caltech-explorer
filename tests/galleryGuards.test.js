@@ -6,9 +6,9 @@ import { createContacts } from '../src/gameplay/contacts'
 import { galleryGuards, guard, guardBays } from '../src/world/hall/galleryGuards'
 import { stepIndex } from '../src/gameplay/stairs'
 
-// Every arch but the two stair bays. The room's baked map so far holds only the
+// Every arch but the two stair bays and the level walk-through at the east end. The room's baked map so far holds only the
 // two beside the west stair; the rest reach it with the next rebake.
-const bays = [-44.08, -36.36, -32.5, -28.64, -20.92],
+const bays = [-44.08, -36.36, -32.5, -28.64],
   baked = bays.slice(0, 2),
   stair = -40.22,
   z = 53.98

@@ -1,3 +1,7 @@
+import campus from '../public/data/campus.json'
+import { cartFits } from '../src/gameplay/navigation/drive'
+import { bikeRadius } from '../src/gameplay/motion'
+import { alignPaths } from '../src/world/grounds/alignPaths'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { Batch } from '../src/engine/build'
 import { createContacts } from '../src/gameplay/contacts'
@@ -61,7 +65,7 @@ test('dark timbers span the gallery above the crowns, several to a bay', () => {
 })
 
 test('every bay but the two stair bays is railed across the front', () => {
-  expect(plan.guardBays.map((x) => Math.round((x - center) / pitch))).toEqual([-3, -1, 0, 1, 3])
+  expect(plan.guardBays.map((x) => Math.round((x - center) / pitch))).toEqual([-3, -1, 0, 1])
   for (const x of plan.guardBays) {
     expect(steps.solids.hits(x, plan.guard.z, 0.02, 1.5, 1.85), String(x)).toBe(true)
   }
@@ -98,3 +102,38 @@ test('the bronze head is smoothed without softening the stone under it', () => {
     for (let i = start; i < end; i++)
       expect(batch.p[3 * i + 1] - level).toBeGreaterThan(plan.hale.stone + 0.2)
 })
+
+// Walkers and carts follow the mapped walks, so each must thread an open arch
+// with room for a cart, not a railed one or a pier.
+test('the mapped mall walks cross the arcade through open arches', () => {
+  const { center, pitch, z0, walls, guardBays, galleryBarrier } = plan
+  const bay = (x) => Math.round((x - center) / pitch)
+  const crossings = alignPaths(campus.paths).flatMap(([line]) =>
+    line.slice(1).flatMap((q, i) => {
+      const p = line[i]
+      if ((p[1] - z0) * (q[1] - z0) > 0 || p[1] === q[1]) return []
+      const x = p[0] + ((q[0] - p[0]) * (z0 - p[1])) / (q[1] - p[1])
+      return Math.abs(x - center) < 15 ? [x] : []
+    }),
+  )
+  expect(crossings.length).toBeGreaterThanOrEqual(2)
+  for (const x of crossings) {
+    expect(guardBays.map(bay), 'railed arch at x ' + x).not.toContain(bay(x))
+    // East of the bust the second arch is stepped, which a cart should not climb.
+    expect(bay(x), 'steps at x ' + x).not.toBe(2)
+    for (const [north, south] of walls)
+      expect(galleryBarrier(x, z0 + (north + south) / 2, 0, 0.52), 'pier at x ' + x).toBe(false)
+  }
+})
+
+test('a cart can follow the mapped walk beside the south wall', () => {
+  const { center, z0, galleryBarrier } = plan
+  const fits = cartFits((x, z) => galleryBarrier(x, z, 0, bikeRadius))
+  const beside = alignPaths(campus.paths)
+    .flatMap(([line]) => line.slice(1).map((q, i) => [line[i], q]))
+    .filter(([p, q]) => p[1] === q[1] && p[1] > z0 + 2 && p[1] < z0 + 4 &&
+      Math.max(p[0], q[0]) > center - 13 && Math.min(p[0], q[0]) < center + 13)
+  expect(beside.length).toBeGreaterThan(0)
+  for (const [p, q] of beside) expect(fits(p, q), p + ' to ' + q).toBe(true)
+})
+

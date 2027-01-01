@@ -130,7 +130,7 @@ shift(-20.5, 59.56, -20.92, 61.9)
 shift(-22.7, 54.95, -20.92, 55)
 // The west stair arrives one bay in. The east–west path then runs just
 // south of the piers, leaving enough of the landing for a bike to turn.
-const galleryWalk = 57.55
+const galleryWalk = 58.05
 shift(-40.24, 54.91, -40.22, galleryWalk)
 shift(-44.26, 58.27, -44.26, galleryWalk)
 shift(-55.93, 58.29, -55.93, galleryWalk)
