@@ -1092,6 +1092,8 @@ const navigation = directions({
 hide.attach(hideHud($('#hud')))
 const practice = soloHide({
   scene, ground, p, cam, modal,
+  // Up a walkway's stair or on the cannon, the visitor is out of ground reach.
+  height: () => stairY ?? perch ?? footing(p.x, p.z),
   // Computer players walk the ground itself, not the visitor's stairs.
   blocked: (x, z) => fleet.parked(x, z, .22) || obstruction(buildingAt, wet, ground, x, z),
   place(pose) {

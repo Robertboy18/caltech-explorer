@@ -12,6 +12,7 @@ vi.mock('../rooms/hideSpots.json', () => ({
       linde: { base: [-150.25, 178.5, 0], gather: [-160.75, 186.25, 0], spots: [] },
       // A start point inside a building still has to put people on open ground.
       houses: { base: [235, 125, 0], gather: [238, 125, 0], spots: [] },
+      catalina: { base: [-330, -230, 0], gather: [-336, -237, 0], spots: [] },
     },
   },
 }))
@@ -23,6 +24,8 @@ import { walkStep } from '../rooms/motion.js'
 import { arrivalLevel, cannonBase } from '../rooms/playfield.js'
 import { cannonHeight } from '../rooms/objects.js'
 import { cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
+import { catalinaWalk, stairLane, stairRun } from '../src/world/catalina/catalinaAccess.js'
+import { walkways } from '../rooms/walkways.js'
 import { ground, staticBlock } from '../rooms/playfield.js'
 import { areaFor, inArea, times, scoreRound } from '../src/rules/hide.js'
 import { parkingSpots } from '../src/gameplay/cartStops.js'
@@ -612,4 +615,61 @@ test('a player in a round can walk up the Fleming cannon', () => {
     }
   }
   expect(refused).toEqual([])
+})
+
+test('a hider climbs a Catalina stair, and is then out of reach from the court below', () => {
+  const r = rig(2)
+  r.seek('catalina')
+  const [seeker, hider] = r.people
+  // The stair at the south court's gallery, and the walker's own footing on it.
+  const t = walkways.towers.find((o) => Math.hypot(o.x + 343.34, o.z + 241.07) < 0.1)
+  const world = (u, v) => [t.x + t.c * u - t.s * v, t.z + t.s * u + t.c * v]
+  const lane = stairLane / 2, landing = stairRun + 0.4
+  const route = [[-lane, -0.18], [-lane, landing], [lane, landing], [lane, -0.18]]
+  let [x, z] = world(...route[0])
+  let y = t.foot
+  hider.pose = at(x, z, { y })
+  const climb = (u, v) => {
+    const [tx, tz] = world(u, v)
+    const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.25)
+    const [fx, fz] = [x, z]
+    for (let i = 1; i <= n; i++) {
+      x = fx + ((tx - fx) * i) / n
+      z = fz + ((tz - fz) * i) / n
+      y = catalinaWalk(walkways, x, z, y, { hits: () => false })
+      expect(Number.isFinite(y)).toBe(true)
+      const result = r.move(hider, { ...hider.pose, x, z, y })
+      expect(result?.event?.type).not.toBe('correct')
+      expect(Math.abs(hider.pose.y - y)).toBeLessThan(0.02)
+    }
+  }
+  for (const [u, v] of route.slice(1)) climb(u, v)
+  expect(hider.pose.y).toBeGreaterThan(6.5)
+  // Sight is judged from where they stand, not from the court under them.
+  expect(levelled(hider.pose)).toBe(hider.pose)
+  seeker.pose = at(hider.pose.x, hider.pose.z + 3)
+  hider.trail = []
+  expect(mailed(r.tag(seeker), 'miss')).toHaveLength(1)
+  expect(r.s.hide.found).toEqual({})
+})
+
+test('a height claimed beside a walkway is still brought down to the ground', () => {
+  const r = rig(2)
+  r.seek('catalina')
+  const [, hider] = r.people
+  hider.pose = at(-336, -236)
+  r.move(hider, { ...hider.pose, x: -336.3, y: 6.82 })
+  expect(hider.pose.x).toBe(-336.3)
+  expect(hider.pose.y).toBeLessThan(4.7)
+  expect(levelled({ x: -336, z: -236, y: 6.82, yaw: 0 }).y).toBeLessThan(4.7)
+})
+
+test('a hider whose link has dropped cannot be tagged where they were', () => {
+  const r = rig(3)
+  r.seek()
+  const [seeker, hider] = r.people
+  r.face(seeker, hider)
+  leave(r.s, hider, r.wall())
+  expect(mailed(r.tag(seeker), 'miss')).toHaveLength(1)
+  expect(r.s.hide.found).toEqual({})
 })

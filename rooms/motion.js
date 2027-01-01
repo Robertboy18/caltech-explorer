@@ -14,6 +14,7 @@ import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
 import { cannonHeight } from './objects.js'
+import { onWalkway } from './walkways.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
@@ -591,14 +592,17 @@ function crossesObstacle(a, b) {
 // at their role's own speed. Time not used is banked for `bank` seconds, so that
 // messages held up by a slow link still count when they arrive together.
 const bank = 0.6, opening = 0.5
+const aloft = (at) => onWalkway(at.x, at.z, at.y)
 export function walkStep(s, p, pose, now, speed) {
   const old = p.pose
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
   const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
   const d = distance(old, pose)
   if (d > budget * speed + 0.03) return false
-  // The cannon's barrel is walked along, though its footprint is solid.
-  if (cannonHeight(s, pose, now) == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))
+  // The cannon's barrel is walked along, though its footprint is solid. So are
+  // the Catalina flights, which the ground mask holds as walls.
+  if (cannonHeight(s, pose, now) == null && !(aloft(old) && aloft(pose)) &&
+      !stepBlocked(old.x, old.z) && obstructed(old, pose))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
   p.lastMove = now

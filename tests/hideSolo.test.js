@@ -400,3 +400,15 @@ test('practice waits while a menu is open', async () => {
   t.frame(1)
   expect(hide.round().left).toBeLessThan(before)
 })
+
+test.each([
+  ['on the ground', undefined, 'watching'],
+  ['up on a walkway', () => 3, 'hider'],
+])('practice judges a hider %s from where their feet are', async (_, height, role) => {
+  const t = wired({ height })
+  await solo.begin('linde', 'hider')
+  // Beside where the seeker counts, and thirty seconds later still there.
+  Object.assign(t.p, { x: cx + 0.5, z: cz })
+  t.frame(36)
+  expect(hide.round().role).toBe(role)
+})
