@@ -4,6 +4,7 @@ import { finishRoomMaterial, floorFinish } from '../materials/roomFinish'
 import { uvFinish } from '../materials/finishMaps'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lightweight } from '../engine/quality'
+import { reflector } from '../engine/reflections'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
@@ -569,6 +570,7 @@ export function polishedFloor(
   mirror.position.copy(dry.position)
   mirror.rotation.copy(dry.rotation)
   scene.add(mirror, dry)
+  reflector(scene, mirror)
   function update(daylight, low, dir) {
     mirror.material.uniforms.sun.value.set(-dir[0], dir[1], -dir[2])
     dry.visible = low

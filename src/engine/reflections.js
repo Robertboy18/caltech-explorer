@@ -26,16 +26,19 @@ export function reflector(scene, mirror) {
   })
 }
 
-// Call done() on the result once the view itself has been drawn.
-export function reflectAhead(renderer, scene, cam) {
+// Call done() on the result once the view itself has been drawn. A room
+// casts no shadows, so its mirrors need not wait for a pending rebuild.
+export function reflectAhead(renderer, scene, cam, shadowless = false) {
   const drawn = []
   // A shadow map being rebuilt is drawn by the view, ahead of its mirrors.
-  if (scene.userData.mirrors && !renderer.shadowMap.needsUpdate) {
+  if (scene.userData.mirrors && (shadowless || !renderer.shadowMap.needsUpdate)) {
     cam.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const entry of scene.userData.mirrors) {
       const { mirror } = entry
+      // A room's first frame comes here before anything has placed its floor.
+      mirror.updateWorldMatrix(true, false)
       if (!mirror.visible || !mirror.layers.test(cam.layers) || !frustum.intersectsObject(mirror)) continue
       entry.draw(renderer, cam)
       drawn.push(entry)

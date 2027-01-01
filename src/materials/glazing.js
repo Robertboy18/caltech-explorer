@@ -265,7 +265,7 @@ export function glazing(shader, centerGrade) {
    // Soft sky and tree reflections in the granite, with fine mottling
    // that fades before it can shimmer from across the water.
    vec3 r=reflect(eyeRay,bumpedWorld);
-   vec2 uv=vec2(.5+atan(r.z,r.x)*.159155,.5+.8*r.y);
+   vec2 uv=vec2(skyTurn(r),.5+.8*r.y);
    vec3 reflection=texture2D(environmentStrip,uv,3.5).rgb;
    outgoingLight*=1.+.24*(tiny.a-.5)*detail;
    outgoingLight+=(vec3(.012,.012,.013)+reflection*vec3(.96,.92,.89)*(.063+.074*fresnel*fresnel))*(1.-.92*lamps);
@@ -318,7 +318,7 @@ export function glazing(shader, centerGrade) {
    outgoingLight=mix(outgoingLight*brickTone,outgoingLight*vec3(1.5,2.29,3.36),joints*.57*detail);
  }else if(pane>13.5){
    vec3 ray=reflect(eyeRay,bumpedWorld);
-   vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.5+.78*ray.y);
+   vec2 uv=vec2(skyTurn(ray),.5+.78*ray.y);
    vec3 sheen=texture2D(environmentStrip,uv,3.).rgb;
    float edge=pow(fresnel,3.);
    float shine=pow(max(0.,ray.y),8.);
@@ -359,7 +359,7 @@ export function glazing(shader, centerGrade) {
    vec3 r=reflect(eyeRay,bumpedWorld);
    vec2 id=floor(wall/vec2(1.73,3.86));
    vec3 variation=texture2D(grain,(id+.5)/512.).rgb;
-   vec2 coord=vec2(.5+atan(r.z,r.x)*.159155,.50+.91*r.y);
+   vec2 coord=vec2(skyTurn(r),.50+.91*r.y);
    coord.x+=dot(pointOnWall.xz,vec2(.0019,.0012));
    coord.y+=min(.18,max(0.,pointOnWall.y)*.0078);
    coord+=.0021*(variation.gb-.5)+vec2(.0017,.0021)*sin(wall*vec2(3.8,2.1));
