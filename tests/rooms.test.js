@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment, hold } from '../rooms/state'
+import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment, grace, hold } from '../rooms/state'
 import { parseInvite, nearby, packPose, nicknames, phrases, course } from '../src/together/protocol'
 import { parkingSpots } from '../src/gameplay/cartStops'
 
@@ -312,4 +312,22 @@ test('room names are optional, unique, limited to their sender and never replace
   expect(send(a, { type: 'rename', name: '' })).toBeUndefined()
   expect(a.alias).toBeUndefined()
   expect(a.slot).toBe(0)
+})
+
+test('an owner coming back takes no draft that was written to someone else', () => {
+  const { key } = parseInvite(invite())
+  const s = lobby(key, now)
+  const a = enter(s, key, null, now, true)
+  const b = enter(s, key, null, now)
+  const c = enter(s, key, null, now)
+  const send = (p, op, time) => handle(s, p, op, time)
+  for (const p of [b, c]) send(p, { type: 'move', pose: pose(-11 + p.id, 103) }, now)
+  leave(s, a, now)
+  prune(s, now + grace)
+  expect(s.host).toBe(b.id)
+  expect(send(c, { type: 'chat', text: 'Nice sky!' }, now + grace).to).toEqual([b.id])
+  expect(enter(s, key, a.token, now + grace + 1000)).toBe(a)
+  expect(s.host).toBe(a.id)
+  expect(c.pending).toBeNull()
+  expect(send(c, { type: 'chat', text: 'Look up!' }, now + grace + 3000).to).toEqual([a.id])
 })

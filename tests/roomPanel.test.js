@@ -93,3 +93,25 @@ test('what is happening now is redrawn when it changes, and not otherwise', () =
   expect(root.textContent).toContain('3 a side on North Field')
   expect(root.textContent).not.toContain('Comet is playing')
 })
+
+// A draft goes only to the host it was written to, and the room withdraws it
+// when the hosting moves, so its card goes too.
+test('a message waiting for review goes when someone else becomes the host', () => {
+  let launch
+  page.nodes.get('#settings').before = (node) => (launch = node)
+  const panel = roomPanel({
+    navigation: {},
+    send: () => true,
+    begin() {},
+    leave() {},
+    pose: () => ({ x: 0, z: 0, mode: 0 }),
+  })
+  const room = (host) => ({ host, carts: [], players: [{ id: 1, name: 0 }, { id: 2, name: 1 }] })
+  panel.update(room(1), 1, false)
+  panel.event({ type: 'review', id: 2, serial: 's', text: 'Hi', ttl: 30000 })
+  panel.update(room(1), 1, false)
+  expect(launch.dataset.review).toBe('1')
+  panel.update(room(2), 1, false)
+  expect(launch.dataset.review).toBeUndefined()
+  panel.end()
+})

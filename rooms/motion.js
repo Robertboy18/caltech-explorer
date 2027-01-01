@@ -14,7 +14,7 @@ import {
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
-import { cannonHeight } from './objects.js'
+import { besideAxle, cannonHeight, cannonOnSpine } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
@@ -158,7 +158,7 @@ function crossesGallery(a,b,margin=0) {
 // Check only the half-centimetre square this sample could represent. Never
 // use it for a spawn, jump, or server-chosen alternate position.
 function stepBlocked(x,z) {
-  if (!staticBlock(x,z)) return false
+  if (!staticBlock(x,z) || besideAxle(x,z)) return false
   const e=.005
   if (!nearDetail(x,z,e)) return true
   return staticBlock(x-e,z-e) && staticBlock(x+e,z-e) &&
@@ -171,6 +171,19 @@ export function obstructed(a, b) {
     if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
   return false
 }
+
+// How far a step goes the way its end faces. A bike or cart that mostly goes
+// sideways has not ridden there.
+const forward = (a, b) => (b.x - a.x) * Math.sin(b.yaw) - (b.z - a.z) * Math.cos(b.yaw)
+const skids = (travel, d) => Math.abs(travel) + 0.6 < d
+
+// Rounding to centimetres can move a walker this far off an end of the gun.
+const deckSlack = 0.01
+
+// A step off the cannon starts inside the gun's footprint, so the sweep says
+// nothing about it. It still has to end on open ground.
+const offGunIntoSolid = (old, pose) =>
+  cannonOnSpine(old) !== undefined && stepBlocked(pose.x, pose.z)
 
 // Approach the station directly, or walk along the Mall before turning
 // across the paving. Keep a deterministic return trip for late joiners.
@@ -591,22 +604,47 @@ function crossesObstacle(a, b) {
   return false
 }
 
+// Samples that a slow link delivers together are merged into one straight step.
+// Says when that step would be turned back though the way taken may be clear:
+// through a wall, a rail or a parked cart, or sideways on wheels.
+export function cutsCorner(s, p, pose) {
+  const old = p.pose
+  if (!old || old.room !== pose.room) return false
+  if (pose.room) return crossesObstacle(old, pose)
+  if (pose.mode === 2 && skids(forward(old, pose), distance(old, pose))) return true
+  const driving = s.carts.some((c) => c.driver === p.id)
+  return crossesGallery(old, pose, packedMargin) ??
+    ((!stepBlocked(old.x, old.z) && obstructed(old, pose)) || blocksCar(s, p, old, pose, driving))
+}
+
 // A hide-and-seek player's step is only ever a walk: no spawns, mounts or rooms,
 // at their role's own speed. Time not used is banked for `bank` seconds, so that
-// messages held up by a slow link still count when they arrive together.
+// messages held up by a slow link still count when they arrive together. A step
+// may be `lent` a faster speed. The metres beyond `speed` are then owed, paid
+// back out of new time, and nothing more is lent until they are.
 const bank = 0.6, opening = 0.5
-export function walkStep(s, p, pose, now, speed) {
+export function walkStep(s, p, pose, now, speed, lent = speed) {
   const old = p.pose
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
   const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
   const d = distance(old, pose)
-  if (d > budget * speed + 0.03) return false
-  // The cannon's barrel is walked along, though its footprint is solid.
-  if (cannonHeight(s, pose, now) == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))
+  const owed = p.owed ?? 0
+  // The slack for rounding is a loan, paid back out of later time. Someone who
+  // owes can still turn on the spot.
+  const reach = (pace) => Math.max(0, budget * pace + 0.03)
+  if (d > reach(owed ? speed : lent)) return false
+  // The cannon's barrel is walked along, though its footprint is solid. A step
+  // off it can cross that footprint, so only its landing is judged.
+  if (cannonHeight(s, pose, now, deckSlack) == null &&
+      (offGunIntoSolid(old, pose) || (cannonHeight(s, old, now, deckSlack) == null &&
+        !stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
+  const borrowed = Math.max(0, d - reach(speed))
+  const repaid = Math.max(0, Math.min(owed, Math.min(elapsed, budget) * speed - d))
   p.lastMove = now
-  p.credit = Math.max(0, budget - d / speed)
+  p.credit = budget - (d - borrowed + repaid) / speed
+  p.owed = owed + borrowed - repaid
   return true
 }
 
@@ -688,11 +726,19 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
-    if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    const aboard = cannonHeight(s, pose, now, deckSlack) != null
+    // A step off the barrel can cross its footprint, so only the landing counts.
+    const leaving = cannonHeight(s, old, now, deckSlack) != null
+    if (gallery ?? (!aboard && !leaving && !stepBlocked(old.x, old.z) && obstructed(old, pose)))
+      return reject()
+    // A landing from flight, like a step off the cannon, may start over
+    // something solid. Wherever it began, it must not end inside.
+    if (!aboard && (offGunIntoSolid(old, pose) || (old.mode === 1 &&
+        (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? stepBlocked(pose.x,pose.z))))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
-  const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)
-  if (!transition && pose.mode === 2 && Math.abs(travel) + 0.6 < d) return reject()
+  const travel = forward(old, pose)
+  if (!transition && pose.mode === 2 && skids(travel, d)) return reject()
   const result =
     !transition && pose.mode !== 1 && d > 0.001
       ? contacts(s, p, old, pose, now, driving, travel, Math.max(0.045, elapsed))

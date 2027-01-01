@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks'
 import { lobby, enter, persist, attachment, grace, hold } from '../rooms/state.js'
 import { CampusRoom } from '../rooms/worker.js'
 import { retention } from '../rooms/lifetime.js'
+import { ground } from '../rooms/playfield.js'
 vi.mock('../src/wayfinding/links.bin', async () => ({
   default: (await import('node:fs')).readFileSync('src/wayfinding/links.bin'),
 }))
@@ -272,3 +273,64 @@ test.each([
     expect(w.state.players[0].pose).toMatchObject({x:endX,z:endZ})
   },
 )
+
+test('a chat waiting for review leaves the alarm for a handover where it was', () => {
+  const { sockets, boot, ctx } = runtime(3)
+  const w = boot()
+  const [, b, c] = w.state.players
+  b.pose = { room: '', mode: 0, x: -11, z: 103, y: 1, yaw: 0, pitch: 0 }
+  w.webSocketClose(sockets[2], 1006)
+  const passes = c.until - hold + grace
+  expect(ctx.deadline).toBe(passes)
+  vi.setSystemTime(Date.now() + 35000)
+  w.webSocketMessage(sockets[1], JSON.stringify({ type: 'chat', text: 'Nice evening' }))
+  expect(b.pending).toBeTruthy()
+  expect(ctx.deadline).toBe(passes)
+})
+
+test('steps bunched by the network are merged, but never across a corner', () => {
+  const { sockets, boot } = runtime(2)
+  const w = boot()
+  const [a] = w.state.players
+  let seq = 0
+  const send = (x, z, extra, jump = false) => {
+    const pose = { room: '', mode: 0, x, z, y: ground(x, z), yaw: Math.PI / 2, pitch: 0, ...extra }
+    w.webSocketMessage(sockets[0], JSON.stringify({ type: 'move', seq: ++seq, pose, jump }))
+  }
+  const heard = (i, type) => sockets[i].messages.filter((m) => m.type === type).length
+  const stand = (x, z, extra) => {
+    send(x, z, extra, true)
+    vi.advanceTimersByTime(500)
+  }
+  const arrives = (x, z) => {
+    w.tick()
+    expect(heard(0, 'correct')).toBe(0)
+    expect(a.pose).toMatchObject({ x, z })
+  }
+
+  // A straight burst is one step to everyone else.
+  stand(-26, -28)
+  const before = heard(1, 'move')
+  for (let i = 1; i <= 5; i++) send(-26 + i / 2, -28)
+  arrives(-23.5, -28)
+  expect(heard(1, 'move')).toBe(before + 1)
+
+  // Round the corner of a building.
+  stand(-29.5, -18)
+  send(-28.5, -18)
+  send(-28.5, -19)
+  arrives(-28.5, -19)
+
+  // A turn on a bike, which the straight line would take sideways.
+  stand(-26, -28, { mode: 2 })
+  send(-24.5, -28, { mode: 2 })
+  send(-24.5, -29.5, { mode: 2, yaw: 0 })
+  arrives(-24.5, -29.5)
+
+  // Round a parked cart.
+  Object.assign(w.state.carts[0], { x: -25, z: -28, yaw: 0 })
+  stand(-26.6, -26.5)
+  send(-25, -25.2)
+  send(-23.4, -26.5)
+  arrives(-23.4, -26.5)
+})

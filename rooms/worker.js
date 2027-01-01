@@ -16,6 +16,7 @@ import {
   bakedVisits,
   validID,
   validCommand,
+  packPose,
   frameFits,
   closeMessage,
 } from '../src/together/protocol.js'
@@ -35,6 +36,7 @@ import {
 
 import paths from '../src/wayfinding/links.bin'
 import { loadPaths } from './buddies.js'
+import { cutsCorner } from './motion.js'
 loadPaths(paths)
 
 const denied = () => new Response('Open a room from the simulator.', { status: 403 })
@@ -210,22 +212,26 @@ export class CampusRoom extends DurableObject {
     nextRevision(s)
     this.checkpoint()
     this.schedule()
-    let next = s.expiresAt ?? Infinity
     // One snapshot serves everyone, unless a round is hiding some of them.
     const everyone = secretRound(s) ? null : snapshot(s)
     for (const p of s.players) {
-      if (p.until) {
-        next = Math.min(next, p.until)
-        // Wake again when the promise lapses: hosting and companions move on.
-        const passes = p.until - hold + grace
-        if (passes > Date.now()) next = Math.min(next, passes)
-        continue
-      }
-      if (p.pending) next = Math.min(next, p.pending.expires)
+      if (p.until) continue
       const ws = this.sockets.get(p.id)
       if (!ws) continue
       ws.serializeAttachment(attachment(p))
       this.send(ws, everyone ?? snapshot(s, undefined, p.id))
+    }
+    this.arm()
+  }
+  // Wake for the next seat, handover or draft to lapse.
+  arm() {
+    let next = this.state.expiresAt ?? Infinity
+    for (const p of this.state.players) {
+      if (p.until) {
+        // Hosting and companions move on before the seat itself is given up.
+        const passes = p.until - hold + grace
+        next = Math.min(next, passes > Date.now() ? passes : p.until)
+      } else if (p.pending) next = Math.min(next, p.pending.expires)
     }
     if (Number.isFinite(next)) this.ctx.storage.setAlarm(next)
   }
@@ -380,8 +386,11 @@ export class CampusRoom extends DurableObject {
       if (!msg.jump && p.pose && !this.state.world.motion.falls[p.id]) {
         // Each flight trace begins at the previous network sample. Two
         // samples can arrive together after a delay. Keep their shared
-        // endpoint instead of sweeping a chord through a building.
-        if (msg.pose.mode===1 || this.moves.get(p.id)?.msg.pose.mode===1) this.flushMove(p.id)
+        // endpoint instead of sweeping a chord through a building. On the
+        // ground they are merged, unless that would cut a corner.
+        const waiting = this.moves.get(p.id)
+        if (msg.pose.mode===1 || waiting?.msg.pose.mode===1 ||
+            (waiting && cutsCorner(this.state, p, packPose(msg.pose)))) this.flushMove(p.id)
         this.moves.set(p.id, { ws, p, msg, at: Date.now() })
         return
       }
@@ -475,7 +484,11 @@ export class CampusRoom extends DurableObject {
       this.moves.delete(result.kick)
       this.sockets.delete(result.kick)
     }
-    if (result.save) this.save()
+    // Nothing on a phone is in a snapshot. Sending one anyway would show others
+    // the moment of a block or a request, so that change is only kept.
+    const shared = result.save && !result.phones
+    if (shared) this.save()
+    else if (result.save) this.ctx.storage.kv.put('room', persist(this.state))
     // These follow the snapshot they refer to.
     this.deliver(result.mail)
     // Each person is told only about their own phone.
@@ -483,7 +496,7 @@ export class CampusRoom extends DurableObject {
       const target = this.sockets.get(id)
       if (target) this.send(target, phoneView(this.state, id))
     }
-    if (!result.save) {
+    if (!shared) {
       if (ws.readyState === WebSocket.OPEN) ws.serializeAttachment(attachment(p))
       if (result.world) this.publishWorld()
       if (!result.event) return
@@ -494,8 +507,7 @@ export class CampusRoom extends DurableObject {
       }
       if (result.event.type === 'review') {
         this.send(ws, { type: 'notice', text: 'Sent for host review.' })
-        const deadlines = this.state.players.map((p) => p.until || p.pending?.expires || Infinity)
-        this.ctx.storage.setAlarm(Math.min(...deadlines))
+        this.arm()
       }
       for (const [id, socket] of this.sockets) {
         if (result.except === id || (result.to && !result.to.includes(id))) continue
