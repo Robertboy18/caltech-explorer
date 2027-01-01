@@ -120,7 +120,7 @@ const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).
 // Read before any wait. A new release can reload the page during startup, and a
 // new visit must have forgotten the last one's place before it does.
 const kept = keptPlace(location.hash, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
-const [data, terrain, stars, relief, points, events] = await Promise.all([
+let [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
   load('stars'),
@@ -219,6 +219,8 @@ const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain, ground.edge)
+// Only the build reads the height grids. Let their megabytes go.
+terrain = relief = null
 await fields.finish()
 await shaders
 shaders = undefined
