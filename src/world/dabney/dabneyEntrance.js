@@ -49,7 +49,8 @@ export function dabneyEntrance(b, { pt,box }, yaw, arc) {
       const v=s*2.57, r=(a+c)/2
       box(v,h/2-.22,r,.57,h+.44,c-a,cheek)
       box(v,h+.043,r,.603,.086,c-a,'#aa9f8f')
-      block(v,r,.6,c-a,-.44,h+.086)
+      // Wider than the stone, so a walker's lens stays out of the cap.
+      block(v,r,.84,c-a,-.44,h+.086)
     }
 
     // Return the stone jambs to the recessed timber pair. Reuse the
