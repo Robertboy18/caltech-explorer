@@ -50,7 +50,7 @@ import { lobbyDoors } from './world/watson/watson'
 import { slidingDoors } from './world/spalding/spalding'
 import { streetLights } from './world/grounds/streets'
 import { surfaceBake } from './materials/surfaceBake'
-import { flightBlocked, obstruction } from './gameplay/navigation'
+import { flightBlocked, obstruction, viewBlocked } from './gameplay/navigation'
 import { loadHeights, loadTerrain } from './engine/heights'
 import { chat, student, studentCount } from './gameplay/students'
 import { friends, friendChanges } from './gameplay/friends'
@@ -446,7 +446,7 @@ const sight = (x, z, y) =>
     : (mode === 1 && (inFlightShade(x, z, y) || beamAtLens(x, z, y))) ||
       (mode !== 1 && gardenScreen(x, z, y, ground)) ||
       (fleet.active && fleet.parked(x, z, .09, y)) ||
-      obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
+      viewBlocked(buildingAt, wet, ground, x, z, y, cannonMetal)
 const bikeSolid = (x, z, wheel, shared, surface = ground) =>
   fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius,
     surface===footing ? cartClearance(x,z) : undefined) ||

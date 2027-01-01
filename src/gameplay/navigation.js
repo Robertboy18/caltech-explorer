@@ -57,13 +57,19 @@ export function flightBlocked(buildingAt, wet, ground, x, z, eye, from) {
   return buildingAt.roofContact?.(u,v,mid-1,mid+.37) !== undefined
 }
 
+// What stops a camera at this height. Everything solid does, but it may look
+// in from beyond the walking boundary. Movement asks flightBlocked instead.
+export const viewBlocked = (buildingAt, wet, ground, x, z, y, ignore) =>
+  obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, ignore, false, true)
+
 // Grounded queries reserve the rider's full height under covered walks.
 // A wheel checks the actual ends of the bike, so don't expand its clearance
 // by the full bike length a second time. Camera probes use absolute height.
 // ignore names contact shapes to leave out, for a view that may pass
 // through open ironwork a walker cannot.
 // shared keeps a rider as far from buildings as the room's own map does.
-export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore, shared = false) {
+// view is a camera rather than a traveller, as in viewBlocked.
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore, shared = false, view = false) {
   const floor = ground(x, z)
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
@@ -120,9 +126,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     cahillBarrier(x,z,y,bike?bikeRadius:.22) ||
     yardBarrier(x,z,height,bike?bikeRadius:.22) ||
     delMarBarrier(x,z,height,bike?bikeRadius:.22) ||
-    Math.abs(x) > 495 ||
-    z > 561 ||
-    z < -575 ||
+    // The walking boundary is invisible. It holds travellers, not a view.
+    (!view && (Math.abs(x) > 495 || z > 561 || z < -575)) ||
     (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?bikeRadius:.22)) ||
     glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||

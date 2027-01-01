@@ -1,15 +1,16 @@
 import { expect, test } from 'vitest'
 import { PerspectiveCamera, Scene } from 'three'
 import { avatars } from '../src/gameplay/avatar'
+import { flightBlocked, obstruction, viewBlocked } from '../src/gameplay/navigation'
 
 const reach = Math.hypot(5, 1.15)
 // A pilot at the origin heading north, so the camera arm runs out to +z.
 // The camera's right-hand probe runs about .23 m to the side of it.
-function flight(blocked) {
+function flight(blocked, z = 0) {
   const camera = new PerspectiveCamera(54, 16/9)
   const draw = avatars(camera, new Scene())
-  const p = { x:0, z:0, yaw:0, pitch:0, alt:10, frameTime:1/60 }
-  camera.position.set(0, 10, 0)
+  const p = { x:0, z, yaw:0, pitch:0, alt:10, frameTime:1/60 }
+  camera.position.set(0, 10, z)
   camera.rotation.set(0, 0, 0, 'YXZ')
   draw(1, 0, 0, 16/9, p, () => 0, 0, blocked, false)
   return { arm:p.flightArm, camera, beaver:draw.models[0] }
@@ -35,4 +36,23 @@ test('the flight camera does not rest with a side of its view inside a corner', 
   const { arm,camera } = flight((x,z) => x > .15 && z > 4.6)
   expect(camera.position.z).toBeLessThanOrEqual(4.6)
   expect(arm).toBeGreaterThan(3.8)
+})
+
+const none = () => false, flat = () => 0
+
+test('the walking boundary holds travellers but not the view', () => {
+  for (const [x,z] of [[496,0], [-496,0], [0,562], [0,-576]]) {
+    const where = [x,z].join()
+    expect(obstruction(none, none, flat, x, z), where).toBe(true)
+    expect(flightBlocked(none, none, flat, x, z, 10), where).toBe(true)
+    expect(viewBlocked(none, none, flat, x, z, 10), where).toBeFalsy()
+  }
+  // Anything solid out there still stops a view.
+  expect(viewBlocked((x,z) => z > 562, none, flat, 0, 563, 10)).toBe(true)
+})
+
+test('the flight camera keeps its full length at the south edge of the map', () => {
+  const { arm,camera } = flight((x,z,y) => viewBlocked(none, none, flat, x, z, y), 558)
+  expect(arm).toBeCloseTo(reach)
+  expect(camera.position.z).toBeGreaterThan(561)
 })
