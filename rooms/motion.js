@@ -629,9 +629,11 @@ export function walkStep(s, p, pose, now, speed, lent = speed) {
   // owes can still turn on the spot.
   const reach = (pace) => Math.max(0, budget * pace + 0.03)
   if (d > reach(owed ? speed : lent)) return false
-  // The cannon's barrel is walked along, though its footprint is solid.
+  // The cannon's barrel is walked along, though its footprint is solid. A step
+  // off it can cross that footprint, so only its landing is judged.
   if (cannonHeight(s, pose, now, deckSlack) == null &&
-      (offGunIntoSolid(old, pose) || (!stepBlocked(old.x, old.z) && obstructed(old, pose))))
+      (offGunIntoSolid(old, pose) || (cannonHeight(s, old, now, deckSlack) == null &&
+        !stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
   const borrowed = Math.max(0, d - reach(speed))
@@ -721,7 +723,10 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
     const aboard = cannonHeight(s, pose, now, deckSlack) != null
-    if (gallery ?? (!aboard && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    // A step off the barrel can cross its footprint, so only the landing counts.
+    const leaving = cannonHeight(s, old, now, deckSlack) != null
+    if (gallery ?? (!aboard && !leaving && !stepBlocked(old.x, old.z) && obstructed(old, pose)))
+      return reject()
     // A landing from flight, like a step off the cannon, may start over
     // something solid. Wherever it began, it must not end inside.
     if (!aboard && (offGunIntoSolid(old, pose) || (old.mode === 1 &&

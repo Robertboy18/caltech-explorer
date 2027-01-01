@@ -427,6 +427,24 @@ test('a flight does not come down inside something solid', () => {
   expect(move(b, upper, 300).pose).toEqual(upper)
 })
 
+test('a walker who leaves the cannon deck sideways is not put back inside the gun', () => {
+  const { s, a, move, pose } = setup()
+  const gun = (u, v) => {
+    const c = Math.cos(cannonAngle), n = Math.sin(cannonAngle)
+    const at = pose(cannonX + v * n + u * c, cannonZ + v * c - u * n)
+    const deck = cannonHeight(s, at, 0)
+    return deck === undefined ? at : { ...at, y: cannonBase + deck }
+  }
+  // A step the screen allows: the straight line to it clips a solid cell.
+  const up = gun(-0.285, 1.719), off = gun(-0.53, 2.048)
+  expect(cannonHeight(s, up, 0)).toBeDefined()
+  expect(cannonHeight(s, off, 0)).toBeUndefined()
+  expect(staticBlock(off.x, off.z)).toBe(false)
+  expect(walkStep(s, { id: 9, pose: up, credit: 0.5 }, off, 300, 5.5)).toBe(true)
+  expect(move(a, up, 0, true).pose).toEqual(up)
+  expect(move(a, off, 300).pose).toEqual(off)
+})
+
 test('stepping off the cannon does not leave anyone inside something solid', () => {
   const { s, a, move, pose } = setup()
   // `u` to the side of the gun and `v` back along it.
