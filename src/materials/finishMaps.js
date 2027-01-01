@@ -95,6 +95,12 @@ vec2 surfaceMaps(Surface m, vec3 p, vec3 n, float recess, inout vec3 shadingNorm
     shadingNormal=normalize(shadingNormal);
     return vec2(0.,m.power);
   #else
+  // The same result at zero weight, without reading the maps.
+  float nearWeight=1.-smoothstep(26.,93.,length(vViewPosition));
+  if(nearWeight<=0.){
+    shadingNormal=normalize(shadingNormal);
+    return vec2(0.,m.power);
+  }
   bool top=abs(n.y)>.74;
   vec3 u=top||abs(n.z)>=abs(n.x)?vec3(1,0,0):vec3(0,0,1);
   vec3 v=top?vec3(0,0,1):vec3(0,1,0);
@@ -113,7 +119,6 @@ vec2 surfaceMaps(Surface m, vec3 p, vec3 n, float recess, inout vec3 shadingNorm
   vec3 a=cross(Y,n), b=cross(n,X);
   float det=dot(X,a);
   vec3 bevel=(a*dFdx(recess)+b*dFdy(recess))*sign(det)/max(abs(det),1e-9);
-  float nearWeight=1.-smoothstep(26.,93.,length(vViewPosition));
   slope-=bevel*min(.006,.48/max(.001,length(bevel)));
   shadingNormal=normalize(shadingNormal-nearWeight*mat3(viewMatrix)*slope);
   float spec=data.g*(1.-.88*clamp(recess,0.,1.))*nearWeight;
