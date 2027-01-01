@@ -48,6 +48,10 @@ const events = [
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
 export function places(p, replay, cartAction, data, visit, scene, cull, stars, prepareModel, prepareWindow) {
+  // The opt-in showcase look. Nothing extra is loaded without `?ultra`.
+  let ultra
+  const ultraMode = new URLSearchParams(globalThis.location?.search).get('ultra')
+  if (ultraMode !== null) import('../engine/ultra').then((m) => { ultra = m.ultraView(ultraMode) })
   const list = catalog(data.roomFootprints, data.visits)
   const byVisit = new Map()
   for (const item of list) {
@@ -769,6 +773,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         p.yaw,
         renderer.domElement.width,
         renderer.domElement.height,
+        ultra?.stamp,
       ].join('/')
       const interval = windowDelay(windowView, current.patioRain, weatherFrame)
       if (previousView === key && animationTime - windowPainted < interval) return false
@@ -807,7 +812,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           expose.prepareModel(scene, scene, cam, low)
           current.linkedLow = low
         }
-        expose(scene,cam,low,background)
+        const showcase = current.libraryKey === '043' &&
+          ultra?.present(renderer, current, background, sun, daylight, low)
+        if (!showcase) expose(scene,cam,low,background)
         cached?.release()
       } else renderer.render(scene, cam)
       return true

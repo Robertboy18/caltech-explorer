@@ -6,6 +6,7 @@
 | --- | --- |
 | `app/` | Startup, page UI, settings, saved state, install and offline, diagnostics, reports |
 | `engine/` | Renderer, lights, shadows, sky and weather, post effects, culling, batching, quality tiers |
+| `engine/ultra/` | The opt-in showcase look (`?ultra`): baked light, HDR pipeline, reflections. Loaded only on request |
 | `materials/` | Surface finishes and textures: finish tables, texture generation, glazing and paving shading |
 | `interiors/` | The shared room system. One building's own rooms belong with that building |
 | `world/<area>/` | One building or district, with its rooms and furniture |
