@@ -169,6 +169,11 @@ export function obstructed(a, b) {
   return false
 }
 
+// How far a step goes the way its end faces. A bike or cart that mostly goes
+// sideways has not ridden there.
+const forward = (a, b) => (b.x - a.x) * Math.sin(b.yaw) - (b.z - a.z) * Math.cos(b.yaw)
+const skids = (travel, d) => Math.abs(travel) + 0.6 < d
+
 // A step off the cannon starts inside the gun's footprint, so the sweep says
 // nothing about it. It still has to end on open ground.
 const offGunIntoSolid = (old, pose) =>
@@ -592,6 +597,19 @@ function crossesObstacle(a, b) {
   return false
 }
 
+// Samples that a slow link delivers together are merged into one straight step.
+// Says when that step would be turned back though the way taken may be clear:
+// through a wall, a rail or a parked cart, or sideways on wheels.
+export function cutsCorner(s, p, pose) {
+  const old = p.pose
+  if (!old || old.room !== pose.room) return false
+  if (pose.room) return crossesObstacle(old, pose)
+  if (pose.mode === 2 && skids(forward(old, pose), distance(old, pose))) return true
+  const driving = s.carts.some((c) => c.driver === p.id)
+  return crossesGallery(old, pose, packedMargin) ??
+    ((!stepBlocked(old.x, old.z) && obstructed(old, pose)) || blocksCar(s, p, old, pose, driving))
+}
+
 // A hide-and-seek player's step is only ever a walk: no spawns, mounts or rooms,
 // at their role's own speed. Time not used is banked for `bank` seconds, so that
 // messages held up by a slow link still count when they arrive together.
@@ -699,8 +717,8 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
         (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? stepBlocked(pose.x,pose.z))))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
-  const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)
-  if (!transition && pose.mode === 2 && Math.abs(travel) + 0.6 < d) return reject()
+  const travel = forward(old, pose)
+  if (!transition && pose.mode === 2 && skids(travel, d)) return reject()
   const result =
     !transition && pose.mode !== 1 && d > 0.001
       ? contacts(s, p, old, pose, now, driving, travel, Math.max(0.045, elapsed))

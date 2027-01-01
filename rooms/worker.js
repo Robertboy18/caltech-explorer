@@ -16,6 +16,7 @@ import {
   bakedVisits,
   validID,
   validCommand,
+  packPose,
   frameFits,
   closeMessage,
 } from '../src/together/protocol.js'
@@ -35,6 +36,7 @@ import {
 
 import paths from '../src/wayfinding/links.bin'
 import { loadPaths } from './buddies.js'
+import { cutsCorner } from './motion.js'
 loadPaths(paths)
 
 const denied = () => new Response('Open a room from the simulator.', { status: 403 })
@@ -384,8 +386,11 @@ export class CampusRoom extends DurableObject {
       if (!msg.jump && p.pose && !this.state.world.motion.falls[p.id]) {
         // Each flight trace begins at the previous network sample. Two
         // samples can arrive together after a delay. Keep their shared
-        // endpoint instead of sweeping a chord through a building.
-        if (msg.pose.mode===1 || this.moves.get(p.id)?.msg.pose.mode===1) this.flushMove(p.id)
+        // endpoint instead of sweeping a chord through a building. On the
+        // ground they are merged, unless that would cut a corner.
+        const waiting = this.moves.get(p.id)
+        if (msg.pose.mode===1 || waiting?.msg.pose.mode===1 ||
+            (waiting && cutsCorner(this.state, p, packPose(msg.pose)))) this.flushMove(p.id)
         this.moves.set(p.id, { ws, p, msg, at: Date.now() })
         return
       }
