@@ -4,7 +4,9 @@ import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
 import { tickObjects } from '../rooms/objects.js'
 import { ground, routes, staticBlock } from '../rooms/playfield.js'
-import { applyFall, studentAt } from '../src/together/movement.js'
+import { readFileSync } from 'node:fs'
+import { applyFall, cartCrowded, studentAt } from '../src/together/movement.js'
+import { cartHalfLength } from '../src/gameplay/cartStops.js'
 import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
 import { helperDelay } from '../src/gameplay/roomRules.js'
 
@@ -407,4 +409,26 @@ test('each new hour reaches the room, so the crowd changes with it', () => {
   expect(advanceMotion(s, 2000)).toBe(true)
   expect(world.motion.hour).toBe(8)
   expect(routes.filter((r) => studentPosition(world.motion, r.id, 2000)).length).toBeGreaterThan(before)
+})
+
+test.each([0, .4, .7])('a slow cart stops on its own screen before the room refuses it, %s m aside', (aside) => {
+  const { s, a, b, pose, move } = setup()
+  s.carts.push({ driver: a.id, x: -28, z: -28, yaw: Math.PI / 2 })
+  // A driver is seated where the cart is. The room refuses them a jump.
+  let from = (a.pose = pose(-28, -28, 2))
+  a.lastMove = 0
+  move(b, pose(-23, -28 + aside), 0, true)
+  let t = 0
+  for (; t < 60; t++) {
+    const to = pose(from.x + .1, -28, 2)
+    if (cartCrowded(from, to, [b.pose])) break
+    expect(move(a, to, (t + 1) * 100).pose).toMatchObject(to)
+    from = to
+  }
+  // It came right up to them, and backing away stays open.
+  expect(-23 - from.x).toBeLessThan(cartHalfLength + .45)
+  expect(cartCrowded(from, pose(from.x - .1, -28, 2), [b.pose])).toBe(false)
+  const main = readFileSync('src/main.js', 'utf8')
+  expect(main).toContain('if(fleet.active)return cartStopped(x,z,p)')
+  expect(main).toContain('return cartCrowded(from, ')
 })

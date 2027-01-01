@@ -33,7 +33,7 @@ import { parseView, report, viewLink } from './app/report'
 import { keepPlace, keptPlace } from './app/resume'
 import { roomObjects } from './interiors/roomObjects'
 import { cannonCrew } from './gameplay/cannonCrew'
-import { hardStop, walkUp } from './together/movement'
+import { hardStop, walkUp, cartCrowded, knocks, firmly } from './together/movement'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin, cartRolls } from './gameplay/motion'
 import { catalinaWalk, inCatalina } from './world/catalina/catalinaAccess'
 import { patioChair } from './world/catalina/catalinaPatio'
@@ -466,6 +466,19 @@ function aroundPeople(from, dx, dz, dt) {
     ...match.people()]
   const end = walkUp(from, to, people, dt, match.elbow())
   return [end.x - from.x, end.z - from.z]
+}
+// A cart too slow to knock anyone down stops short of them, as a room requires.
+function cartStopped(x, z, from) {
+  if (fleet.blocked(x, z, p.yaw, from)) return true
+  if (social?.connected ? firmly(p.speed, social.world.motion.rules) : knocks(p.speed)) return false
+  const floor = ground(from.x, from.z)
+  const people = [
+    ...updateWalkers.near()
+      .filter((v) => !v.fall && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
+      .map((v) => ({ x: v.X, z: v.Z })),
+    ...(social?.near(from) ?? []),
+  ]
+  return cartCrowded(from, { x, z, yaw: p.yaw }, people)
 }
 function onUpperWalk(){
   if (stairY === undefined)
@@ -1564,7 +1577,7 @@ function frame(now) {
     s = 0
     p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
   }
-  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
+  if(fleet.active && oldYaw!==p.yaw && cartStopped(p.x,p.z,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
   let a = Math.sin(framed ?? p.yaw),
     b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
@@ -1610,7 +1623,7 @@ function frame(now) {
       dx,
       dz,
       (x, z) => {
-        if(fleet.active)return fleet.blocked(x,z,p.yaw,p)
+        if(fleet.active)return cartStopped(x,z,p)
         if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt

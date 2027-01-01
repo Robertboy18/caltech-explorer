@@ -249,11 +249,32 @@ export function studentAt(person, route, moved, period, now, record, hour) {
   return view
 }
 
+/** How far a point on the ground lies outside a cart's footprint. */
+export function carDistance(v, c) {
+  const dx = v.x - c.x,
+    dz = v.z - c.z
+  const a = Math.cos(c.yaw),
+    b = Math.sin(c.yaw)
+  return Math.hypot(
+    Math.max(0, Math.abs(dx * a + dz * b) - cartHalfWidth),
+    Math.max(0, Math.abs(dx * b - dz * a) - cartHalfLength),
+  )
+}
+
+// A cart below knockdown speed stops short of people. The room refuses one
+// that closes to within .21 m, so stop a little before that.
+export function cartCrowded(from, to, people) {
+  return people.some((o) => {
+    const next = carDistance(o, to)
+    return next < 0.3 && next < carDistance(o, from)
+  })
+}
+
 // Cart coordinates use local -Z as forward. Sweep the bumper over the
 // distance travelled this frame, including reverse, with shoulder clearance.
 export function cartImpact(player, travel, x, z, bike = false) {
   if (!travel) return null
-  if (bike && Math.abs(travel) <= (travel < 0 ? 3 : 6) * player.frameTime) return null
+  if (Math.abs(travel) <= (travel < 0 ? 3 : 6) * player.frameTime) return null
   const a = Math.sin(player.yaw),
     b = Math.cos(player.yaw)
   const side = (x - player.x) * b + (z - player.z) * a

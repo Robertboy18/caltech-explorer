@@ -115,3 +115,25 @@ test('flight height simplifies a walker without oscillating at the boundary or o
   scene.userData.graphics = 'maximum'
   expect(at(60)).toEqual(near)
 })
+
+test('a cart only knocks someone down at knockdown speed', () => {
+  const cart = { x: 0, z: 0, yaw: 0, frameTime: 1 / 60 }
+  // 0.3 m/s forward and 2.4 m/s backing up.
+  expect(cartImpact(cart, .005, 0, -1.5)).toBeNull()
+  expect(cartImpact(cart, -.04, 0, 1.5)).toBeNull()
+  // 12 m/s forward and 3.6 m/s backing up.
+  expect(cartImpact(cart, .2, 0, -1.5)).not.toBeNull()
+  expect(cartImpact(cart, -.06, 0, 1.5)).not.toBeNull()
+})
+
+test('a creeping cart on campus leaves a walker standing', () => {
+  const tick = walkers(new Scene(), { buildings: [], paths: [] }, () => 0, () => false)
+  const player = { x: -22, z: -26, yaw: Math.PI / 2, frameTime: 1 / 60 }
+  const { friend } = tick(0, player, false, 9, player, {})
+  player.x = friend.X - 1.5
+  player.z = friend.Z
+  tick(16, player, false, 9, player, {}, .005)
+  expect(friend.fall).toBeUndefined()
+  tick(32, player, false, 9, player, {}, .2)
+  expect(friend.fall).toBeDefined()
+})

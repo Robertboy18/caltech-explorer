@@ -17,10 +17,11 @@ import { cannonHeight } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
-import { cartHalfLength, cartHalfWidth } from '../src/gameplay/cartStops.js'
+import { cartHalfWidth } from '../src/gameplay/cartStops.js'
 import { axle, bikeRadius, canRide, tyreRadius } from '../src/gameplay/motion.js'
 import {
   cartImpact,
+  carDistance,
   fallenAt,
   knocks,
   studentAt,
@@ -457,17 +458,6 @@ function arrival(s, p, pose, deck, exact) {
   if (!step && start !== undefined)
     return freeTread(pose, start, at => !blocked(at) && !occupied(at) && fitsOutdoor(at))
   return step
-}
-
-function carDistance(v, c) {
-  const dx = v.x - c.x,
-    dz = v.z - c.z
-  const a = Math.cos(c.yaw),
-    b = Math.sin(c.yaw)
-  return Math.hypot(
-    Math.max(0, Math.abs(dx * a + dz * b) - cartHalfWidth),
-    Math.max(0, Math.abs(dx * b - dz * a) - cartHalfLength),
-  )
 }
 
 function contacts(s, p, old, pose, now, car, travel, seconds) {
