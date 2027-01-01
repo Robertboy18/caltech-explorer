@@ -43,14 +43,14 @@ export const grassTuft = () => sculpt(b => {
 // Flat, rounded river stones in a loose disk, 13 triangles each. Their
 // shared corners shade each one smooth.
 const stones = ['#b3aea2', '#ccc5b4', '#9b958a', '#dad2c0', '#bbad9b', '#89847a']
-export function cobblePatch() {
+export function cobblePatch(colors = stones) {
   const position = [], color = [], index = [], tone = new T.Color()
   for (let s = 0; s < 9; s++) {
     const a = s * 2.4, r = .175 * Math.sqrt(s)
     const x = r * sin(a), z = r * cos(a), turn = 6.28 * jitter(s, 3)
     const wide = .13 + .08 * jitter(s, 1), deep = wide * (.64 + .28 * jitter(s, 2))
     const high = .04 + .045 * jitter(s, 4), base = position.length / 3
-    tone.set(stones[s % stones.length])
+    tone.set(colors[s % colors.length])
     for (const [ring, radius, height, shade] of [[0, 1, -.02, .72], [.5, .66, high, 1.08]])
       for (let i = 0; i < 5; i++) {
         const t = (i + ring) * 2 * PI / 5

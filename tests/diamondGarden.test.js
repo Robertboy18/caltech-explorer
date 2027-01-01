@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { Color } from 'three'
 import { grid } from './terrainFixture'
 import { Batch } from '../src/engine/build'
 import { createContacts } from '../src/gameplay/contacts'
@@ -7,10 +8,18 @@ import { fieldBarrier } from '../src/world/athletics/fields'
 import { fieldSprig } from '../src/world/athletics/fieldGarden'
 import { diamondGarden, plantDiamond } from '../src/world/athletics/diamondGarden'
 import { diamondSeats } from '../src/world/athletics/diamondSeats'
+import { banner } from '../src/world/athletics/welcomeBanner'
+import { diamondBeds, diamondCobbles, diamondGravel } from '../src/world/athletics/diamondBeds'
+import { inside } from '../src/engine/polygons'
+import data from '../public/data/campus.json'
 
 const ground=grid.elevation
 // Measured between the two ends of the diagonal backstop.
 const site=(u,v)=>[-202.26+.70612*u-.70809*v,379.22+.70809*u+.70612*v]
+const local=(x,z)=>[
+  .70612*(x+202.26)+.70809*(z-379.22),
+  -.70809*(x+202.26)+.70612*(z-379.22),
+]
 function fixture(){
   const contacts=createContacts(), seats=[], trees=[]
   const batch=new Batch({contacts,bench(x,z,y,w,d,yaw){
@@ -84,7 +93,7 @@ test('the welcome board faces the walkway, thin slats and lettering stay local',
   for(let n=0;n<b.count;n+=3){
     const [x,y,z,X,Y,Z,U,V,W]=b.p.subarray(n*3,n*3+9)
     const v=(z-379.22)*.70612-(x+202.26)*.70809
-    if(v>.13 && v<.19 && y-ground(x,z)>1.99 && y-ground(x,z)<3.4){
+    if(v>.13 && v<.19 && y-ground(x,z)>2.35 && y-ground(x,z)<3.85){
       const nx=(Y-y)*(W-z)-(Z-z)*(V-y)
       const nz=(X-x)*(V-y)-(Y-y)*(U-x)
       if(nz-nx>0 && nz>0) ink++
@@ -92,6 +101,95 @@ test('the welcome board faces the walkway, thin slats and lettering stay local',
   }
   expect(ink).toBeGreaterThan(120)
   const trim=b.trim.reduce((sum,n,i)=>sum+(i%2?n:-n),0)
-  expect(b.count/3).toBeLessThan(1950)
+  // The two beaver marks are close-range detail.
+  expect(b.count/3).toBeLessThan(2500)
   expect((b.count-trim)/3).toBeLessThan(450)
+})
+
+// Banner coordinates of every vertex carrying one authored colour.
+function painted(b,color){
+  const want=new Color(color), base=ground(...site(5.05,0)), found=[]
+  for(let i=0;i<b.count;i++){
+    const [x,y,z]=b.p.subarray(3*i,3*i+3)
+    const [r,g,blue]=b.c.subarray(3*i,3*i+3)
+    if(Math.hypot(r-want.r,g-want.g,blue-want.b)>1e-4) continue
+    const [u,v]=local(x,z)
+    if(v>0 && v<.25) found.push([u,y-base])
+  }
+  return found
+}
+const span=(points,k)=>[Math.min(...points.map(p=>p[k])),Math.max(...points.map(p=>p[k]))]
+
+test('the banner is crimson, lettered in white, with a beaver mark at each end',()=>{
+  const {batch:b}=fixture()
+  const cloth=painted(b,'#b02a3e')
+  const [left,right]=span(cloth,0), [bottom,top]=span(cloth,1)
+  expect(left).toBeCloseTo(banner.left,2)
+  expect(right).toBeCloseTo(banner.right,2)
+  expect(bottom).toBeCloseTo(banner.bottom,2)
+  expect(top).toBeCloseTo(banner.top,2)
+  const words=painted(b,'#fff5df')
+  expect(words.length).toBeGreaterThan(100)
+  for(const [u,y] of words){
+    expect(u).toBeGreaterThan(banner.left)
+    expect(u).toBeLessThan(banner.right)
+    expect(y).toBeLessThan(banner.top)
+  }
+  // The eyes and teeth of the mark.
+  const chalk=painted(b,'#f8ecdc')
+  expect(chalk.filter(([u])=>u<banner.left+1.1).length).toBeGreaterThan(30)
+  expect(chalk.filter(([u])=>u>banner.right-1.1).length).toBeGreaterThan(30)
+  expect(chalk.filter(([u])=>u>=banner.left+1.1 && u<=banner.right-1.1)).toHaveLength(0)
+})
+
+test('neither surveyed cypress stands in front of the banner from the garden',()=>{
+  const {trees}=fixture()
+  // Crowns are about .3 m in radius. Eyes range over the garden side,
+  // up to the viewpoint of the walk frame at 2952 s.
+  for(const [x,z] of trees){
+    const [u,v]=local(x,z)
+    for(const [eu,ev] of [[2.5,5],[4,4],[5,7],[7.5,5],[8.7,7.1]]) for(const edge of [-.3,.3]){
+      const seen=eu+(u+edge-eu)*(ev-.13)/(ev-v)
+      expect(seen<banner.left || seen>banner.right,[u,eu,ev].join()).toBe(true)
+    }
+  }
+})
+
+test('the three planting beds are pale river cobbles, clear of the paving',()=>{
+  for(const ring of diamondBeds)
+    expect(data.surfaces.some(([kind,p])=>kind==='Planting beds' &&
+      JSON.stringify(p)===JSON.stringify(ring))).toBe(true)
+  const fills=[]
+  let path=[]
+  const ctx={
+    beginPath(){path=[]},
+    moveTo(x,z){path.push([x,z])},
+    lineTo(x,z){path.push([x,z])},
+    closePath(){},
+    fill(){fills.push([this.fillStyle,path])},
+  }
+  diamondGravel(ctx,false)
+  for(const ring of diamondBeds){
+    const [color]=fills.find(([,p])=>JSON.stringify(p)===JSON.stringify(ring))
+    const {s,l}=new Color(color).getHSL({},'srgb')
+    expect(l).toBeGreaterThan(.6)
+    expect(s).toBeLessThan(.2)
+    // The terrain shader grows grass back along the edges of anything
+    // greener than it is blue.
+    const linear=new Color(color)
+    expect(linear.b).toBeGreaterThanOrEqual(linear.g)
+  }
+  // The walk goes back over the gravel.
+  expect(fills.at(-1)[0]).toBe('#e1d1bb')
+  const stones=diamondCobbles(ground)
+  expect(stones.length).toBeGreaterThan(150)
+  for(const ring of diamondBeds)
+    expect(stones.some(([x,,z])=>inside(ring,x,z))).toBe(true)
+  for(const [x,y,z] of stones){
+    expect(diamondBeds.some(ring=>inside(ring,x,z))).toBe(true)
+    const [u,v]=local(x,z)
+    expect(u>2.38 && u<7.44 && v>.72 && v<3.7).toBe(false)
+    expect(x>-205.6 && x<-202.26 && z>369.82 && z<379.32).toBe(false)
+    expect(Math.abs(y-ground(x,z))).toBeLessThan(.02)
+  }
 })
