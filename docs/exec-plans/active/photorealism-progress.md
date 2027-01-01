@@ -12,4 +12,10 @@
   - Flight can lift about 0.5 m over roof edges; the chase camera is recomputed more often than needed.
   - A modified client could claim a Catalina walkway height during hide-and-seek. Checking it on the server snapped honest players back, so it was reverted.
   - Hide-and-seek corrects stance changes more often on a poor connection than before.
-- Seen in recordings, not yet fixed: a walker can push into the hedge and wall in one garden view.
+- Fixes 1-9, 12, 13 and 40 from `photorealism-fixes.md` are merged: shade and ceiling colour, sky, road markings, distant trees, walking clear of the garden hedge, night lamps and windows, olive trees and planting beds.
+  Merged result: 6,991 unit, 165 browser and 33 room tests pass. Room surveys rebaked.
+- Still imperfect after batch 1:
+  - Lamps light through roofs and thin walls in a few places, and night wall lighting is not switched off at low quality.
+  - Jorgensen lobby lettering is faint at night; one Browne north door is half lit.
+  - Riders have no route from a narrow strip beside the garden hedge.
+  - Frame rate was not measured on a weak machine.

@@ -2,9 +2,11 @@
 
 From the second review (2026-12-31 to 2027-01-01): night renders, walking recordings and 45 reference videos, read by Gemini and then checked against images and source by Claude. Ordered by how much a visitor would notice per unit of work.
 
+Entries marked "done" are merged into `photoreal/main`; see the progress log for what is still imperfect in them.
+
 These are leads, not measurements: colour values and causes marked as untested have not been rendered. Check each against the source before changing it.
 
-## 1. Shade and night fill: cream walls read mauve-grey by day, undersides black at night
+## 1. Shade and night fill: cream walls read mauve-grey by day, undersides black at night — done
 
 lighting · high · small · Campus-wide. Not alongside #40 (sky.js).
 
@@ -16,7 +18,7 @@ Shaded cream stucco renders cool grey-mauve across Dabney, East Bridge, Fleming 
 
 Files: `src/engine/sky.js`
 
-## 2. White and cream ceilings render tan in every campusRoom interior
+## 2. White and cream ceilings render tan in every campusRoom interior — done
 
 lighting · high · small · All interiors built by campusRoom. Not alongside #15, #27 (campusRooms.js).
 
@@ -28,7 +30,7 @@ Dining and lecture ceilings that are white in life come out orange-tan, so diffe
 
 Files: `src/interiors/campusRooms.js`
 
-## 3. Distant trees are solid dark polyhedra; distant blocks stay pale at night
+## 3. Distant trees are solid dark polyhedra; distant blocks stay pale at night — done
 
 geometry · high · small · Every flight view and the campus edges. Not alongside #39 (skyline.js).
 
@@ -40,7 +42,7 @@ Background trees are hard-edged five-sided solids that read as gems, plainest at
 
 Files: `src/world/city/skyline.js`
 
-## 4. California Blvd and Wilson have no lane lines; Wilson/California crosswalk is the wrong colour
+## 4. California Blvd and Wilson have no lane lines; Wilson/California crosswalk is the wrong colour — done
 
 materials · high · small · Campus edge, ground and air. No file shared with another entry.
 
@@ -52,7 +54,7 @@ The roads are a bare dark sheet. The main intersection has white bars, where the
 
 Files: `src/materials/surfacePixels.js`, `src/materials/detail.js`, `src/world/athletics/athletics.js`
 
-## 5. Walker and camera clipping: garden hedge, door cheek, flight camera lunges
+## 5. Walker and camera clipping: garden hedge, door cheek, flight camera lunges — done
 
 collision · high · small · Movement. One branch for all four. Integrator rebakes surveys.
 
@@ -64,7 +66,7 @@ collision · high · small · Movement. One branch for all four. Integrator reba
 
 Files: `src/world/grounds/gardenWalls.js`, `src/world/dabney/dabneyEntrance.js`, `src/gameplay/navigation.js`, `src/gameplay/avatar.js`, `src/engine/lens.js`, `src/main.js`
 
-## 6. Night lamps light only floors: walls, ceilings, planting and many finishes get nothing
+## 6. Night lamps light only floors: walls, ceilings, planting and many finishes get nothing — done
 
 night · high · medium · Campus-wide at night. Not alongside #7, #9, #11, #16.
 
@@ -76,7 +78,7 @@ Lit lanterns read as stickers on dark walls. Hedges, boulders, brick, granite an
 
 Files: `src/engine/lighting.js`, `src/materials/glazing.js`, `src/engine/build.js`, `src/world/grounds/shrubs.js`, `src/world/grounds/motorcourt.js`
 
-## 7. Small night errors: dead sconces, glowing barn roof and plaza canopies, harsh amber
+## 7. Small night errors: dead sconces, glowing barn roof and plaza canopies, harsh amber — done
 
 night · medium · small · Several places at night. Not alongside #6, #9.
 
@@ -88,7 +90,7 @@ Some fixtures never light (Dabney courtyard sconces, Wilson median lamp). The tr
 
 Files: `src/engine/lighting.js`, `src/world/athletics/trackBarn.js`, `src/world/city/officeCourt.js`
 
-## 8. Signs, lettering, fountain spray and turtle rings stay day-bright at night
+## 8. Signs, lettering, fountain spray and turtle rings stay day-bright at night — done
 
 night · medium · small · Campus-wide at night. Not alongside #19, #30.
 
@@ -100,7 +102,7 @@ The orange Parking P, gold and white lettering, white fountain jets and pale wak
 
 Files: `src/world/kit/campus.js`, `src/world/grounds/entranceLetters.js`, `src/world/grounds/streets.js`, `src/world/grounds/flow.js`, `src/world/throop/turtles.js`
 
-## 9. Lit windows: half-lit doors and glow that cuts across panes
+## 9. Lit windows: half-lit doors and glow that cuts across panes — done
 
 night · high · medium · Campus and Pasadena at night. Not alongside #6, #7, #13, #16, #39.
 
@@ -136,7 +138,7 @@ Wilson, California and Holliston are empty, while footage shows them lined with 
 
 Files: `src/world/grounds/parking.js`, `src/world/grounds/motorcourt.js`
 
-## 12. Olive trees are straight poles with ball clumps
+## 12. Olive trees are straight poles with ball clumps — done
 
 planting · high · medium · Olive Walk, courts and gardens. Contacts follow trunks: rebake.
 
@@ -148,7 +150,7 @@ The signature campus tree is five similar limbs in a narrow V with tight dark cl
 
 Files: `src/world/grounds/grove.js`, `src/world/grounds/oliveLight.js`
 
-## 13. Planting beds are sparse clumps on mown lawn
+## 13. Planting beds are sparse clumps on mown lawn — done
 
 planting · high · medium · Start with four beds. Not alongside #9 (browne.js).
 
@@ -472,7 +474,7 @@ South Lake landmarks, shopfronts and lettering are missing, and the south-west h
 
 Files: `src/world/city/lakeAvenue.js`, `src/world/city/skyline.js`, `src/world/city/civicHall.js`
 
-## 40. Default day sky is full of streaked wisps
+## 40. Default day sky is full of streaked wisps — done
 
 sky · low · small · All day views. Taste call for the owner. Not alongside #1 (sky.js).
 
