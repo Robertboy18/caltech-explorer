@@ -1,6 +1,14 @@
 import * as T from 'three'
 import { kickFoot } from './kickPose.js'
 
+// Colours of skin, hair and clothes around campus.
+export const wardrobe = {
+  skin: [0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2],
+  hair: [0x261b18, 0x453125, 0xc79352, 0x161619, 0x948883],
+  shirt: [0xf47731, 0x447e89, 0x873858, 0xe4bb54, 0x5063a3, 0xeee5d1],
+  pants: [0x304461, 0x3e393c, 0x706653],
+}
+
 // Share the pivot with the camera clearance test. Heights are in body
 // units until we apply p.size. During a fall the hips stay over (x, z).
 export function bodyPose(p, phase, fall, gait, out) {
@@ -228,6 +236,14 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
         id % 2 ? shirt : cream,
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
+      // Seated with no table in front, the hands rest on the thighs.
+      if (seated && p.lap) {
+        limb(arm, hip + 0.435, 0, hip + 0.2, 0.035, 0.073, shirt)
+        limb(arm, hip + 0.2, 0.035, hip + 0.085, 0.22, 0.052, jacket ? shirt : skin)
+        oval(arm, hip + 0.2, 0.035, 0.055, 0.055, 0.056, jacket ? shirt : skin)
+        oval(arm, hip + 0.075, 0.26, 0.046, 0.036, 0.072, skin)
+        continue
+      }
       if (seated || p.serving) {
         const hand = p.tableHeight
           ? p.tableHeight / p.size + 0.035

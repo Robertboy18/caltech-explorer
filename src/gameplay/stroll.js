@@ -13,6 +13,9 @@ const crowd = [
   1, 1, 1, 1, 1, 0.9, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2,
 ]
 
+// The share of the crowd about at an hour, for those who are not walking.
+export const crowdAt = (hour) => crowd[hour] ?? 1
+
 // Who is outdoors. Each walker has a fixed place in line (the golden ratio
 // spreads neighbouring ids apart), so a busier hour only ever adds people.
 // The Mall meeting stays, and those walking home are twice as likely to be out.

@@ -7,6 +7,8 @@ import { plazaBarrier } from '../world/grounds/plazas'
 import { student, studentCount, schedule } from './students'
 import { fieldBarrier } from '../world/athletics/fields'
 import { walkerView } from './walkerView'
+import { wardrobe } from './people'
+import { outdoorSitters } from './sitters'
 import { buildingIndex } from './geo'
 import { obstruction } from './navigation'
 import { parkingBarrier } from '../world/grounds/parking'
@@ -128,16 +130,17 @@ export function walkers(
       stride: {},
       speed: 1.04 + random() * 0.45,
       size: 0.89 + random() * 0.2,
-      skin: pick([0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2]),
-      hair: pick([0x261b18, 0x453125, 0xc79352, 0x161619, 0x948883]),
-      shirt: pick([0xf47731, 0x447e89, 0x873858, 0xe4bb54, 0x5063a3, 0xeee5d1]),
-      pants: pick([0x304461, 0x3e393c, 0x706653]),
+      skin: pick(wardrobe.skin),
+      hair: pick(wardrobe.hair),
+      shirt: pick(wardrobe.shirt),
+      pants: pick(wardrobe.pants),
       long: random() < 0.36,
       pack: random() < 0.65,
     })
     if (people.length === studentCount) break
   }
   const peopleView = walkerView(scene, people.length)
+  const sitters = outdoorSitters(scene, ground)
   const shifts = campusShifts(people, routes)
   const phases = people.map(p => p.phase)
   let nearby = []
@@ -306,6 +309,8 @@ export function walkers(
       }
       return near.map(p => ({x:p.X,z:p.Z}))
     }
+    // Seats are scenery: no route, no contact and nothing to tell a room.
+    sitters.update(eye, low, hour, { retimed })
     nearby = []
     const occupied = []
     let closest = 6.5,
