@@ -7,13 +7,15 @@ import { northFieldMarks, diamond, track, pitchDetails, wilson } from '../athlet
 import { pitches } from '../athletics/fields'
 import { paintParkedCar } from '../../materials/parkedFinish'
 import * as T from 'three'
-import { parks } from './parking'
+import { parks, streetCars } from './parking'
 import { haze } from '../../materials/detail'
 import { laneStencils, trackPaint } from '../athletics/trackPaint'
 
 // Build the body in transverse sections, including the sloped windshield,
 // inset greenhouse and rocker panels. Paint and trim share instance matrices.
-export function parkedVehicle(Batch, model) {
+// The distant form keeps the body, glass, lamps and coarse wheels, for the
+// kerbside rows seen down a whole street.
+export function parkedVehicle(Batch, model, distant = false) {
   const parts = new Batch()
   const suv = model === 1,
     hatch = model === 2
@@ -95,13 +97,15 @@ export function parkedVehicle(Batch, model) {
   const roof = rows[6],
     floor = rows[0]
   for (let i = 1; i < 7; i += 2) parts.quad(roof[0], roof[i + 2], roof[i + 1], roof[i], enamel)
-  for (const s of [-1, 1]) parts.box(0.95 * s, belt + 0.08, -0.82, 0.184, 0.07, 0.148, enamel)
+  if (!distant)
+    for (const s of [-1, 1]) parts.box(0.95 * s, belt + 0.08, -0.82, 0.184, 0.07, 0.148, enamel)
   const enamelEnd = parts.count
   panels(true)
-  for (let i = 1; i < 7; i += 2) parts.quad(floor[0], floor[i], floor[i + 1], floor[i + 2], rubber)
+  if (!distant)
+    for (let i = 1; i < 7; i += 2) parts.quad(floor[0], floor[i], floor[i + 1], floor[i + 2], rubber)
   const wheels = []
   // Leave the curved tires in geometry. The hubs are static at every LOD.
-  const wheel = new T.CylinderGeometry(1, 1, 1, 18)
+  const wheel = new T.CylinderGeometry(1, 1, 1, distant ? 8 : 18)
   const r = suv ? 0.368 : 0.324
   const hubY = r - 0.013
   for (const s of [-1, 1]) {
@@ -110,21 +114,7 @@ export function parkedVehicle(Batch, model) {
       parts.shape(wheel, 0.84 * s, hubY, z, r, 0.252, r, rubber, 0, Math.PI / 2)
       wheels.push({ start: first, end: parts.count, side: s, hubY, z, radius: r })
     }
-    const pane = (x, y, z) => [x * s, y, z]
-    const a = 0.106 + 0.059 * s,
-      b = 0.106 - 0.059 * s
-    parts.quad(
-      pane(0.842, belt, a),
-      pane(0.842, belt, b),
-      pane(0.704, top - 0.06, b),
-      pane(0.704, top - 0.06, a),
-      rubber,
-    )
-    parts.box(0.886 * s, 0.296, 0, 0.034, 0.048, 2.25, '#525456')
-    for (let z of [-0.08, hatch ? 0.91 : 1.04])
-      parts.box(0.895 * s, belt - 0.167, z, 0.048, 0.032, 0.173, silver)
-    parts.box(0.93 * s, belt + 0.05, -0.805, 0.226, 0.103, 0.159, rubber)
-    if (suv) parts.box(0.55 * s, top + 0.019, 0.53, 0.059, 0.055, 1.72, rubber)
+    if (!distant) fittings(s)
     const nose = (x, dy, dz) => [s * x, belt + dy, -L + dz]
     const back = (x, dy, dz) => [s * x, belt + dy, L - dz]
     decal(
@@ -156,7 +146,25 @@ export function parkedVehicle(Batch, model) {
       back(0.75, -0.079, 0.028),
     )
   }
-  if (suv || hatch) {
+  // Pillar, sill, handles, mirror and roof rail on one side.
+  function fittings(s) {
+    const pane = (x, y, z) => [x * s, y, z]
+    const a = 0.106 + 0.059 * s,
+      b = 0.106 - 0.059 * s
+    parts.quad(
+      pane(0.842, belt, a),
+      pane(0.842, belt, b),
+      pane(0.704, top - 0.06, b),
+      pane(0.704, top - 0.06, a),
+      rubber,
+    )
+    parts.box(0.886 * s, 0.296, 0, 0.034, 0.048, 2.25, '#525456')
+    for (let z of [-0.08, hatch ? 0.91 : 1.04])
+      parts.box(0.895 * s, belt - 0.167, z, 0.048, 0.032, 0.173, silver)
+    parts.box(0.93 * s, belt + 0.05, -0.805, 0.226, 0.103, 0.159, rubber)
+    if (suv) parts.box(0.55 * s, top + 0.019, 0.53, 0.059, 0.055, 1.72, rubber)
+  }
+  if (!distant && (suv || hatch)) {
     const y = belt - 0.285
     const span = suv ? 0.316 : 0.245
     decal(
@@ -167,16 +175,18 @@ export function parkedVehicle(Batch, model) {
       [-0.343, y + 0.061, -L + 0.007],
     )
   }
-  decal(
-    'grille',
-    [-0.47, 0.363, -L - 0.012],
-    [0.47, 0.363, -L - 0.012],
-    [0.413, 0.606, -L - 0.006],
-    [-0.413, 0.606, -L - 0.006],
-  )
-  for (const side of [-1, 1]) {
-    const z = (L + (side < 0 ? 0.022 : 0.002)) * side
-    decal('plate', [-0.153, 0.442, z], [0.153, 0.442, z], [0.153, 0.59, z], [-0.153, 0.59, z])
+  if (!distant) {
+    decal(
+      'grille',
+      [-0.47, 0.363, -L - 0.012],
+      [0.47, 0.363, -L - 0.012],
+      [0.413, 0.606, -L - 0.006],
+      [-0.413, 0.606, -L - 0.006],
+    )
+    for (const side of [-1, 1]) {
+      const z = (L + (side < 0 ? 0.022 : 0.002)) * side
+      decal('plate', [-0.153, 0.442, z], [0.153, 0.442, z], [0.153, 0.59, z], [-0.153, 0.59, z])
+    }
   }
   return paintParkedCar(parts.mesh(), { enamelEnd, wheels, faces, halfLength: L, belt })
 }
@@ -186,9 +196,50 @@ export function parkedVehicle(Batch, model) {
 export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
   const variants = [0, 1, 2].map((model) => parkedVehicle(Batch, model))
   const groups = new Map()
+  // Sit a car on the ground under its four wheels.
+  function seat({ x, z, angle }) {
+    const C = Math.cos(angle),
+      S = Math.sin(angle)
+    const sample = (u, v) => grid.elevation(x + C * u - S * v, z + S * u + C * v)
+    const a = sample(-0.8, -1.31),
+      b = sample(0.8, -1.31),
+      c = sample(-0.8, 1.31),
+      d = sample(0.8, 1.31)
+    const obj = new T.Object3D()
+    obj.position.set(x, (a + b + c + d) / 4, z)
+    obj.rotation.set((a + b - c - d) / 5.24, -angle, (b + d - a - c) / 3.2, 'YXZ')
+    obj.updateMatrix()
+    return obj.matrix
+  }
+  function gather(into, key, model, item) {
+    if (!into.has(key)) into.set(key, { model, items: [] })
+    into.get(key).items.push(item)
+  }
+  function instances({ geometry, material }, items, name = '') {
+    const inst = new T.InstancedMesh(geometry, material, items.length)
+    items.forEach(({ matrix, paint }, i) => {
+      inst.setMatrixAt(i, matrix)
+      if (paint) inst.setColorAt(i, new T.Color(paint))
+    })
+    inst.computeBoundingSphere()
+    inst.name = name
+    inst.receiveShadow = true
+    scene.add(inst)
+    return inst
+  }
+  // Show an instanced group while the eye is within these distances of it.
+  function span(inst, from, to, shadows = true) {
+    const { center, radius } = inst.boundingSphere
+    inst.castShadow = shadows
+    inst.userData.range = (eye, low, maximum) => {
+      const d = eye.distanceTo(center) - radius
+      inst.visible = d >= from(low, maximum) && d < to(low, maximum)
+      inst.castShadow = shadows && d < 139
+    }
+  }
   // Read grid.index where needed. The range closures below share this scope,
   // and the build drops the index once the ground is finished.
-  const { p, stride, xs, zs, cell, elevation } = grid
+  const { p, stride, xs, zs, cell } = grid
   function decalLayer(canvas, l, t, r, b, w, d, decorate = haze) {
     const pos = [],
       uv = []
@@ -299,54 +350,81 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
       }
       if (car) {
         ctx.scale(1, car.model === 2 ? 1.82 : 2.11)
-        const shade = ctx.createRadialGradient(0, 0, 0.43, 0, 0, 1.52)
-        shade.addColorStop(0, '#0b121bd8')
-        shade.addColorStop(0.56, '#11141ba1')
-        shade.addColorStop(1, '#21242a00')
-        ctx.fillStyle = shade
+        ctx.fillStyle = contactShade(ctx)
         ctx.fillRect(-1.55, -1.55, 3.1, 3.1)
       }
       ctx.restore()
     }
     decalLayer(canvas, l, t, r, b, w, d)
-    for (const { x, z, angle, paint, model } of cars) {
-      const C = Math.cos(angle),
-        S = Math.sin(angle)
-      const sample = (u, v) => elevation(x + C * u - S * v, z + S * u + C * v)
-      const a = sample(-0.8, -1.31),
-        b = sample(0.8, -1.31),
-        c = sample(-0.8, 1.31),
-        d = sample(0.8, 1.31)
-      const obj = new T.Object3D()
-      obj.position.set(x, (a + b + c + d) / 4, z)
-      obj.rotation.set(
-        (a + b - c - d) / 5.24,
-        -angle,
-        (b + d - a - c) / 3.2,
-        'YXZ',
-      )
-      obj.updateMatrix()
-      const key = [model, Math.floor(x / 160), Math.floor(z / 160)].join()
-      if (!groups.has(key)) groups.set(key, { model, items: [] })
-      groups.get(key).items.push({ matrix: obj.matrix, paint })
+    for (const car of cars) {
+      const key = [car.model, Math.floor(car.x / 160), Math.floor(car.z / 160)].join()
+      gather(groups, key, car.model, { matrix: seat(car), paint: car.paint })
     }
   }
-  for (const { model, items } of groups.values()) {
-    const src = variants[model]
-    const inst = new T.InstancedMesh(src.geometry, src.material, items.length)
-    items.forEach(({ matrix, paint }, i) => {
-      inst.setMatrixAt(i, matrix)
-      inst.setColorAt(i, new T.Color(paint))
-    })
-    inst.computeBoundingSphere()
-    const { center, radius } = inst.boundingSphere
-    inst.receiveShadow = true
-    inst.castShadow = true
-    inst.userData.range = (eye, low) => {
-      const d = eye.distanceTo(center) - radius
-      inst.visible = d < (low ? 188 : 365)
-      inst.castShadow = d < 139
+  for (const { model, items } of groups.values())
+    span(instances(variants[model], items), () => -Infinity, (low) => (low ? 188 : 365))
+  parkKerbsides()
+
+  // The streets hold several hundred cars in sight at once, so all but the
+  // nearest take the distant form. Their small tiles leave little to redraw.
+  function parkKerbsides() {
+    const distant = variants.map(({ material }, model) => ({
+      geometry: parkedVehicle(Batch, model, true).geometry,
+      material,
+    }))
+    const rows = new Map(),
+      shaded = new Map()
+    const lift = new T.Matrix4(),
+      stretch = new T.Vector3()
+    for (const car of streetCars) {
+      const tile = [Math.floor(car.x / 48), Math.floor(car.z / 48)].join()
+      const matrix = seat(car)
+      gather(rows, car.model + ',' + tile, car.model, { matrix, paint: car.paint })
+      // The same soft patch the lots paint beneath each car.
+      lift.makeTranslation(0, 0.02, 0).scale(stretch.set(1, 1, car.model === 2 ? 1.82 : 2.11))
+      gather(shaded, tile, car.model, { matrix: matrix.clone().multiply(lift) })
     }
-    scene.add(inst)
+    const full = (low, maximum) => (low ? 30 : maximum ? 70 : 48)
+    for (const { model, items } of rows.values()) {
+      span(instances(variants[model], items, 'street cars'), () => -Infinity, full)
+      const far = instances(distant[model], items, 'street cars far')
+      span(far, full, (low) => (low ? 188 : 365))
+      far.visible = false
+    }
+    const patch = contactPatch()
+    for (const { items } of shaded.values())
+      span(instances(patch, items, 'street car shade'), () => -Infinity,
+        (low) => (low ? 90 : 170), false)
   }
+}
+
+// A soft dark rectangle to lie under one car.
+function contactPatch() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  ctx.translate(32, 32)
+  ctx.scale(64 / 3.1, 64 / 3.1)
+  ctx.fillStyle = contactShade(ctx)
+  ctx.fillRect(-1.55, -1.55, 3.1, 3.1)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const material = new T.MeshLambertMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  })
+  material.onBeforeCompile = haze
+  return { geometry: new T.PlaneGeometry(3.1, 3.1).rotateX(-Math.PI / 2), material }
+}
+
+function contactShade(ctx) {
+  const shade = ctx.createRadialGradient(0, 0, 0.43, 0, 0, 1.52)
+  shade.addColorStop(0, '#0b121bd8')
+  shade.addColorStop(0.56, '#11141ba1')
+  shade.addColorStop(1, '#21242a00')
+  return shade
 }

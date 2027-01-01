@@ -178,6 +178,7 @@ finishes.set('#f9f3da',10)
 // Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
 finishes.set('#d5c3a3', 11)
 finishes.set('#bab6aa', 11) // Throop dedication stone
+finishes.set('#cfd0ca', 11) // Name wall at Wilson and California
 finishes.set('#c4b8a9', 24) // Aggregate across the reflecting pool
 // Broad Center's coursed limestone. Block sizes are estimated from 2011 photos.
 finishes.set('#f1e9d6', 20)
