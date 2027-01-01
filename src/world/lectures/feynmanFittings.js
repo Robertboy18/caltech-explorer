@@ -14,9 +14,10 @@ export function ceiling(k) {
   const { box, drum, w, d, h } = k
   const dx = (w * 2) / 5,
     dz = (d * 2) / 6
-  // A shallow saucer with stepped rings on a thin stem, as in the 2010 tour
-  // (L_xP1LLYjAQ at 19 s). The profile is [radius, height from the rim];
-  // its sizes and the drop below the beams are estimates.
+  // A shallow saucer with stepped rings on a thin stem. The shape follows a
+  // June 2010 tour (L_xP1LLYjAQ at 19 s), before the 2011 renovation, whose
+  // album also shows luminous bowls. The profile is [radius, height from the
+  // rim]; its sizes and the drop below the beams are estimates.
   const arc = [
     [0, -0.15], [0.065, -0.146], [0.1, -0.118], [0.18, -0.11], [0.2, -0.08], [0.28, -0.068],
     [0.3, -0.042], [0.37, -0.028], [0.38, 0], [0.33, 0.014], [0, 0.02],
