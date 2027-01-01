@@ -1,5 +1,6 @@
 import lots from '../../../public/data/lots.json'
 import { bounds, inside } from '../../engine/polygons'
+import { streetParking } from './streetParking'
 
 // First stall centre, count, direction the front of a parked vehicle faces.
 // Paired rows follow aerial imagery. Individual occupied bays are illustrative.
@@ -172,12 +173,19 @@ for (const lot of parks) {
     lot.cars.push(car)
   }
 }
+// Kerbside cars stand on public streets, outside any lot.
+const street = streetParking(paint)
+export const streetCars = street.cars
 const carHeights = [1.49, 1.77, 1.55]
-// Indexed, not destructured: this runs several times a frame.
 export function parkingBarrier(x, z, h = 0, pad = 0.27) {
   if (h > 1.97) return false
-  for (let i = 0; i < parks.length; i++) {
-    const { rect, cars } = parks[i]
+  return carAt(parks, x, z, h, pad) || carAt(street.cells, x, z, h, pad)
+}
+
+// Indexed, not destructured: this runs several times a frame.
+function carAt(groups, x, z, h, pad) {
+  for (let i = 0; i < groups.length; i++) {
+    const { rect, cars } = groups[i]
     if (x < rect[0] - pad || x > rect[2] + pad || z < rect[1] - pad || z > rect[3] + pad) continue
     for (let j = 0; j < cars.length; j++) {
       const { x: a, z: c, angle, model } = cars[j]
