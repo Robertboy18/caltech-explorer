@@ -244,8 +244,10 @@ function corner(b,g){
     }
     for(const s of [-.16,.16])hedge(b,(u,v)=>g(u,v)+.2,x+(Z===z?0:s),z+(X===x?0:s),X-x,Z-z,1.14)
   }
+  // The inscribed wall is paler than the planter blocks, with its chips
+  // exposed (EKd2U2vM5dw at 56 s).
   const top=g(-219.55,219)+1.39
-  b.box(-219.55,top-1.25,219.3,.32,2.5,6.6,stone)
+  b.box(-219.55,top-1.25,219.3,.32,2.5,6.6,'#cfd0ca')
   const angle=-Math.atan(slope)
   // Low curb across each tree well, with taller retaining panels between.
   function panel(a,c,height){

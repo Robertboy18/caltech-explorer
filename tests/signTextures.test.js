@@ -210,6 +210,7 @@ test('every campus sign is painted at its own size', () => {
   expect(painted.filter(p=>p.canvas===garage).map(p=>[...p.args,p.font])).toEqual(rows)
   const chen = all.find(m=>m.name==='Chen entrance inscription').material.map.image
   const spalding = all.find(m=>m.name==='Spalding corner plaque').material.map.image
+  const schlinger = painted.find(p=>p.args[0]==='WARREN AND KATHARINE SCHLINGER LABORATORY').canvas
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
     if (word==='THE RONALD AND MAXINE LINDE' || word==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE') {
       const main=word.startsWith('THE ')
@@ -230,6 +231,14 @@ test('every campus sign is painted at its own size', () => {
       expect(word).toBe('California Institute of Technology')
       expect([x,y,maxWidth]).toEqual([canvas.width*.545,canvas.height*.51,canvas.width*.864])
       expect(font).toBe(Math.round(canvas.height*.458) + 'px sans-serif')
+      continue
+    }
+    if (canvas === schlinger) {
+      // The name wall sets one row from the left and one from the right.
+      const name = word.startsWith('WARREN')
+      expect(x).toBeCloseTo(canvas.width * (name ? .025 : .975))
+      expect(y).toBeCloseTo(canvas.height * (name ? .34 : .73))
+      expect(maxWidth).toBeCloseTo(canvas.width * (name ? .95 : .7))
       continue
     }
     if (canvas === garage) {

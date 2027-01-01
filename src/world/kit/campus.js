@@ -20,6 +20,7 @@ import { biologyApproach, mallSigns } from '../beckman/mallAccess'
 import { ramoSigns, pondSculpture } from '../baxter/ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from '../hameetman/terrace'
 import { powellMarker } from '../wilson/wilsonLabs'
+import { schlingerMarker } from '../chemistry/schlingerWalk'
 import { lindeMarker } from '../linde/lindeSigns'
 import { flightScreen } from '../galcit/flightScreen'
 import { flightBridge } from '../galcit/flightLabPlan'
@@ -36,7 +37,7 @@ import { aquatics } from '../athletics/aquatics'
 import { campusEntrances } from '../other/quads'
 import { residences } from '../houses/residences'
 import * as T from 'three'
-import { wilsonMarkers, chenGarden } from '../wilson/wilsonMarkers'
+import { cornerChips, wilsonMarkers, chenGarden } from '../wilson/wilsonMarkers'
 const { sin: S, cos: C, PI } = Math,
   tau = 2 * PI
 const ivory = '#fff7e9',
@@ -416,9 +417,11 @@ export function details(scene, b, ground, data, deck) {
   hillSigns(sign,ground)
   sign(36.464,69.70,3.125-ground(36.464,69.70),1.98,'GATES–THOMAS',-PI/2,null,'#453c34',.242)
   powellMarker(b,ground,sign)
+  schlingerMarker(b,ground,sign)
   // Wilson, above the door in the setback south of the screened bays.
   sign(-210.614,-19.875,3.5,5.05,'BRAUN LABORATORIES',-PI/2,null,'#342f29',.37)
   wilsonMarkers(sign,ground)
+  scene.add(cornerChips(ground))
   chenGarden(b,ground)
   gardenRail(scene,b,ground)
   const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'

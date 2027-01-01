@@ -169,6 +169,55 @@ export function schlingerWalk(b) {
   crossing(b)
 }
 
+// The low name wall in the bed below the south face, P_-DLp0cdXI at
+// 137–142 s: tan masonry with a red-brown band and pale lettering, turned to
+// meet people coming up from the southwest. Size, place and angle are
+// estimates from that footage. yaw turns as Batch.box does.
+export const schlingerSign = { x: -116.5, z: -23.6, yaw: -0.45, length: 6.4, height: 1.12, depth: 0.3 }
+const plain = 0.75,
+  band = { height: 0.62, drop: 0.09 }
+
+// Along the wall from its middle, then out from the middle of its thickness.
+function onSign(u, w) {
+  const { x, z, yaw } = schlingerSign
+  return [x + u * Math.cos(yaw) + w * Math.sin(yaw), z - u * Math.sin(yaw) + w * Math.cos(yaw)]
+}
+
+// Sprigs stay clear of the lettering and out of the wall itself.
+export function inSchlingerSign(x, z) {
+  const { length, yaw } = schlingerSign
+  const a = x - schlingerSign.x,
+    b = z - schlingerSign.z
+  const u = a * Math.cos(yaw) - b * Math.sin(yaw),
+    w = a * Math.sin(yaw) + b * Math.cos(yaw)
+  return Math.abs(u) < length / 2 + 0.45 && w > -0.65 && w < 2.4
+}
+
+function lettering(c, w, h) {
+  c.textAlign = 'left'
+  c.font = '600 ' + Math.round(0.29 * h) + 'px sans-serif'
+  c.fillText('WARREN AND KATHARINE SCHLINGER LABORATORY', 0.025 * w, 0.34 * h, 0.95 * w)
+  c.textAlign = 'right'
+  c.font = Math.round(0.23 * h) + 'px sans-serif'
+  c.fillText('Chemistry and Chemical Engineering', 0.975 * w, 0.73 * h, 0.7 * w)
+}
+
+export function schlingerMarker(b, ground, sign) {
+  const { x, z, yaw, length, height, depth } = schlingerSign
+  // The bed rises and falls, so the level top takes its height from the middle.
+  const top = ground(x, z) + height
+  b.box(x, top - (height + 0.3) / 2, z, length, height + 0.3, depth, '#a8946f', yaw)
+  b.box(x, top + 0.025, z, length + 0.04, 0.05, depth + 0.04, '#bcaa86', yaw)
+  b.steps.solids.box(x, z, length, depth, yaw, top - height - 0.3, top + 0.05)
+  const wide = length - plain,
+    middle = top - band.drop - band.height / 2
+  const [u, v] = onSign(plain / 2, depth / 2)
+  b.box(u, middle, v, wide, band.height, 0.03, '#7f4a39', yaw)
+  // sign() sets its lettering 81 mm forward of its origin.
+  const [a, c] = onSign(plain / 2, depth / 2 + 0.022 - 0.081)
+  sign(a, c, middle - ground(a, c), wide, lettering, yaw, null, '#f1e6da', band.height, true)
+}
+
 // The two sloping mulch beds flank the walk in the 775–784 s sequence.
 // Canopies follow the two separate clusters in B23. Trunk positions,
 // foliage colour and spread are estimated from the tour and aerial.
