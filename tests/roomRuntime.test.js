@@ -272,3 +272,17 @@ test.each([
     expect(w.state.players[0].pose).toMatchObject({x:endX,z:endZ})
   },
 )
+
+test('a chat waiting for review leaves the alarm for a handover where it was', () => {
+  const { sockets, boot, ctx } = runtime(3)
+  const w = boot()
+  const [, b, c] = w.state.players
+  b.pose = { room: '', mode: 0, x: -11, z: 103, y: 1, yaw: 0, pitch: 0 }
+  w.webSocketClose(sockets[2], 1006)
+  const passes = c.until - hold + grace
+  expect(ctx.deadline).toBe(passes)
+  vi.setSystemTime(Date.now() + 35000)
+  w.webSocketMessage(sockets[1], JSON.stringify({ type: 'chat', text: 'Nice evening' }))
+  expect(b.pending).toBeTruthy()
+  expect(ctx.deadline).toBe(passes)
+})
