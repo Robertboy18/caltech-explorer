@@ -169,8 +169,8 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
   points.frustumCulled = false
   scene.add(points)
   const guide = deferredGuide(() => skyGuide(scene, U, visibility, stars, positions, planets))
-  const daylight = new T.Color(0xfff3e3), skyBlue = new T.Color(0xc4dcff)
-  const groundDay = new T.Color(0xcbbca8), fogDay = new T.Color(0xb6d0ed)
+  const daylight = new T.Color(0xfff3e3), skyBlue = new T.Color(0xd0e0f6)
+  const groundDay = new T.Color(0xdccfae), fogDay = new T.Color(0xb6d0ed)
   const fogCloud = new T.Color(), cloudDay = new T.Color(0xb8c6d6)
   const anchor = new T.Vector3(1e6, 0, 0)
   let shadowTime = 0, motionTime = -Infinity, planetTime = -Infinity
@@ -199,7 +199,7 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     ambient.intensity = .85 + day * .63 + moonlight * .22
     ambient.intensity *= 1 + day * (config.ambient - 1)
     ambient.color.set(0x7394d8).lerp(skyBlue, day)
-    ambient.groundColor.set(0x454679).lerp(groundDay, day)
+    ambient.groundColor.set(0x6a625c).lerp(groundDay, day)
     scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(fogDay, day)
     scene.fog.density = config.haze
     if (config.cloud) scene.fog.color.lerp(
