@@ -4,6 +4,7 @@ import { inChenBed } from '../wilson/wilsonMarkers'
 import { lindeBed, lindeMat } from '../linde/lindeSigns'
 import { bedMesh, cobblePatch, grassTuft, groundMat, matMaterial } from './bedTypes'
 import { braunBed, braunFrontage } from './braunFrontage'
+import { diamondCobbles, paleStones } from '../athletics/diamondBeds'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from '../bechtel/pavilionPlan'
 import { courtPlanter } from '../catalina/catalinaCourt'
@@ -471,6 +472,7 @@ function siteBeds(scene, ground) {
   bedMesh(scene, groundMat(), matMaterial(65), lindeMat(ground), 84, 45)
   const { cobbles, tufts, mats } = braunFrontage(ground)
   bedMesh(scene, cobblePatch(), undefined, cobbles, 60, 30)
+  bedMesh(scene, cobblePatch(paleStones), undefined, diamondCobbles(ground), 60, 30)
   bedMesh(scene, grassTuft(), undefined, tufts, 60, 30)
   bedMesh(scene, groundMat(), matMaterial(0), mats, 60, 30)
 }

@@ -5,6 +5,7 @@ import { grain, joints } from './grain'
 import { receiveBikeShadow } from '../engine/bikeShadow'
 import { storefrontShader, terraceReflection } from './terraceReflection'
 import { patioTeak, umbrellaOrange } from '../world/grounds/commons'
+import { athleticsPaint, shelterCloth } from '../world/athletics/tennis'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -167,6 +168,7 @@ finishes.set('#242625',18)
 finishes.set('#627b70',17)
 finishes.set('#91a493',17)
 finishes.set(umbrellaOrange,19)
+for (const c of [athleticsPaint, shelterCloth]) finishes.set(c,19)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.

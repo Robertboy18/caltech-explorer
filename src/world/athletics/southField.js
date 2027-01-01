@@ -28,6 +28,11 @@ const banks = [
 ]
 const steel = '#727b7f',
   zinc = '#bbc1c3'
+// The throwing cage: black knotted netting on bright galvanized poles
+// (IOJObPpPlag at 77 and 108 s). The mesh size is an estimate.
+const galvanized = '#c3c8ca',
+  cord = '#1c2120',
+  netMesh = 0.09
 function tower(b, ground, u, v, height) {
   const [x, z] = point(u, v)
   const y = ground(x, z),
@@ -90,23 +95,23 @@ const cage = [
   [-58.5, 6.36],
 ]
 function fence(b, ground, panel, points, h, net) {
-  const tint = net ? '#525c5c' : zinc
+  const tint = net ? galvanized : zinc
   let prev
   for (const [u, v] of points) {
     const [x, z] = point(u, v),
       y = ground(x, z)
     b.cyl(x, y + h / 2, z, net ? 0.062 : 0.031, h + 0.09, tint)
-    if (net) b.cyl(x, y + 0.17, z, 0.12, 0.36, '#606968')
+    if (net) b.cyl(x, y + 0.17, z, 0.12, 0.36, '#3b4142')
     if (prev) {
       const [X, Y, Z] = prev
       const len = Math.hypot(X - x, Z - z)
       const yaw = Math.atan2(z - Z, X - x)
       const midX = (X + x) / 2,
         midZ = (Z + z) / 2
-      panel(x, z, X, Z, 0.033, h, h, net ? 7 : 10)
+      panel(x, z, X, Z, 0.033, h, h, net ? 1 / netMesh : 10, 0.033, net)
       b.contacts.box(midX, midZ, len + 0.09, 0.096, yaw, Math.min(y, Y) - 0.1, Math.max(y, Y) + h)
       for (const level of [h, 0.064]) {
-        const r = net ? 0.048 : 0.038
+        const r = net ? 0.022 : 0.038
         b.box(
           midX,
           level + (y + Y) / 2,
@@ -114,7 +119,7 @@ function fence(b, ground, panel, points, h, net) {
           Math.hypot(len, Y - y),
           r,
           r,
-          tint,
+          net ? cord : tint,
           yaw,
           Math.atan2(Y - y, len),
         )

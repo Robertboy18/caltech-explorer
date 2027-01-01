@@ -1,4 +1,4 @@
-import { engrave } from '../broad/broadLettering'
+import { welcomeBanner } from './welcomeBanner'
 import { gardenTile } from '../grounds/planting'
 
 // Coordinates on the diagonal backstop. Positive v faces the gym.
@@ -108,26 +108,13 @@ function slatted(b,ground,u,dir){
 
 function welcome(b,ground) {
   const base=ground(...site(5.05,0))
-  const panel=(u,v,y,w,h,d,t)=>{
+  const at=(u,y,v)=>{
     const [x,z]=site(u,v)
-    b.box(x,base+y,z,w,h,d,t,yaw)
+    return [x,base+y,z]
   }
-  panel(5.05,-.041,1.094,10.06,1.84,.028,'#25312f')
-  panel(5.05,.097,2.754,6.46,1.314,.065,'#c65b3c')
-  panel(5.05,.099,3.421,6.51,.038,.08,'#626564')
-  panel(5.05,.099,2.085,6.51,.038,.08,'#626564')
-  b.fine(()=>{
-    for(const [words,span,y,h,t] of [
-      ['WELCOME TO',2.56,3.012,.225,'#fff5df'],
-      ['CALTECH ATHLETICS',4.6,2.617,.274,'#fff5df'],
-      ['HOME OF THE BEAVERS',4.04,2.288,.187,'#261f20'],
-    ]) {
-      engrave(path=>b.quad(...path.map(([p,q])=>{
-        const [x,z]=site(p,.151)
-        return [x,base+q,z]
-      }),t), words,5.05-span/2,span,y,h)
-    }
-  })
+  // The dark windscreen under the banner.
+  b.box(...at(5.05,1.094,-.041),10.06,1.84,.028,'#25312f',yaw)
+  welcomeBanner(b,at,yaw)
 }
 
 export function diamondGarden(b,ground) {

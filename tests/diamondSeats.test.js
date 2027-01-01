@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest'
+import {
+  BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3,
+} from 'three'
 import { diamondSeats, diamondScreens } from '../src/world/athletics/diamondSeats'
 import { benchInReach } from '../src/gameplay/benchReach'
 import { Batch } from '../src/engine/build'
@@ -102,4 +105,25 @@ test('the simplified bank keeps two legs on each half of every seat',()=>{
       expect(near.some(v=>v>=y-.072 && v<=y-.035)).toBe(true)
     }
   }
+})
+
+test('the bank is open between its planks, with round pipe handrails',()=>{
+  const {b}=build()
+  const mesh=new Mesh(new BufferGeometry(),new MeshBasicMaterial({side:DoubleSide}))
+  mesh.geometry.setAttribute('position',new BufferAttribute(b.p.subarray(0,b.count*3),3))
+  // A level sight line at shin height over the second and fourth rows
+  // runs from the field through to the back guard.
+  const base=ground(x0,375.5), back=x0-6*.61-.21
+  for(const height of [.29,.7]){
+    const ray=new Raycaster(new Vector3(x0+1.5,base+height,372.7),new Vector3(-1,0,0))
+    const hit=ray.intersectObject(mesh)[0]
+    if(hit) expect(hit.point.x).toBeLessThan(back+.1)
+  }
+  // An aisle handrail is a round pipe, not a square bar.
+  const ring=new Set()
+  for(let i=0;i<b.count;i++){
+    const [x,y,z]=b.p.subarray(3*i,3*i+3)
+    if(x<x0-.3 && x>x0-1.2 && Math.abs(z-376.07)<.03 && y-base>.9) ring.add(Math.round((z-376.07)*1000))
+  }
+  expect(ring.size).toBeGreaterThan(3)
 })

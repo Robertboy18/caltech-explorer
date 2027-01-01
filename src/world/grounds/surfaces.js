@@ -1,5 +1,5 @@
 import { terraceStone } from '../athenaeum/diningPatio'
-import { diamondWalk } from '../athletics/diamondGarden'
+import { diamondGravel } from '../athletics/diamondBeds'
 import { apronEdge } from '../jorgensen/jorgensenPlan'
 import { annexPaving } from './annexGarden'
 import { laneSurface } from '../moore/mooreLane'
@@ -52,7 +52,7 @@ export function entrySurfaces(c, atlas = false, data) {
   // Continue the paved aisle under the front planks to the curb at home
   // plate. Stop short of the triangular bed beside the two cypresses.
   c.fillRect(-205.6,369.82,3.34,9.5)
-  diamondWalk(c,atlas)
+  diamondGravel(c,atlas)
   // Two shade trees and the tongue of paving beneath the parasol,
   // across the service lane from the West Bridge plaque.
   c.fillStyle=atlas?'#ab835d':'#90684d'

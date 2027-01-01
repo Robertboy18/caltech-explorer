@@ -1,12 +1,22 @@
 // North Field, along third base. LA B23 resolves a rise from about
 // .42 to 1.64 m and side rails near z=371.6 and 379.4. The aisle,
 // bracing and row pitch are fits to the September 2024 walk.
+import { tube } from './tennisCrossing'
+
 const front=-204.85, pitch=.61, rise=.204, rows=7
 const north=371.62, south=379.44, middle=(north+south)/2
 const back=front-(rows-1)*pitch-.21
 const aisle=376.07
 const zinc='#bbc4c9', rail='#949fa4', plank='#d8dee1'
 const sections=[[north+.061,aisle-.461],[aisle+.461,south-.061]]
+// tube() bends a pipe in a z-y plane at one x. Swap x and z to run it
+// from the front of the bank to the back.
+const frontToBack=b=>({
+  quad(...corners){
+    const color=corners.pop()
+    b.quad(...corners.map(([z,y,x])=>[x,y,z]),color)
+  },
+})
 
 // The surveyed apron drops about 9 cm along the front. Level the
 // aluminium frame between the two sitting positions, then fit its legs.
@@ -42,7 +52,9 @@ function guards(b,ground) {
     const u=(x+X)/2,v=(z+Z)/2
     const w=end ? len : .05, d=end ? .05 : len
     b.contacts.box(u,v,w,d,0,ground(u,v)-.19,top)
-    b.beam(u,top,v,w,.047,d,rail)
+    // A pipe top rail over the posts.
+    if(end) tube(frontToBack(b),z,[[x,top],[X,top]],rail)
+    else tube(b,x,[[z,top],[Z,top]],rail)
     b.box(u,lo,v,w,.054,d,rail)
     const spans=Math.ceil(len/1.63)
     for(let i=end?1:0;i<=spans;i++){
@@ -56,15 +68,18 @@ function guards(b,ground) {
 function centreRail(b,base,i,k) {
   const from=front-(i+.17)*pitch, to=front-(k+.17)*pitch
   const run=from-to, lift=rise*(k-i), start=base+1.11+rise*i
-  for(const x of [from,to]){
-    const y=start+(x===to?lift:0)
-    b.box(x,y-.493,aisle,.042,.997,.042,rail)
-  }
   b.contacts.box((from+to)/2,aisle,run+.044,.044,0,base-.13,start+lift+.023)
-  for(const h of [0,.367]){
-    b.box((from+to)/2,start+lift/2-h,aisle,Math.hypot(run,lift),.042,.04,
-      rail,0,-Math.atan2(lift,run))
-  }
+  // One pipe bent down to both steps, with a straight rail under it.
+  const height=x=>start+lift*(from-x)/run, bend=.11
+  const corner=(x,side)=>[x+side*bend*.29,height(x+side*bend*.29)-bend*.29]
+  b.fine(()=>{
+    const pipe=frontToBack(b)
+    tube(pipe,aisle,[
+      [from,start-.99],[from,start-bend],corner(from,-1),[from-bend,height(from-bend)],
+      [to+bend,height(to+bend)],corner(to,1),[to,start+lift-bend],[to,start+lift-.99],
+    ],rail)
+    tube(pipe,aisle,[[from,start-.367],[to,start+lift-.367]],rail)
+  })
 }
 
 export function diamondSeats(b,ground) {
@@ -90,8 +105,13 @@ export function diamondSeats(b,ground) {
     }
     const top=base+.012+i*rise
     if(i){
-      b.box(x+.031,top-.039,middle,.6,.078,south-north,zinc)
-      b.box(x+.324,top-.118,middle,.045,.219,south-north,'#a4aeb6')
+      // A separate foot plank ahead of each seat. No riser closes the bank.
+      b.box(x+.22,top-.025,middle,.26,.05,south-north,zinc)
+      b.fine(()=>{
+        for(const [z0,z1] of sections)
+          for(const u of [z0+.21,(z0+z1)/2-.05,z1-.21])
+            b.box(x+.12,top-.066,u+.0145,.3,.032,.05,rail)
+      })
     }
   }
   // Taper the supports to follow the bleachers, leaving the slatted
