@@ -3,6 +3,11 @@ import * as T from 'three'
 // The batch builder identifies materials by their authored swatches.
 const bulbs = new Set([
   '#e7c98f', '#d9bd82', // Bridge and Linde doorway lanterns
+  '#ecd2a0', '#eac795', // Dabney court and north sconces
+  '#e8dfc6', // Wilson median lamp
+  '#ead7ae', // Chen lane lamps
+  '#ead9a6', // Olive lab bollards
+  '#eedba7', // Hill house porches
   '#f9f3da',
   '#f7efd9',
   '#fff3d4',
@@ -131,7 +136,8 @@ vec3 poolColor(vec3 point) {
   // Cooler downlights over the covered walkway at the astronomy lobby.
   vec2 d=abs(point.xz-vec2(-66.7,227.95));
   float cool=1.-smoothstep(0.,1.47,max(d.x-12.3,d.y-3.21));
-  return mix(vec3(1.26,.68,.26),vec3(.735,.853,.89),cool);
+  // A soft amber, so that brick under a lamp doesn't turn saturated orange.
+  return mix(vec3(1.1,.74,.42),vec3(.735,.853,.89),cool);
 }
 float poolLight(vec3 point, out vec2 gradient) {
   gradient=vec2(0.);

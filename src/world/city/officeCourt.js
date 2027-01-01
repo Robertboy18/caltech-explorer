@@ -86,12 +86,18 @@ function court(b) {
   }
   for(const [x,z] of [[-727,-469],[-716.5,-461],[-706,-469],[-695.5,-461],[-685,-469],[-674.5,-461]]) {
     b.box(x,y+2.8,z,.48,5.6,.48,'#877752')
-    const start = b.count
-    for (let i=-2; i<=1; i++) {
-      const point = (k,v) => [x+2.25*k,y+5.55+.32*k*k,z+v]
-      b.quad(point(i,-4.15),point(i,4.15),point(i+1,4.15),point(i+1,-4.15),'#ddd39b')
+    const canopy = (lift) => {
+      for (let i=-2; i<=1; i++) {
+        const point = (k,v) => [x+2.25*k,y+5.55+lift+.32*k*k,z+v]
+        b.quad(point(i,-4.15),point(i,4.15),point(i+1,4.15),point(i+1,-4.15),'#ddd39b')
+      }
     }
+    const start = b.count
+    canopy(0)
     b.uplight(start,() => .41)
+    // An unlit top hides the glow from above. The gap is under a pixel from
+    // campus and wide enough to keep the two apart in the depth buffer.
+    canopy(.3)
   }
 }
 
