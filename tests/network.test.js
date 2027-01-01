@@ -106,13 +106,13 @@ test('all mapped building footprints have usable bounds and height', () => {
     ).toBe(true)
   }
 })
-test('Athletics has faded orange courts and aprons, Athenaeum stays blue and green', () => {
+test('Athletics has dusty pink courts on grey, Athenaeum stays blue and green', () => {
   expect(courts).toHaveLength(11)
   expect(courts.filter(c => c.z > 200)).toHaveLength(8)
   for (const { site } of courts) {
     if(site.z>200){
-      expect(site.paint).toBe('#d58c61')
-      expect(site.apron).toBe(site.paint)
+      expect(site.paint).toBe('#b26c87')
+      expect(site.apron).toBe('#a2a4a6')
       continue
     }
     expect(site.paint).toBe('#2766a1')

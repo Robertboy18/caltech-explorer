@@ -2,6 +2,10 @@
 // descends in four terraces. The club courts drain gently toward Hill Avenue.
 export const spectatorBays = [[-35.43,260.76],[-35.58,335.48]]
 const hardcourt = { apron: '#477760', paint: '#2766a1' }
+// The Athletics playing surface and the fabric of its court shelters. Both
+// take the plain cloth finish, free of paving joints and roof tile courses.
+export const athleticsPaint = '#b26c87',
+  shelterCloth = '#c4602f'
 export const sites = [
   {
     x: 301.85,
@@ -12,6 +16,8 @@ export const sites = [
     rows: 1,
     ...hardcourt,
   },
+  // Athletics: dusty pink courts on grey in the September 2024 walk. The
+  // older drone footage shows the terracotta surface they replaced.
   {
     x: -33.6,
     z: 217.65,
@@ -19,8 +25,9 @@ export const sites = [
     d: 147.2,
     cols: 2,
     rows: 4,
-    apron: '#d58c61',
-    paint: '#d58c61',
+    apron: '#a2a4a6',
+    paint: athleticsPaint,
+    shelters: true,
   },
 ]
 export const courts = []
