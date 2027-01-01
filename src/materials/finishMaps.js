@@ -174,6 +174,16 @@ const wall = `
     else if(abs(flatWorld.y)>.99 && vColor.r>.19) recess=grout(pointOnWall.xz/1.87,.004);
   }
   vec2 response=surfaceMaps(finish,pointOnWall,flatWorld,recess,normal);
+  // Half-metre barrel runs lean the normal across the slope, so the sun still
+  // ribs a clay roof where the tile maps have faded.
+  if(finish.layer==m_tile.layer && flatWorld.y<.998 && vColor.g>1.1*vColor.b){
+    vec2 down=flatWorld.xz/max(.001,length(flatWorld.xz));
+    vec3 across=vec3(down.y,0.,-down.x);
+    float column=dot(pointOnWall,across)*2.;
+    float wave=sin(column*6.2832)*(1.-smoothstep(.22,.5,fwidth(column)))
+      *smoothstep(12.,45.,length(vViewPosition));
+    normal=normalize(normal+mat3(viewMatrix)*across*(.38*wave));
+  }
 `
 
 const ground = `
