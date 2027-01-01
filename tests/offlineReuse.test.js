@@ -44,6 +44,15 @@ describe('updating the offline copy', () => {
     })
   })
 
+  test('an open older page still loads a file its release never saved', async () => {
+    const next = release('b', { 'data/hm.json': '[[0]]' })
+    const { sw } = await update({}, { next })
+    await sw.install()
+    await sw.activate()
+    const response = await sw.get('data/hm.json?v=' + a.revision)
+    expect(await response.text()).toBe('[[0]]')
+  })
+
   test('a browser without DecompressionStream copies the originals', async () => {
     const options = { legacy: true, globals: { DecompressionStream: undefined } }
     const { site, caches, sw } = await update({}, { options })

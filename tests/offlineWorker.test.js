@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import config from '../vite.config.js'
 
 const source = readFileSync('src/app/offline-worker.js', 'utf8')
 const scope = 'https://example.test/campus/'
@@ -66,4 +67,17 @@ test.each(['', '?raw'])('an earlier browser installs and reports a complete offl
   let state
   await dispatch('message', { data: 'campus-editions', ports: [{ postMessage: (value) => (state = value) }] })
   expect(state).toMatchObject({ current: revision, repairable: false })
+})
+
+test('the offline copy holds every recording the earthquake replay offers', () => {
+  const plugin = config.plugins.find((p) => p.name === 'offline-campus')
+  let built
+  plugin.generateBundle.handler.call(
+    { emitFile: (file) => (built = file.source) },
+    {},
+    { 'index.html': { source: '<html lang="en">' } },
+  )
+  const saved = JSON.parse(built.match(/, files = (\[.*?\])/)[1])
+  for (const { id } of JSON.parse(readFileSync('public/data/events.json', 'utf8')))
+    expect(saved).toContain('data/' + id + '.json')
 })

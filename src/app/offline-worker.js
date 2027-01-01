@@ -322,6 +322,8 @@ async function serve(request, key, restore, version) {
     const prior = await previous()
     // Never combine two surveys in the same document.
     if (prior?.id !== version) return Response.error()
+    // A file that release never saved still comes from the host.
+    if (!paired.has(key) && !prior.keys.includes(key)) return fetch(request)
     name = nameFor(prior.id)
   } else if (!urls.has(key)) {
     // A saved edition may have its own Vite chunks. Shared URLs within
