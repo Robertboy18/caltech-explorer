@@ -2,6 +2,7 @@ import * as T from 'three'
 import { environment } from './glazing'
 import { receiveBikeShadow } from '../engine/bikeShadow'
 import { haze } from './detail'
+import { lampGlow } from '../engine/lighting'
 import { vehicleTrim, trim, texel } from './parkedTrim'
 
 // First byte selects painted, glazed or fixed-color parts. The other two
@@ -50,6 +51,7 @@ export function paintParkedCar(mesh, { enamelEnd, wheels, faces, halfLength, bel
 // with the eye and falls away after dark, even for the instanced cars.
 function clearcoat(shader) {
   haze(shader)
+  lampGlow(shader)
   shader.vertexShader =
     'attribute vec3 carFinish; varying vec3 surfaceTag;\n' +
     shader.vertexShader.replace(

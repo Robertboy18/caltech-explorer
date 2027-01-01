@@ -3,6 +3,7 @@ import * as T from 'three'
 import { uvFinish, mappedLighting } from '../../materials/finishMaps'
 import { needles, redwoodLimb } from './redwood'
 import { haze } from '../../materials/detail'
+import { lampGlow } from '../../engine/lighting'
 import { chaseLeaves } from '../../engine/crownView'
 import { air } from '../../engine/weather'
 
@@ -156,6 +157,7 @@ function crown(kind, rand, fan, forked) {
   })
   material.onBeforeCompile = (s) => {
     haze(s)
+    lampGlow(s)
     chaseLeaves(s)
     s.uniforms.airTime = air.airTime
     s.uniforms.wind = air.wind
@@ -593,6 +595,7 @@ export function stemGeometry(batch) {
 
 export function bark(s) {
   haze(s)
+  lampGlow(s)
   chaseLeaves(s,true)
   mappedLighting(s, 'bark')
   s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',

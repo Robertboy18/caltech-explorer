@@ -3,6 +3,11 @@ import * as T from 'three'
 // The batch builder identifies materials by their authored swatches.
 const bulbs = new Set([
   '#e7c98f', '#d9bd82', // Bridge and Linde doorway lanterns
+  '#ecd2a0', '#eac795', // Dabney court and north sconces
+  '#e8dfc6', // Wilson median lamp
+  '#ead7ae', // Chen lane lamps
+  '#ead9a6', // Olive lab bollards
+  '#eedba7', // Hill house porches
   '#f9f3da',
   '#f7efd9',
   '#fff3d4',
@@ -41,21 +46,88 @@ const bulbs = new Set([
 export const neutralWash = (strength) => -1 - Math.max(0, strength)
 export const isBulb = (color) => bulbs.has(color)
 
-// Stable across frames and detail changes. Large curtain walls use a
-// per-room mask in the glazing shader instead of one switch per wall.
+const keyWeights = [17.19, 73.21, 41.37, 29.53, 53.11]
+function draw(keys) {
+  let sum = 0
+  for (let i = 0; i < keys.length; i++) sum += keys[i] * keyWeights[i]
+  const seed = Math.sin(sum) * 43758.545
+  return seed - Math.floor(seed)
+}
+const lit = (f) => (f < 0.61 ? 0 : 0.38 + (f - 0.61) * 1.2)
+// One draw for a whole opening, so all of its panes and leaves agree. Pass it
+// as the room value of every piece. The keys are a position or the numbers
+// which tell the opening apart.
+export const roomGlow = (...keys) => lit(draw(keys))
+
+// Stable across frames and detail changes. An opening too large for one
+// switch asks the glazing shader for a grid of rooms spread over it. The
+// value is -1 - (rooms - 1 + 32 * (floors - 1) + 256 * seed), a whole number
+// which a half float keeps exactly. Panes without corner coordinates fall
+// back to a world grid.
 export function windowGlow(x, y, z, w, h) {
   if (h < 0.38 || w < 0.24) return 0
-  if (w > 4.8 || (h > 5 && w > 1)) return -1
-  const seed = Math.sin(x * 17.19 + y * 73.21 + z * 41.37) * 43758.545
-  const f = seed - Math.floor(seed)
-  return f < 0.61 ? 0 : 0.38 + (f - 0.61) * 1.2
+  const f = draw([x, y, z])
+  if (w <= 4.8 && !(h > 5 && w > 1)) return lit(f)
+  const rooms = Math.max(1, Math.min(32, Math.round(w / 3.4)))
+  const floors = h > 5 ? Math.max(1, Math.min(8, Math.round(h / 3.85))) : 1
+  if (rooms === 1 && floors === 1) return lit(f)
+  return roomGrid(rooms, floors, Math.floor(8 * f))
+}
+// Up to 32 rooms across and 8 floors up. The seed, 0 to 7, tells apart
+// openings of the same shape.
+export const roomGrid = (rooms, floors, seed) =>
+  -1 - (rooms - 1) - 32 * (floors - 1) - 256 * (seed & 7)
+
+// Pieces side by side or stacked, no further apart than a mullion or transom
+// bar and no larger together than one room, are one opening.
+const mullion = 0.22,
+  opening = 3.6
+const touches = (gap) => gap > -0.05 && gap <= mullion
+const same = (a, b) => Math.abs(a - b) < 0.12
+
+// Remembers the last few openings of a batch, so that a second leaf or light
+// takes the value drawn for the first. tx,tz is the direction along the wall.
+export function openingMemory() {
+  const recent = []
+  return (glow, x, y, z, tx, tz, w, h) => {
+    if (glow < 0 || w < 0.24 || h < 0.38) return glow
+    const bottom = y - h / 2,
+      top = y + h / 2
+    for (const o of recent) {
+      const dx = x - o.x,
+        dz = z - o.z
+      if (Math.abs(tx * o.tz - tz * o.tx) > 0.02 || Math.abs(dz * o.tx - dx * o.tz) > 0.1)
+        continue
+      const along = dx * o.tx + dz * o.tz,
+        left = Math.min(o.left, along - w / 2),
+        right = Math.max(o.right, along + w / 2),
+        low = Math.min(o.bottom, bottom),
+        high = Math.max(o.top, top)
+      const beside =
+        same(bottom, o.bottom) && same(top, o.top) && right - left <= opening &&
+        touches(Math.max(along - w / 2 - o.right, o.left - along - w / 2))
+      const stacked =
+        same(along - w / 2, o.left) && same(along + w / 2, o.right) && high - low <= opening &&
+        touches(Math.max(bottom - o.top, o.bottom - top))
+      // A door light set into a glazed sheet belongs to the sheet.
+      const inside = left === o.left && right === o.right && low === o.bottom && high === o.top
+      if (!beside && !stacked && !inside) continue
+      Object.assign(o, { left, right, bottom: low, top: high })
+      return o.glow
+    }
+    recent.unshift({ x, z, tx, tz, left: -w / 2, right: w / 2, bottom, top, glow })
+    if (recent.length > 8) recent.pop()
+    return glow
+  }
 }
 
 // Red stores intensity. Green stores the highest receiver below the bulbs,
 // in 20 cm increments. Filter visibility at each height independently so an
-// edge between levels doesn't produce a band of phantom heights. The texture
-// covers only the lit window of a grid over the 2 km square. poolsWindow is
-// its first texel and the grid size.
+// edge between levels doesn't produce a band of phantom heights. Blue stores
+// the height of the strongest bulb for surfaces with no receiver height, and
+// alpha marks the texels which have one. The texture covers only the lit
+// window of a grid over the 2 km square. poolsWindow is its first texel and
+// the grid size.
 export const poolShader = `
 uniform sampler2D poolsMap;
 uniform vec3 poolsWindow;
@@ -64,7 +136,8 @@ vec3 poolColor(vec3 point) {
   // Cooler downlights over the covered walkway at the astronomy lobby.
   vec2 d=abs(point.xz-vec2(-66.7,227.95));
   float cool=1.-smoothstep(0.,1.47,max(d.x-12.3,d.y-3.21));
-  return mix(vec3(1.26,.68,.26),vec3(.735,.853,.89),cool);
+  // A soft amber, so that brick under a lamp doesn't turn saturated orange.
+  return mix(vec3(1.1,.74,.42),vec3(.735,.853,.89),cool);
 }
 float poolLight(vec3 point, out vec2 gradient) {
   gradient=vec2(0.);
@@ -114,12 +187,104 @@ vec3 litSurface(vec3 point, vec3 baseN, vec3 n, vec2 response, vec3 albedo, floa
   float shine=response.x*pow(max(0.,dot(n,H)),response.y*(1.+wet));
   return pool*poolColor(point)*(albedo*(1.+relief)+shine*(1.+6.*wet));
 }
+// Walls and ceilings fade with the rise to the bulb instead. Four bilinear
+// taps half a texel apart filter the intensity, and their differences stay
+// continuous, so they also point towards the lamp. The rim of the map is
+// dark, which covers every point outside it.
+vec3 litWall(vec3 point, vec3 baseN, vec3 n, vec3 albedo){
+  // Read a little in front of the face, away from any lamp behind it.
+  vec2 at=(.5+(point.xz+.25*baseN.xz)*vec2(.0005,-.0005))*poolsWindow.z-poolsWindow.xy;
+  vec2 texel=1./vec2(textureSize(poolsMap,0));
+  vec4 a=textureLod(poolsMap,(at+vec2(-.5,-.5))*texel,0.);
+  vec4 b=textureLod(poolsMap,(at+vec2(.5,-.5))*texel,0.);
+  vec4 c=textureLod(poolsMap,(at+vec2(-.5,.5))*texel,0.);
+  vec4 d=textureLod(poolsMap,(at+vec2(.5,.5))*texel,0.);
+  vec4 s=.25*(a+b+c+d);
+  if(s.r<=0.) return vec3(0.);
+  float rise=s.b/s.a*51.-20.-point.y;
+  float under=smoothstep(.3,.8,-baseN.y);
+  // A lantern washes a storey of wall below it and a little above. Its
+  // light climbs further to the ceiling of a porch.
+  float reach=(1.-smoothstep(mix(.5,1.5,under),mix(2.4,4.5,under),-rise))
+    *(1.-smoothstep(3.4,6.5,rise));
+  if(reach<=0.) return vec3(0.);
+  vec2 toward=vec2(b.r+d.r-a.r-c.r,a.r+b.r-c.r-d.r);
+  // Invert the baked falloff to find how far off the bulb stands, for a
+  // typical footprint of 5.5 m.
+  float q=min(1.,s.r*1.39),m=1.+1.5*q;
+  float t=m-sqrt(m*m-1.+q);
+  float run=max(.3,5.5*sqrt(t));
+  // One lamp alone would slope this steeply across a texel each way. Two
+  // lamps which cancel leave a weaker slope, and so a shorter vector.
+  float slope=sqrt(t)*(1.-t)*(5.+3.*t)/((1.+3.*t)*(1.+3.*t))*1060./poolsWindow.z;
+  vec2 way=toward/max(max(length(toward),slope),.02);
+  vec3 L=normalize(vec3(way.x*run,rise,way.y*run+.0001));
+  // A wall carries its own lantern, whose bulb stands about level with the
+  // face. Only the strongest bulb is stored, and a pendant recessed in a
+  // doorway must not darken the front above it, so go dark only where the
+  // bulb is well behind the face.
+  float facing=dot(baseN.xz,way);
+  float side=smoothstep(-2.,-.9,facing*run)*(.6+.4*clamp(facing,0.,1.));
+  float face=mix(side,clamp(dot(baseN,L)+.25,0.,1.),under);
+  float relief=clamp(dot(n-baseN,L),-.45,.45);
+  return s.r*reach*face*(1.+relief)*poolColor(point)*albedo;
+}
 `
 // The uniforms of the night light map, shared by every material that reads it.
 export const poolSource = () => ({ value: null, window: { value: new T.Vector3() } })
 export function poolUniforms(shader, pools) {
   shader.uniforms.poolsMap = pools
   shader.uniforms.poolsWindow = pools.window
+}
+// The campus has one light map and one dusk switch.
+export const lamps = { pools: poolSource(), night: { value: 0 } }
+
+// Foliage and parked cars are instanced and have no receiver height. One
+// filtered read per vertex fades each of them with the rise to the bulb.
+const lampVertex = `
+uniform float lampNight;
+varying vec3 lampLight;
+vec3 lampAt(vec3 point){
+  vec2 at=(.5+point.xz*vec2(.0005,-.0005))*poolsWindow.z-poolsWindow.xy;
+  vec4 s=textureLod(poolsMap,at/vec2(textureSize(poolsMap,0)),0.);
+  if(s.r<=0.) return vec3(0.);
+  float rise=s.b/s.a*51.-20.-point.y;
+  float reach=(1.-smoothstep(.5,2.6,-rise))*(1.-smoothstep(3.4,6.5,rise));
+  return s.r*reach*poolColor(point);
+}
+`
+export function lampGlow(shader) {
+  poolUniforms(shader, lamps.pools)
+  shader.uniforms.lampNight = lamps.night
+  shader.vertexShader = poolShader + lampVertex + shader.vertexShader.replace(
+    '#include <project_vertex>',
+    `#include <project_vertex>
+    vec4 lampPoint=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+      lampPoint=instanceMatrix*lampPoint;
+    #endif
+    lampLight=lampNight>0. ? lampNight*lampAt((modelMatrix*lampPoint).xyz) : vec3(0.);`,
+  )
+  shader.fragmentShader = 'varying vec3 lampLight;\n' + shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    'outgoingLight+=lampLight*diffuseColor.rgb;\n#include <opaque_fragment>',
+  )
+}
+// Unlit lettering, signs and spray would stay day-bright at night. Dim them
+// with the dusk switch, and let a lamp within reach give some light back.
+export function dimAtNight(material) {
+  const draw = material.onBeforeCompile,
+    key = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    draw.call(material, shader, renderer)
+    shader.fragmentShader = 'uniform float lampNight;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'outgoingLight*=mix(1.,.2,lampNight);\n#include <opaque_fragment>',
+    )
+    lampGlow(shader)
+  }
+  material.customProgramCacheKey = () => 'dusk ' + key
+  return material
 }
 const encode = (y) => Math.max(1, Math.min(255, Math.round((y + 20) * 5)))
 
@@ -167,7 +332,7 @@ function receivers({ p, count, unlit }, pixels, ceiling, area, mid, scale) {
           c = ((v - j) * dx - (a - u) * dz) / (area * scale)
         if (b < 0 || c < 0 || b + c > 1) continue
         const h = encode(y + b * dy + c * ey)
-        if (h < ceiling[k] && h > pixels[k * 2 + 1]) pixels[k * 2 + 1] = h
+        if (h < ceiling[k] && h > pixels[k * 4 + 1]) pixels[k * 4 + 1] = h
       }
     }
   }
@@ -239,8 +404,17 @@ export function lightMap(fixtures, ground, batches = [], compact = false) {
     lit = footprints(fixtures, ground, n, scale),
     area = litWindow(lit),
     { i0, j0, width, height } = area,
-    pixels = new Uint8Array(2 * width * height),
-    ceiling = new Uint8Array(width * height)
+    pixels = new Uint8Array(4 * width * height),
+    ceiling = new Uint8Array(width * height),
+    strongest = new Uint8Array(width * height)
+  // Keep the height of the bulb which gives a texel the most light.
+  function record(k, strength, y) {
+    const bulb = encode(y)
+    if (strength < strongest[k] || (strength === strongest[k] && bulb < pixels[4 * k + 2])) return
+    strongest[k] = strength
+    pixels[4 * k + 2] = bulb
+    pixels[4 * k + 3] = 255
+  }
   for (const { x, y, z, beam, power, r, u, v } of lit) {
     for (let j = Math.ceil(v - r); j <= v + r; j++) {
       for (let i = Math.ceil(u - r); i <= u + r; i++) {
@@ -248,25 +422,28 @@ export function lightMap(fixtures, ground, batches = [], compact = false) {
         if (t >= 1) continue
         const k = (j - j0) * width + i - i0
         if (!ceiling[k])
-          pixels[2 * k + 1] = encode(
+          pixels[4 * k + 1] = encode(
             ground(x + (i - u) / scale, z - (j - v) / scale),
           )
         ceiling[k] = Math.max(ceiling[k], encode(y - 0.32))
         if (beam) {
           // Floodlights are aimed at distinct points on the grass.
           // Blend the overlapping throws in the same RG light map.
-          pixels[2*k]=Math.min(214,pixels[2*k]+Math.round(255*power*(1-t)**2))
+          const added = Math.round(255*power*(1-t)**2)
+          pixels[4*k]=Math.min(214,pixels[4*k]+added)
+          record(k, Math.min(255, added), y)
           continue
         }
         const strength = (183 * (1 - t) ** 2) / (1 + 3 * t)
         // A cluster of bulbs on one pendant gives a single pool of light.
-        pixels[2 * k] = Math.max(pixels[2 * k], Math.round(strength))
+        pixels[4 * k] = Math.max(pixels[4 * k], Math.round(strength))
+        record(k, Math.round(strength), y)
       }
     }
   }
   for (const batch of batches)
     receivers(batch, pixels, ceiling, area, n / 2 - 0.5, scale)
-  const map = new T.DataTexture(pixels, width, height, T.RGFormat)
+  const map = new T.DataTexture(pixels, width, height, T.RGBAFormat)
   map.userData.window = new T.Vector3(i0, j0, n)
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true

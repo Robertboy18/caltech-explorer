@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { housePlates, wallDepth, wingPoint } from './catalinaPlan'
 import { clipped } from '../../engine/distance'
+import { dimAtNight } from '../../engine/lighting'
 
 // One small atlas shared between Catalina and Holliston. No apartment
 // numbers or residents' names. Keep this independent of the floating pins.
@@ -90,7 +91,7 @@ export function courtNumbers(scene, buildings, ground) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   const mesh = new T.Mesh(
     geo,
-    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    dimAtNight(new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })),
   )
   mesh.name = 'Street numbers'
   mesh.userData.prepareShader = true

@@ -1,4 +1,5 @@
 import { profiles } from '../kit/profiles'
+import { roomGlow } from '../../engine/lighting'
 import { facade } from '../kit/campus'
 import { grasses } from '../grounds/commons'
 import { dabneyEntrance, dabneyRails } from './dabneyEntrance'
@@ -78,9 +79,10 @@ export function historicFront(b, o, x, z, X, Z, ground) {
       l = L
     }
   }
-  function windowBay(u, v, w, h, n, m, frame, r = 0.08) {
+  // The two leaves of a door pass one room value between them.
+  function windowBay(u, v, w, h, n, m, frame, r = 0.08, room) {
     box(u, v, r - 0.04, w + 0.13, h + 0.14, 0.09, '#423f35')
-    box(u, v, r, w, h, 0.04, gates ? '#415c6b' : '#315565')
+    b.box(...pt(u, v, r), w, h, 0.04, gates ? '#415c6b' : '#315565', t, 0, 0, room)
     for (let i = 0; i <= n; i++)
       box(
         u + w * (i / n - 0.5),
@@ -104,18 +106,19 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     box(0,.46,.045,len,1.46,.1,shadow)
     tread(0,.51,4, len,8.03,'#ba8064')
     for(let i=0;i<3;i++) tread(0,.38-.14*i,8.21+.38*i,3.9,.39,'#98573e')
+    const door = roomGlow(...pt(0,2.03,.31))
     for(const s of sides){
       box(s*1.16,2.55,.16,.34,4.15,.36,stone)
       box(s*1.01,2.43,.28,.1,3.91,.18,shadow)
       box(s*.47,1.94,.19,.94,2.85,.18,'#3e2923')
-      windowBay(s*.47,2.03,.73,2.18,2,5,'#48312a',.31)
+      windowBay(s*.47,2.03,.73,2.18,2,5,'#48312a',.31,door)
       box(s*.1,1.93,.41,.04,.42,.07,'#c19d60')
       box(s*1.7,2.89,.18,.17,.39,.29,iron)
       box(s*1.7,2.9,.25,.11,.24,.2,'#eac795')
       for(let i=0;i<5;i++)for(let j=0;j<14;j++)
         box(s*(1.92+i*.64),1.52+j*.37,.018,.085,.085,.05,(i+j)%3?shadow:'#485c60')
     }
-    windowBay(0,3.83,1.85,.8,4,2,'#48312a',.22)
+    windowBay(0,3.83,1.85,.8,4,2,'#48312a',.22,door)
     box(0,4.38,.16,2.4,.2,.4,shadow)
     box(0,4.59,.22,2.84,.21,.55,stone)
     return true
@@ -191,8 +194,9 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     // The arcade floor is already level with the threshold.
     const drop = south ? .72 : 0
     box(0, 1.93-drop/2, 0.31, 1.97, 2.42+drop, 0.14, '#31231d')
+    const door = roomGlow(...pt(0, 2.22, 0.42))
     for (const s of sides) {
-      windowBay(s * 0.45, 2.22, 0.66, 1.41, 3, 4, '#48312a', 0.42)
+      windowBay(s * 0.45, 2.22, 0.66, 1.41, 3, 4, '#48312a', 0.42, door)
       box(s * 0.45, 1.12-drop/2, 0.41, 0.68, 0.43+drop, 0.09, '#513328')
       box(s * 0.098, 1.71-drop*.6, 0.53, 0.039, 0.36, 0.05, '#c39d58')
     }

@@ -1,7 +1,7 @@
 import { CylinderGeometry, TorusGeometry } from 'three'
 import { neutralWash } from '../../engine/lighting'
 import {
-  barnBase, barnPoint, barnYaw, barnWalls, barnSolids, benches, presses,
+  barnBase, barnPoint, barnLocal, barnYaw, barnWalls, barnSolids, benches, presses,
   flyLeft, flyRight, flyNorth, flySouth, sailHeight, sailSpans,
 } from './barnPlan'
 
@@ -80,7 +80,9 @@ export function trackBarn(b) {
     ]) box(u,y,v,.027,h,w,t)
     for (const y of [1.06,1.23,1.4]) box(-9.14,y,-1.6,.016,.062,.46,'#dfbc44')
   })
-  b.uplight(start,()=>neutralWash(.14))
+  // The shed lights fall on what faces into it, not on the roof or the outer
+  // face of a wall. Each vertex takes the side of its whole triangle.
+  b.uplight(start,(x,y,z,red,i)=>facesIn(b.p,i-i%3) ? neutralWash(.14) : 0)
   for (const u of [-6.49,-1.24,4.22])
     for (const v of [-2.57,2.57]) for (const du of [-.92,.92])
       box(u+du,3.57,v,.032,.389,.042,zinc)
@@ -98,6 +100,14 @@ export function trackBarn(b) {
   }
   // Drop the small discs with their stands beyond the near range.
   b.fine(()=>equipment(b,at,box))
+}
+
+// Whether the triangle from this vertex lies inside the middle of the end
+// walls, side walls and roof slabs.
+function facesIn(p,i) {
+  const mean = (axis) => (p[3*i+axis]+p[3*i+3+axis]+p[3*i+6+axis])/3
+  const [u,v] = barnLocal(mean(0),mean(2))
+  return Math.abs(u)<9.02 && Math.abs(v)<5.01 && mean(1)-barnBase<3.846-.028*Math.abs(v)
 }
 
 // The two L-shaped tiers hold small weights. Compact octagonal plates

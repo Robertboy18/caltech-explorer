@@ -1,5 +1,6 @@
 import { jorgensenSign } from '../jorgensen/jorgensenRamp'
 import { laneSign } from '../moore/mooreLane'
+import { dimAtNight } from '../../engine/lighting'
 import { drum } from '../beckman/auditoriumPlan'
 import { auditoriumApron as drumApron } from '../beckman/auditoriumApron'
 import { auditoriumCrown } from '../beckman/auditoriumCrown'
@@ -380,12 +381,13 @@ export function details(scene, b, ground, data, deck) {
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
     const Material = lit ? T.MeshLambertMaterial : T.MeshBasicMaterial
+    // A fully transparent margin writing depth casts a rectangular
+    // occlusion halo on the wall behind the letters.
+    const material = new Material({ map: tex, transparent: true, depthWrite: false })
     let mesh = new T.Mesh(
       // Only lettering bent along an arch or a planter needs subdivisions.
       new T.PlaneGeometry(w, height, segments),
-      // A fully transparent margin writing depth casts a rectangular
-      // occlusion halo on the wall behind the letters.
-      new Material({ map: tex, transparent: true, depthWrite: false }),
+      lit ? material : dimAtNight(material),
     )
     mesh.position.set(...pt(0, h, 0.081))
     mesh.receiveShadow = lit

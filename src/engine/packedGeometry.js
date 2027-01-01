@@ -72,7 +72,7 @@ export function packBatch(batch, table) {
         const j = i * 3
         // Dark panes have no later lamp override. Don't turn the neutral
         // wash on their surround into the per-room lighting sentinel.
-        const wash = intensity(p[j], p[j + 1], p[j + 2], c[j])
+        const wash = intensity(p[j], p[j + 1], p[j + 2], c[j], i)
         if (wash <= -1 && isWindow(panes[i])) continue
         lamp.setX(i, wash)
       }

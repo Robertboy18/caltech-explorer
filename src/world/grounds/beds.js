@@ -22,6 +22,7 @@ import { poolHerbs } from './poolSteps'
 import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from '../../engine/distance'
 import { haze, inSchlingerBorder } from '../../materials/detail'
+import { lampGlow } from '../../engine/lighting'
 import { inStrip } from '../bechtel/northCourt'
 import { oakWalk } from '../linde/lindeOak'
 import { powellBank } from './powellLawn'
@@ -100,6 +101,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    lampGlow(s)
     s.fragmentShader = s.fragmentShader.replace(
       '#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\n normal=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)+.46*normal);',

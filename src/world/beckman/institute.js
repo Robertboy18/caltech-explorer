@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { patioWall } from './coveredPatios'
 import { galleryRoof } from './instituteRoof'
 import { arch } from '../other/labCourt'
@@ -24,7 +25,7 @@ export function instituteSigns(scene) {
   ctx.fillText('I  N  S  T  I  T  U  T  E', 1558, 89)
   const letters = new T.Mesh(
     new T.PlaneGeometry(27.4, 0.966),
-    new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true }),
+    dimAtNight(new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true })),
   )
   letters.rotation.y = Math.PI / 2
   letters.position.set(-104.72, 18.382, -166.14)

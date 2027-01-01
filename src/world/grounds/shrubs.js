@@ -2,6 +2,7 @@ import * as T from 'three'
 import { uvFinish } from '../../materials/finishMaps'
 import { haze } from '../../materials/detail'
 import { clipped } from '../../engine/distance'
+import { lampGlow } from '../../engine/lighting'
 
 // A single cutout of live shoots. Keep the dense, darker leaves near the
 // center so the upper rim of a hedge catches light one leaf at a time.
@@ -108,6 +109,7 @@ export function shrubbery(scene, shrubs, flowering = false) {
   })
   material.onBeforeCompile = (s) => {
     haze(s)
+    lampGlow(s)
     // Thin out individual leaves before switching fully to the branch mass.
     s.fragmentShader = s.fragmentShader.replace(
       '#include <alphatest_fragment>',
