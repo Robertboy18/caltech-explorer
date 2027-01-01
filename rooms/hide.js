@@ -167,7 +167,7 @@ function begin(s, r, now) {
     // A move from wherever they were must not count as a landing.
     delete p.exiting
     p.pose = stand(area, seekers.includes(p.id) ? base : gather, s.carts, taken)
-    Object.assign(p, { lastMove: now, credit: undefined, trail: undefined, tagAt: undefined })
+    Object.assign(p, { lastMove: now, credit: undefined, owed: undefined, trail: undefined, tagAt: undefined })
     return tell([p.id], 'place', { pose: p.pose })
   })
 }
@@ -399,9 +399,11 @@ export function roundStep(s, p, pose, now) {
   } else {
     const role = r.seekers.includes(p.id) ? gait.run : gait.walk
     // Standing up is paced as a crouch too, or changing stance in every other
-    // message would walk a crouched body at full speed.
+    // message would walk a crouched body at full speed. Part of that step was
+    // walked upright, though, so the rest of the role's pace is lent to it.
     const pace = old.crouch ? gait.crouch : role
-    if (!walkStep(s, p, next, now, pace * leeway)) return false
+    const upright = pose.crouch ? pace : role
+    if (!walkStep(s, p, next, now, pace * leeway, upright * leeway)) return false
     const deck = cannonHeight(s, next, now)
     if (deck != null) next = { ...next, y: cannonBase + deck }
   }

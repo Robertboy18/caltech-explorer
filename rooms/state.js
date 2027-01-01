@@ -121,6 +121,7 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   } = p
   return {
@@ -143,6 +144,7 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   }
 }

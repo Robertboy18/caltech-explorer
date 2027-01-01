@@ -17,7 +17,7 @@ vi.mock('../rooms/hideSpots.json', () => ({
 }))
 
 import { lobby, enter, leave, handle, snapshot, persist, restore, attachment, hold } from '../rooms/state.js'
-import { hideTick } from '../rooms/hide.js'
+import { hideTick, roundStep } from '../rooms/hide.js'
 import { levelled } from '../rooms/hideView.js'
 import { walkStep } from '../rooms/motion.js'
 import { arrivalLevel, cannonBase } from '../rooms/playfield.js'
@@ -650,4 +650,37 @@ test('standing up in every other message does not lend a crouched walk speed', (
     if (result.event.type === 'correct') corrected++
   }
   expect(corrected).toBeGreaterThan(5)
+})
+
+test('standing up straight into a run is not turned back', () => {
+  for (const seeking of [false, true]) {
+    const { s, people, seek, walk } = rig(2)
+    seek()
+    const p = people.find((v) => s.hide.seekers.includes(v.id) === seeking)
+    expect(walk(p, 2.5, 1000, { crouch: true })).toBe(0)
+    // A slow link has left no time in hand.
+    p.credit = 0
+    expect(walk(p, seeking ? 10 : 5, 2000, { crouch: false })).toBe(0)
+  }
+})
+
+test('standing only long enough to move is no faster than the crouching in between', () => {
+  const { s, people, seek, wall } = rig(2)
+  seek()
+  const hider = people.find((p) => !s.hide.seekers.includes(p.id))
+  let now = wall(), gone = 0, way = 1
+  // Seven messages in eight are crouched and still. The other stands and goes
+  // as far as the room will allow.
+  for (let i = 0; i < 160; i++) {
+    now += 100
+    const crouch = i % 8 !== 7
+    const go = (d) => roundStep(s, hider, { ...hider.pose, x: hider.pose.x + way * d, crouch }, now)
+    let d = crouch ? 0 : 6
+    while (!go(d)) d = Math.max(0, d - 0.05)
+    gone += d
+    if (d) way = -way
+  }
+  // Sixteen seconds at those paces, the time in hand at the start and one step lent.
+  expect(gone).toBeGreaterThan(30)
+  expect(gone).toBeLessThan(20 * (0.7 * 2.75 + 0.1 * 5.5) + 0.6 * 5.5 + 0.6 * 2.75)
 })

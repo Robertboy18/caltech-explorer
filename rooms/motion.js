@@ -13,7 +13,7 @@ import {
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
-import { cannonHeight, cannonOnSpine } from './objects.js'
+import { besideAxle, cannonHeight, cannonOnSpine } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
@@ -155,7 +155,7 @@ function crossesGallery(a,b,margin=0) {
 // Check only the half-centimetre square this sample could represent. Never
 // use it for a spawn, jump, or server-chosen alternate position.
 function stepBlocked(x,z) {
-  if (!staticBlock(x,z)) return false
+  if (!staticBlock(x,z) || besideAxle(x,z)) return false
   const e=.005
   if (!nearDetail(x,z,e)) return true
   return staticBlock(x-e,z-e) && staticBlock(x+e,z-e) &&
@@ -173,6 +173,9 @@ export function obstructed(a, b) {
 // sideways has not ridden there.
 const forward = (a, b) => (b.x - a.x) * Math.sin(b.yaw) - (b.z - a.z) * Math.cos(b.yaw)
 const skids = (travel, d) => Math.abs(travel) + 0.6 < d
+
+// Rounding to centimetres can move a walker this far off an end of the gun.
+const deckSlack = 0.01
 
 // A step off the cannon starts inside the gun's footprint, so the sweep says
 // nothing about it. It still has to end on open ground.
@@ -612,23 +615,30 @@ export function cutsCorner(s, p, pose) {
 
 // A hide-and-seek player's step is only ever a walk: no spawns, mounts or rooms,
 // at their role's own speed. Time not used is banked for `bank` seconds, so that
-// messages held up by a slow link still count when they arrive together.
+// messages held up by a slow link still count when they arrive together. A step
+// may be `lent` a faster speed. The metres beyond `speed` are then owed, paid
+// back out of new time, and nothing more is lent until they are.
 const bank = 0.6, opening = 0.5
-export function walkStep(s, p, pose, now, speed) {
+export function walkStep(s, p, pose, now, speed, lent = speed) {
   const old = p.pose
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
   const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
   const d = distance(old, pose)
+  const owed = p.owed ?? 0
   // The slack for rounding is a loan, paid back out of later time. Someone who
   // owes can still turn on the spot.
-  if (d > Math.max(0, budget * speed + 0.03)) return false
+  const reach = (pace) => Math.max(0, budget * pace + 0.03)
+  if (d > reach(owed ? speed : lent)) return false
   // The cannon's barrel is walked along, though its footprint is solid.
-  if (cannonHeight(s, pose, now) == null &&
+  if (cannonHeight(s, pose, now, deckSlack) == null &&
       (offGunIntoSolid(old, pose) || (!stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
+  const borrowed = Math.max(0, d - reach(speed))
+  const repaid = Math.max(0, Math.min(owed, Math.min(elapsed, budget) * speed - d))
   p.lastMove = now
-  p.credit = budget - d / speed
+  p.credit = budget - (d - borrowed + repaid) / speed
+  p.owed = owed + borrowed - repaid
   return true
 }
 
@@ -710,10 +720,11 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
-    if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    const aboard = cannonHeight(s, pose, now, deckSlack) != null
+    if (gallery ?? (!aboard && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
     // A landing from flight, like a step off the cannon, may start over
     // something solid. Wherever it began, it must not end inside.
-    if (deck == null && (offGunIntoSolid(old, pose) || (old.mode === 1 &&
+    if (!aboard && (offGunIntoSolid(old, pose) || (old.mode === 1 &&
         (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? stepBlocked(pose.x,pose.z))))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
