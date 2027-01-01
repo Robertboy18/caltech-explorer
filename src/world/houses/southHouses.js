@@ -2,6 +2,8 @@ import { galleryAt, galleryClear, sideGallery } from './houseGalleries'
 import { rickettsOpen, rickettsGallery } from './ricketts'
 import { houses, portal, portalOpen } from './housePortals'
 import { cloister, cloisterBack, underVault } from './cloister'
+import { courtStairs, courtStairWall } from './courtStairs'
+import { engrave } from '../broad/broadLettering'
 
 // Olive Walk. The setbacks and court edges follow campus.json. Column spacing,
 // vaults and portal mouldings are estimated from the supplied street views and
@@ -111,6 +113,9 @@ function corner(b, y) {
 // Replace only the Olive Walk elevations. Retain the surveyed side walls,
 // courtyard wings and upper roof polygons.
 export function southFront(b, o, x, z, X, Z, ground) {
+  // Dabney's outline repeats the court's closing wall just behind Fleming's.
+  // Its sashes would show through the front wall.
+  if (o.code === '058' && Math.abs(z - 133.4) < .1 && Math.abs(Z - 133.4) < .1) return true
   const house = houses[o.code]
   if (!house) return false
   if (o.code==='059' && x>256.1 && X>256.1 && Math.min(z,Z)<135.18) {
@@ -139,21 +144,25 @@ export function southFront(b, o, x, z, X, Z, ground) {
       const solid = z - cloisterBack
       panel(solid / 2, 3, 0, solid, 10, plaster)
       panel((solid + length) / 2, 6.6, 0, length - solid, 2.8, plaster)
+    } else if (across) {
+      // Reach past the surveyed end to close the corner with the east wall.
+      panel((length - .22) / 2, 3, 0, length + .22, 10, plaster)
     } else panel(length / 2, 3, 0, length, 10, plaster)
     panel(length / 2, 7.88, .15, length, .24, tile)
+    // The court's closing wall carries the twin stairs in place of casements.
+    if (across) {
+      courtStairWall(b, ground(courtStairs.center, courtStairs.face), engrave)
+      return true
+    }
     for (let i = 0; i < n; i++) {
       const u = (i + .5) * length / n
       for (const v of [1.95, 5.89]) {
-        if ((cut && z - u < 111.88) || (garden && v < 2)) continue
+        // The western stair fills the ground floor of the corner bay.
+        if ((cut && z - u < 111.88) || (v < 2 && (garden || z - u > 131))) continue
         if (v < 2 && i === Math.floor(n / 2)) {
           panel(u, 1.38, .15, 2.05, 3.6, limestone)
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
           panel(u, 1.35, .32, .06, 3.2, wood)
-          if (across) {
-            // Thin stone threshold at the lawn. The rear doors stay closed.
-            const floor = ground(x-u,z-.5)-o.base
-            face(u, floor-.029, 2.08, .094, .315, .589, limestone)
-          }
         } else {
           southWindow((U,V,w,H,d,D,color)=>face(U,V,w,H,d+.07,D,color),u,v)
         }
@@ -213,7 +222,7 @@ export function southFront(b, o, x, z, X, Z, ground) {
 
 // Tall paired lights on the Ricketts east garden wall. Heights and pier
 // widths are estimates from the eastbound walk under the arcade.
-const gardenBays = [113.35, 116.4, 119.45, 125.35, 128.4, 131.45]
+const gardenBays = [113.35, 116.4, 119.45, 125.35, 128.4, 130.9]
 function gardenBay(box, u, floor) {
   const panel = (du, v, w, h, d, color) => box(u+du, floor+v, w, h, d, .07, color)
   panel(0, 1.68, 1.91, 3.32, .11, limestone)

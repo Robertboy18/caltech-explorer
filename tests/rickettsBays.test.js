@@ -9,7 +9,7 @@ const x = 230.84,
   Z = 137.95
 const base = 4
 const ground = (_, pz) => base - 0.2 + (pz - z) * 0.01
-const centres = [113.35, 116.4, 119.45, 125.35, 128.4, 131.45]
+const centres = [113.35, 116.4, 119.45, 125.35, 128.4, 130.9]
 const glass = '#374955',
   iron = '#292825'
 const wallX = (pz) => x + ((X - x) * (pz - z)) / (Z - z)
@@ -84,20 +84,6 @@ it('separates the lights with light stone mullions and places lanterns only betw
   }
   const lamps = lower.filter((p) => isBulb(p.color))
   expect(lamps).toHaveLength(4)
-  for (const zc of [114.875, 117.925, 126.875, 129.925])
+  for (const zc of [114.875, 117.925, 126.875, 129.65])
     expect(lamps.some((p) => Math.abs(p.z - zc) < 0.02)).toBe(true)
-})
-
-it('sets a shallow stone sill under the closed timber leaves without changing the garden walk', () => {
-  const boxes = []
-  const b = { box: (...args) => boxes.push(args) }
-  southFront(b, { code: '057', base: -1.485 }, 230.76, 133.28, 203.42, 133.29, () => -1.455)
-  const door = boxes.find((p) => p[6] === '#79392c')
-  expect(door).toBeDefined()
-  const sill = boxes.find(
-    ([x, y, z, w, h, d]) => Math.abs(x - door[0]) < 0.01 && w > 1.7 && h < 0.15 && d > 0.32,
-  )
-  expect(sill).toBeDefined()
-  expect(sill[1] + sill[4] / 2 + 1.455).toBeGreaterThan(0.002)
-  expect(sill[1] + sill[4] / 2 + 1.455).toBeLessThan(0.035)
 })
