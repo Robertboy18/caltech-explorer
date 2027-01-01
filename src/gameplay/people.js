@@ -124,7 +124,11 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
     upper(0, hip + 0.405, 0, width + 0.054, 0.092, 0.115, shirt)
     upper(0, hip + 0.52, 0, 0.068, 0.105, 0.068, skin)
     upper(0, hip + 0.49, 0, 0.105, 0.038, 0.096, jacket ? cream : shirt)
-    if (jacket) drape(0, hip + 0.24, 0.119, 0.051, 0.24, 0.014, cream)
+    // The jacket opens in a short V over the shirt beneath. The two halves
+    // lean back with the chest and stand only millimetres proud of it.
+    if (jacket)
+      for (const s of [-1, 1])
+        upper(0.015 * s, hip + 0.438, 0.117, 0.019, 0.05, 0.008, cream, -0.2, -0.38 * s)
     if (p.pack) {
       drape(0, hip + 0.203, -0.174, 0.181, 0.239, 0.101, 0x32354a)
       upper(0, hip + 0.114, -0.255, 0.122, 0.093, 0.032, pants)
