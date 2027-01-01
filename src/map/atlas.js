@@ -400,10 +400,14 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
   observer.observe(map)
   map.addEventListener('parkingchange', paint)
   friendChanges.addEventListener('change', paint)
-  map.closest('dialog').addEventListener('close', () => {
+  const sheet = map.closest('dialog')
+  sheet.addEventListener('close', () => {
     observer.disconnect()
     map.removeEventListener('parkingchange', paint)
     friendChanges.removeEventListener('change', paint)
+    // The closed dialog keeps the canvas, so free its pixels. This event
+    // is queued, so leave a dialog that has already reopened alone.
+    if (!sheet.open) map.width = map.height = 1
   }, { once: true })
   function frameTrip(trip) {
     preview=trip
