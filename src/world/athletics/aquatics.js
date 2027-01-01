@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { brownCladding } from './brownScreen'
 import { poolOutline, poolTop } from '../braun/braunPlan'
 import { poolWalk } from './poolWalk'
@@ -69,7 +70,7 @@ function fieldNet(scene, b, ground, x, z, X) {
     depthWrite: false,
     side: T.DoubleSide,
   })
-  const net = new T.Mesh(new T.PlaneGeometry(X - x, 6.15), m)
+  const net = new T.Mesh(new T.PlaneGeometry(X - x, 6.15), dimAtNight(m))
   net.userData.prepareShader = true
   net.position.set((x + X) / 2, ground((x + X) / 2, z) + 3.15, z)
   scene.add(net)

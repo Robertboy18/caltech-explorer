@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { pondLevel, basking } from './garden'
+import { dimAtNight } from '../../engine/lighting'
 
 // Keep each loop on the flat part of its basin, clear of the channel.
 export const swims = [
@@ -16,7 +17,8 @@ export const swims = [
 export function turtles(scene) {
   const body = new T.SphereGeometry(1, 12, 8), paint = new T.MeshStandardMaterial({ roughness: .68 })
   const wake = new T.RingGeometry(.973, 1, 36)
-  const foam = new T.MeshBasicMaterial({ transparent: true, opacity: .22, color: 0xd3f4ec, depthWrite: false })
+  const foam = dimAtNight(
+    new T.MeshBasicMaterial({ transparent: true, opacity: .22, color: 0xd3f4ec, depthWrite: false }))
   const groups = [false, true].map(east => {
     const pool = rows => rows.map((p,i)=>[...p,i]).filter(([x])=>(x>16)===east)
     return basin(scene, pool(swims), pool(basking), body, paint, wake, foam)

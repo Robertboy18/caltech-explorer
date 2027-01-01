@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dimAtNight } from '../../engine/lighting'
 import { crossingPosts, crossingLights } from './crossingSignals'
 import { tennisStop, stopSolids } from '../athletics/tennisVerge'
 import { junctions } from '../../materials/surfacePixels'
@@ -302,7 +303,9 @@ export function streetLights(scene, ground) {
   scene.add(
     new T.Mesh(
       g,
-      new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 1 / 255, depthWrite: false }),
+      dimAtNight(
+        new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 1 / 255, depthWrite: false }),
+      ),
     ),
   )
   const bulbs = new T.InstancedMesh(

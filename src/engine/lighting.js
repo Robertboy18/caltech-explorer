@@ -270,6 +270,22 @@ export function lampGlow(shader) {
     'outgoingLight+=lampLight*diffuseColor.rgb;\n#include <opaque_fragment>',
   )
 }
+// Unlit lettering, signs and spray would stay day-bright at night. Dim them
+// with the dusk switch, and let a lamp within reach give some light back.
+export function dimAtNight(material) {
+  const draw = material.onBeforeCompile,
+    key = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    draw.call(material, shader, renderer)
+    shader.fragmentShader = 'uniform float lampNight;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'outgoingLight*=mix(1.,.2,lampNight);\n#include <opaque_fragment>',
+    )
+    lampGlow(shader)
+  }
+  material.customProgramCacheKey = () => 'dusk ' + key
+  return material
+}
 const encode = (y) => Math.max(1, Math.min(255, Math.round((y + 20) * 5)))
 
 // Project static triangles once at load time. Ignore thin trim and steep
