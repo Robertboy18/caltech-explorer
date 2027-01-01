@@ -1,6 +1,7 @@
 import { trackEdge } from '../world/athletics/trackSurface'
 import { districtColor } from '../world/city/districtBlocks'
 import { ladderShader } from '../world/grounds/hillCrossing'
+import { roadMarkShader } from '../world/grounds/roadMarkings'
 import { flightMaterials } from '../engine/flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
@@ -149,7 +150,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         uniform float night, damp;
       #endif
       ` +
-      joints + courtPaving + lindeGrid + ladderShader +
+      joints + courtPaving + lindeGrid + ladderShader + roadMarkShader +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -476,6 +477,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
    }
    float roadFootprint=length(fwidth(campus));
+   vec2 roadSpan=fwidth(campus);
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
    vec2 road=texture2D(roads,roadUV).rg;
    float verge=(road.r*255.-128.)/127.;
@@ -497,6 +499,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        cover=mix(exact,cover,smoothstep(.21,.65,roadFootprint));
      }
      base=mix(base,stripe,cover);
+     vec2 marks=roadMarks(campus,roadSpan);
+     base=mix(mix(base,vec3(.87,.56,.069),marks.x),vec3(.98,.91,.74),marks.y);
      lawnMask=0.;
      pavement=0.;
    }else if(verge<.62){

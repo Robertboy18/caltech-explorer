@@ -1,4 +1,5 @@
 import { gymBarrier } from '../braun/braunPlan'
+import { wilsonCrossing } from '../grounds/roadMarkings'
 
 // Six lanes around and eight on the south straight, per Caltech's SCIAC meet
 // notes. Esri World Imagery shows lane lines 1.067 m apart and curbs 64.3 m
@@ -144,13 +145,12 @@ export function track(c, paint, analytic = false) {
   c.restore()
 }
 
-export function wilson(c) {
+// South Wilson's lane lines, and on the map the yellow ladders at California.
+// The terrain paints those from its shader, above this decal's resolution.
+export function wilson(c, map = false) {
   c.save()
+  if (map) wilsonCrossing(c)
   c.fillStyle = '#f8f4df'
-  for (let x = -251; x < -240; x += 1.45) c.fillRect(x, 183, 0.71, 6)
-  for (let x = -253; x < -237; x += 1.5) c.fillRect(x, 208, 0.78, 3.6)
-  for (let z = 191; z < 205; z += 1.45) c.fillRect(-258, z, 4, 0.76)
-  for (let z = 191; z < 205; z += 1.45) c.fillRect(-235, z, 4, 0.76)
   c.translate(-246, 258)
   c.rotate(-0.0038)
   c.translate(246, -258)
