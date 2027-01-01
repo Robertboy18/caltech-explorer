@@ -10,6 +10,8 @@ const hashed = new URL('assets/', scope).href
 const data = new URL('data/', scope).href
 const packed = data + 'heights.packed'
 const raw = data + 'relief.bin'
+// An earthquake recording belongs to no survey, so any page may ask the host.
+const recordings = new Set(['hm', 'pk', 'yc'].map((id) => data + id + '.json'))
 const surveyBytes = 1001 * 1201 * 2
 // Each of these is saved packed where the browser can read it, or else as the
 // original, never both: [packed, original, unpacked size when it is fixed].
@@ -321,7 +323,7 @@ async function serve(request, key, restore, version) {
   } else if (key.startsWith(data) && /^[a-f0-9]{20}$/.test(version) && version !== revision) {
     const prior = await previous()
     // Never combine two surveys in the same document.
-    if (prior?.id !== version) return Response.error()
+    if (prior?.id !== version) return recordings.has(key) ? fetch(request) : Response.error()
     // A file that release never saved still comes from the host.
     if (!paired.has(key) && !prior.keys.includes(key)) return fetch(request)
     name = nameFor(prior.id)

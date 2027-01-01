@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createHash, webcrypto } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { cacheName, host, installed, paths, release, scope, storage, worker } from './offlineHarness.js'
 
 const a = release('a')
@@ -51,6 +52,24 @@ describe('updating the offline copy', () => {
     await sw.activate()
     const response = await sw.get('data/hm.json?v=' + a.revision)
     expect(await response.text()).toBe('[[0]]')
+  })
+
+  test('a page two releases behind still gets every recording from the host', async () => {
+    const recordings = JSON.parse(readFileSync('public/data/events.json', 'utf8')).map(
+      ({ id }) => 'data/' + id + '.json',
+    )
+    const { site, caches, sw } = await update()
+    await sw.install()
+    await sw.activate()
+    const c = release('c', Object.fromEntries(recordings.map((path) => [path, '[[0]]'])))
+    site.publish(c)
+    const next = await installed(c, site, caches)
+    for (const path of recordings) {
+      const response = await next.get(path + '?v=' + a.revision)
+      expect(await response.text(), path).toBe('[[0]]')
+    }
+    // Two surveys are still never combined.
+    expect((await next.get('data/campus.json?v=' + a.revision)).type).toBe('error')
   })
 
   test('a browser without DecompressionStream copies the originals', async () => {
