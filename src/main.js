@@ -1480,7 +1480,7 @@ function frame(now) {
   // A queued frame can predate initialization or WebGL restoration.
   // Running exponential camera damping backwards can invert the view.
   now = Math.max(now, last)
-  updateSignals(now)
+  if (updateSignals(now) && !photo) drawn = null
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
@@ -1744,7 +1744,8 @@ function frame(now) {
     photo || starGuide, fleet.active, walk)
   if (onMatchCamera) match.camera(cam, dt)
   setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
-  if (doors(p,dt)) drawn = null
+  // Flying over or standing indoors does not open the doors on campus.
+  if (doors(mode === 1 || rooms.inside ? null : p, dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
@@ -1766,7 +1767,7 @@ function frame(now) {
         ? null : state.friend
     if (!nearby) talk.hidden = true
     marketPrompts.update(!games.running && !photo && !roundHeld)
-    animate = swim(now, cam.position, cam) || state.active
+    animate = swim(now, cam.position, cam, rooms.inside ? null : cam) || state.active
     friendsMoved = true
     lastUpdate = now
   } else if (photo && !drawn) {

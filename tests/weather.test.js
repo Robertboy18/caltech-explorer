@@ -114,6 +114,22 @@ test('one rain field follows the actual window camera and wind edits do not warp
   expect(scene.children.length).toBe(1)
 })
 
+test('clouds and rain hold their place when a visitor leaves a shared room', () => {
+  const options = { climate: 'rain', wind: 3 }
+  const weather = weatherSystem(new Scene(), () => 0, buildingIndex([]), options)
+  weather.step(4000, false)
+  // The room counts from when it opened, not from when this tab did.
+  weather.step(900000, false, false, { travel: 2000, at: 899000, wind: 3 })
+  const clouds = air.cloudShift.value.clone(),
+    drops = air.rainShift.value.clone()
+  weather.step(5000, false)
+  expect(air.cloudShift.value.distanceTo(clouds)).toBeLessThan(0.001)
+  expect(air.rainShift.value.distanceTo(drops)).toBeLessThan(0.1)
+  // The breeze then carries them on from there.
+  weather.step(6000, false)
+  expect(air.cloudShift.value.x).toBeCloseTo(clouds.x - 0.00094 * 3)
+})
+
 test('audio panning follows the listener and fades with flight altitude', () => {
   const ear = { x: 0, y: 0, z: 0, yaw: 0 }
   const source = { x: 5, y: 0, z: 0 }

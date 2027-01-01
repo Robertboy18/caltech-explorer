@@ -298,3 +298,22 @@ test('street lettering keeps filtered edge coverage over the backing',()=>{
   expect(sheet.transparent).toBe(true)
   expect(sheet.depthWrite).toBe(false)
 })
+
+test('signal bulbs are uploaded, and ask for a repaint, only when a phase changes', () => {
+  vi.stubGlobal('document', {
+    createElement: () => ({ getContext: () => recordingContext([]) }),
+  })
+  vi.stubGlobal('Path2D', class {})
+  const scene = new T.Scene()
+  const update = streetLights(scene, ground)
+  const bulbs = scene.children.find((m) => m.isInstancedMesh)
+  const changes = []
+  let uploads = 0
+  for (let s = 0; s < 96; s++) {
+    const before = bulbs.instanceColor?.version ?? 0
+    if (update(s * 1000)) changes.push(s)
+    if (bulbs.instanceColor.version > before) uploads++
+  }
+  expect(changes).toEqual([0, 19, 22, 24, 43, 46, 48, 67, 70, 72, 91, 94])
+  expect(uploads).toBe(changes.length)
+})

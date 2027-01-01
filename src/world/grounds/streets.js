@@ -317,10 +317,12 @@ export function streetLights(scene, ground) {
   })
   scene.add(bulbs)
   let last = -1
+  // Returns true when the lamps change, so that a still view is repainted.
   return (now) => {
     const t = Math.floor(now / 1000) % 48
-    if (t === last) return
-    last = t
+    const state = phase(t, 0) * 3 + phase(t, 1)
+    if (state === last) return false
+    last = state
     lights.forEach(([, , , , axis, j], k) =>
       bulbs.setColorAt(
         k,
@@ -332,5 +334,6 @@ export function streetLights(scene, ground) {
       ),
     )
     bulbs.instanceColor.needsUpdate = true
+    return true
   }
 }
