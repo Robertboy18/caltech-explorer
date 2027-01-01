@@ -7,7 +7,7 @@ import { dragControl, lookScale } from './app/drag'
 import { leaveKey } from './app/keys'
 import { lightweight, profiles, qualityController, readQuality } from './engine/quality'
 import { checkForUpdate, installButton, saveCampus } from './app/install'
-import { frameStats } from './engine/frameStats'
+import { frameStats, movement } from './engine/frameStats'
 import { carts } from './gameplay/carts'
 import { roll, stopRolling, cruise } from './gameplay/momentum'
 import { fountainClock } from './world/grounds/flow'
@@ -1430,7 +1430,7 @@ const miniView = { x: 0, z: 0, r: 128, mini: true }
 const miniCanvas = $('#mini canvas')
 let friendsMoved = false
 let mapX, mapZ, mapYaw, mapTime = -Infinity
-let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
+let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false, turnedAt = -Infinity
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
 // Most losses restore within a moment. Say something when this one does not.
@@ -1462,7 +1462,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   clearTimeout(lostTimer)
   lostNotice.replaceChildren()
   renderer.info.autoReset = false
-  if (graphics.choice === 'auto') graphics.select('auto', performance.now())
+  graphics.restored(performance.now())
   applyGraphics()
   drawn = null
   rooms.invalidate()
@@ -1491,7 +1491,7 @@ function frame(now) {
   }
   // The interval ending now belongs to the preceding render. Never train
   // on sky animation, hover, loading, cached frames or a hidden tab.
-  const measuring = activeFrame && !document.hidden && !dialog.open
+  const measuring = !document.hidden && !dialog.open && movement(activeFrame, now - turnedAt)
   stats.record(delta * 1000, measuring && now > startup + 1200, renderer.info.render)
   renderer.info.reset()
   if (graphics.observe(now, measuring)) {
@@ -1829,6 +1829,7 @@ function frame(now) {
   previousYaw = p.yaw
   previousPitch = p.pitch
   previousOrbit = p.orbit
+  if (turning) turnedAt = now
   if (rooms.inside) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.

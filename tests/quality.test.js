@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { pixelRatio, qualityController, readQuality } from '../src/engine/quality'
+import { frameStats, movement } from '../src/engine/frameStats'
 
 function stream(compact = false) {
   const q = qualityController('auto', compact)
@@ -180,4 +181,100 @@ test('30 Hz, constrained screens and manual graphics never overspend the pixel b
     q.select('auto', 0)
     expect(ratio()).toBe(pixelRatio('low', 3, w, h))
   }
+})
+
+test('a zoomed-out browser never draws a lighter level with more pixels', () => {
+  for (const dpr of [0.5, 0.75]) {
+    const ratios = ['low', 'performance', 'balanced', 'high'].map((l) => pixelRatio(l, dpr, 1707, 960))
+    expect(ratios).toEqual([...ratios].sort((a, b) => a - b))
+    expect(new Set(ratios).size).toBe(4)
+  }
+})
+
+test('a few frames a second demotes without waiting for twelve samples a window', () => {
+  const steady = stream()
+  steady.feed(300, 17)
+  expect(steady.q.level).toBe('balanced')
+  const straddling = stream()
+  for (let i = 0; i < 16; i++) {
+    straddling.feed(400, 1)
+    straddling.feed(340, 1)
+  }
+  expect(straddling.q.level).toBe('balanced')
+})
+
+test('a restored graphics context never raises the Auto level', () => {
+  const { q, feed } = stream()
+  feed(65, 400)
+  expect(q.level).toBe('low')
+  q.restored(0)
+  expect(q.level).toBe('low')
+  q.select('auto', 0)
+  feed(16.67, 820)
+  expect(q.level).toBe('maximum')
+  q.restored(0)
+  expect(q.level).toBe('high')
+  q.select('maximum', 0)
+  q.restored(0)
+  expect(q.level).toBe('maximum')
+})
+
+test('a restored phone gives back the level and resolution it had earned', () => {
+  const { q, feed } = stream(true)
+  const ratio = () => q.renderRatio(2.75, 412, 839)
+  ratio()
+  feed(16.67, 3600)
+  expect(q.level).toBe('performance')
+  expect(ratio()).toBeGreaterThan(1)
+  q.restored(0)
+  expect(q.level).toBe('low')
+  expect(ratio()).toBe(0.66)
+})
+
+// One animation frame as main.js measures it: the interval behind it belongs
+// to the preceding frame, which either drew a turn, drew nothing, or rested.
+function screen() {
+  const q = qualityController('auto'), stats = frameStats()
+  let now = 0, painted = false, turnedAt = -Infinity
+  function frame(ms, turned) {
+    now += ms
+    const measured = movement(painted, now - turnedAt)
+    stats.record(ms, measured, { calls: 200, triangles: 1000 })
+    q.observe(now, measured)
+    painted = turned
+    if (turned) turnedAt = now
+  }
+  return { q, stats, frame }
+}
+
+test('turning on a 120 Hz screen with 60 Hz pointer input is measured', () => {
+  const { q, stats, frame } = screen()
+  for (let i = 0; i < 600; i++) frame(1000 / 120, i % 2 === 0)
+  expect(stats.report()).toMatchObject({ frames: 180, calls: 200, stalls: 0 })
+  expect(stats.report().p95).toBeCloseTo(1000 / 120)
+  for (let i = 0; i < 6000; i++) frame(1000 / 120, i % 2 === 0)
+  expect(q.level).toBe('maximum')
+})
+
+test('slow drawing is still measured as slow, and input gaps are not', () => {
+  const slow = screen()
+  for (let i = 0; i < 300; i++) slow.frame(30, true)
+  expect(slow.q.level).not.toBe('high')
+  // Changes 33 ms apart on a fast 60 Hz screen are not 30 frames a second.
+  const sparse = screen()
+  for (let i = 0; i < 1200; i++) sparse.frame(1000 / 60, i % 2 === 0)
+  expect(sparse.q.level).not.toBe('balanced')
+  expect(sparse.stats.report().p95).toBeCloseTo(1000 / 60)
+})
+
+test('a turn which stops ends the run without counting the rest', () => {
+  const { stats, frame } = screen()
+  for (let i = 0; i < 20; i++) frame(8, true)
+  const before = stats.report().frames
+  for (let i = 0; i < 100; i++) frame(8, false)
+  expect(stats.report().frames).toBe(before + 1)
+  frame(5000, true)
+  frame(8, true)
+  expect(stats.report().frames).toBe(before + 1)
+  expect(stats.report().p95).toBe(8)
 })
