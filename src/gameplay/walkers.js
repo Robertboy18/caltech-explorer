@@ -7,6 +7,9 @@ import { plazaBarrier } from '../world/grounds/plazas'
 import { student, studentCount, schedule } from './students'
 import { fieldBarrier } from '../world/athletics/fields'
 import { walkerView } from './walkerView'
+import { wardrobe } from './people'
+import { outdoorSitters } from './sitters'
+import { company } from './company'
 import { buildingIndex } from './geo'
 import { obstruction } from './navigation'
 import { parkingBarrier } from '../world/grounds/parking'
@@ -21,6 +24,19 @@ export function walkingRoutes(data, ground, wet, at) {
   return complete(routeBatches(data, ground, wet, at))
 }
 
+// Whether there is room for someone walking at a point.
+const footing = (ground, wet, at) => (x, z) =>
+  !obstruction(at, wet, ground, x, z) &&
+  !ground.railBlocked?.(x, z, 0.31) &&
+  !plazaBarrier(x, z, 0, 0.35) &&
+  !courtBarrier(x, z, 0, 0.35) &&
+  !fieldBarrier(x, z, 0, 0.45) &&
+  !wet(x, z, 0.55) &&
+  !wellBarrier(x, z, 0, 0.45) &&
+  !mallBarrier(x, z, 0, 0.55) &&
+  !parkingBarrier(x, z, 0, 0.55) &&
+  !deckBarrier(x, z, 0, 0.55)
+
 export function* routeBatches(
   data,
   ground,
@@ -28,17 +44,7 @@ export function* routeBatches(
   at = buildingIndex(data.buildings),
 ) {
   const routes = []
-  const clear = (x, z) =>
-    !obstruction(at, wet, ground, x, z) &&
-    !ground.railBlocked?.(x, z, 0.31) &&
-    !plazaBarrier(x, z, 0, 0.35) &&
-    !courtBarrier(x, z, 0, 0.35) &&
-    !fieldBarrier(x, z, 0, 0.45) &&
-    !wet(x, z, 0.55) &&
-    !wellBarrier(x, z, 0, 0.45) &&
-    !mallBarrier(x, z, 0, 0.55) &&
-    !parkingBarrier(x, z, 0, 0.55) &&
-    !deckBarrier(x, z, 0, 0.55)
+  const clear = footing(ground, wet, at)
   let checked = 0
   for (const [points, , kind] of data.paths) {
     if (kind !== 'footway') continue
@@ -128,17 +134,19 @@ export function walkers(
       stride: {},
       speed: 1.04 + random() * 0.45,
       size: 0.89 + random() * 0.2,
-      skin: pick([0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2]),
-      hair: pick([0x261b18, 0x453125, 0xc79352, 0x161619, 0x948883]),
-      shirt: pick([0xf47731, 0x447e89, 0x873858, 0xe4bb54, 0x5063a3, 0xeee5d1]),
-      pants: pick([0x304461, 0x3e393c, 0x706653]),
+      skin: pick(wardrobe.skin),
+      hair: pick(wardrobe.hair),
+      shirt: pick(wardrobe.shirt),
+      pants: pick(wardrobe.pants),
       long: random() < 0.36,
       pack: random() < 0.65,
     })
     if (people.length === studentCount) break
   }
-  const peopleView = walkerView(scene, people.length)
   const shifts = campusShifts(people, routes)
+  const others = company(people, routes, shifts, ground, footing(ground, wet, at))
+  const peopleView = walkerView(scene, people.length + others.capacity)
+  const sitters = outdoorSitters(scene, ground)
   const phases = people.map(p => p.phase)
   let nearby = []
   // One walker at a time can be called off the path to a spot nearby. They
@@ -275,6 +283,7 @@ export function walkers(
     old?.then((g) => g?.stop())
   }
   const probes = new Set()
+  let extras = []
   const tick = (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z), indoors = false) => {
     clock=time
     const shift = schedule(hour)
@@ -306,6 +315,8 @@ export function walkers(
       }
       return near.map(p => ({x:p.X,z:p.Z}))
     }
+    // Seats are scenery: no route, no contact and nothing to tell a room.
+    sitters.update(eye, low, hour, { retimed })
     nearby = []
     const occupied = []
     let closest = 6.5,
@@ -313,9 +324,20 @@ export function walkers(
       active = false,
       bumped = false
     peopleView.begin()
-    function render(p,X,Z,yaw,step,fall,gait) {
+    // Queue one figure, unless it is too far off to be seen.
+    function show(p,X,Z,yaw,phase,fall,gait) {
       const horizontal = Math.hypot(eye.x - X, eye.z - Z)
       if (horizontal > (low ? 48 : 98)) return
+      // Keep the same poses and colors. Only simplify the curves once
+      // they are small on screen, including directly below a flight.
+      const y = ground(X, Z)
+      const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
+      p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
+      peopleView.queue(p, y, yaw, phase, range < 20, fall, gait)
+      return true
+    }
+    function render(p,X,Z,yaw,step,fall,gait) {
+      if (!show(p, X, Z, yaw, step * stridePhase, fall, gait)) return
       const distance = Math.hypot(X - player.x, Z - player.z)
       if (distance < 16) nearby.push(p)
       if ((!motion || (!p.fall && !p.pose)) && distance < closest && sameLevel(X,Z)) {
@@ -324,21 +346,6 @@ export function walkers(
         friend = p
       }
       if (distance < 22) active = true
-      // Keep the same poses and colors. Only simplify the curves once
-      // they are small on screen, including directly below a flight.
-      const y = ground(X, Z)
-      const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
-      p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
-      peopleView.queue(
-        p,
-        y,
-        yaw,
-        step * stridePhase,
-        range < 20,
-        fall,
-        gait,
-      )
-
     }
     // Multiplayer never runs the solo encounter, sidestep or summon logic.
     // Keep its route phase, fall timers and active shift separate so a
@@ -532,6 +539,14 @@ export function walkers(
       occupied.push(p)
       render(p,X,Z,yaw,step+(away?.walked ?? 0),fall,gait)
     }
+    // Company and runners are drawn only. They are never in `nearby`.
+    extras = motion ? [] : others.step(time, eye, player, hour, {
+      vehicle, retimed, busy: (p) => !!p.buddy || errand?.p === p,
+    })
+    for (const m of extras) {
+      if (show(m.figure, m.X, m.Z, m.yaw, m.phase, 0, m.gait) && m.gait &&
+          Math.hypot(m.X - player.x, m.Z - player.z) < 22) active = true
+    }
     if (button.hidden === !!friend) button.hidden = !friend
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
@@ -541,6 +556,9 @@ export function walkers(
   }
   // Who is close enough to bump into, for a rider in a shared world.
   tick.near = () => nearby
+  // Who walks or runs with the students, as drawn at the last step.
+  tick.company = () => extras.map(({ leader, figure, X, Z, yaw, phase, gait }) =>
+    ({ runner: !leader, leader, figure, X, Z, yaw, phase, gait }))
   tick.buddy = () => people.find((p) => p.buddy?.owner === 1)?.id
   // Where a student is on campus now, for the friend pins on the maps.
   tick.where = (id) => {
@@ -572,6 +590,8 @@ export function walkers(
       releaseGraph()
     }
     if (!!motion !== !!next) {
+      others.reset()
+      extras = []
       nearby = []
       sharedPeople = undefined
       retimed = true

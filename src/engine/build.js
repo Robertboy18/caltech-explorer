@@ -12,7 +12,8 @@ import { fieldPlanting } from '../world/athletics/southField'
 import { parkGrove, parkSoil, tournamentGate } from '../world/athletics/tournament'
 import { diamondSeats } from '../world/athletics/diamondSeats'
 import { fieldPorch } from '../world/athletics/fieldPorch'
-import { diamondGarden, plantDiamond, diamondWalk } from '../world/athletics/diamondGarden'
+import { diamondGarden, plantDiamond } from '../world/athletics/diamondGarden'
+import { diamondGravel } from '../world/athletics/diamondBeds'
 import { mallHall } from '../world/baxter/mallHalls'
 import { finishShader, finishTable } from '../materials/finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
@@ -147,6 +148,7 @@ import { bechtel } from '../world/bechtel/bechtel'
 import { courtTrees as pavilionTrees, gateTrees } from '../world/bechtel/pavilionPlan'
 import { courtFountain, courtFace } from '../world/beckman/beckmanCourt'
 import { chen } from '../world/chen/chen'
+import { chenCanopy, chenTrees } from '../world/chen/chenCladding'
 import { chenBenches } from '../world/chen/chenBenches'
 import { tolmanTables } from '../world/tolman/tolmanTables'
 import { tolmanShades } from '../world/tolman/tolmanShades'
@@ -866,7 +868,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // unmodified samples for deterministic plant placement on other blocks.
   const patches = [
     [1556, 1332, 24, 12], // Wilson return under the Chen inscription
-    [1624, 2822, 30, 26], // Diagonal seating at North Field
+    [1612, 2822, 42, 26], // Diagonal seating and cobble beds at North Field
     [2566, 2036, 24, 16], // Diagonal drive through Venerable bed 1144
     [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn
     [2098, 2100, 16, 48],
@@ -1317,7 +1319,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   await pause()
   await assemble(gardenBeds(scene, data, ground, ctx, paved, scale), pause)
-  diamondWalk(ctx,false)
+  diamondGravel(ctx,false)
   // At the Wilson crossing the two broad crowns shade the median.
   // LA-B23 has low branching returns by z=72 and z=104. Widths are
   // estimates, especially where the north crown joins the next tree.
@@ -1392,6 +1394,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   wilsonTrees(trees,patioShade)
   associatesLandscape(ctx,trees,patioShade)
   broadTrees(trees,patioShade)
+  chenTrees(trees,patioShade)
   studyTrees(trees,patioShade)
   crossingTree(trees,patioShade,ctx)
   plantTennisWalk(trees,patioShade)
@@ -1515,7 +1518,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // Shape just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && !forked)list.forEach(([x,z],i)=>{
-          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z) ?? wilsonCanopy(x,z) ?? courtCanopy(x,z)
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z) ?? wilsonCanopy(x,z) ?? courtCanopy(x,z) ?? chenCanopy(x,z)
           if(!crown)return
           if(leaves.instanceMatrix===inst.instanceMatrix){
             leaves.instanceMatrix=inst.instanceMatrix.clone()

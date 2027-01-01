@@ -317,7 +317,9 @@ test('baked walking and riding links go around the arcade piers and corner colum
         }
     }
   expect(through).toEqual([])
-  expect(open).toBeGreaterThan(5000)
+  // A floor against an emptied patch. The hiding-cover planters here close
+  // about 460 of the links an older bake had led through them.
+  expect(open).toBeGreaterThan(4500)
 })
 
 // Level flight toward a point, one 60 fps step at a time, as main.js moves.

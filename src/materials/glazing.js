@@ -5,6 +5,7 @@ import { grain, joints } from './grain'
 import { receiveBikeShadow } from '../engine/bikeShadow'
 import { storefrontShader, terraceReflection } from './terraceReflection'
 import { patioTeak, umbrellaOrange } from '../world/grounds/commons'
+import { athleticsPaint, shelterCloth } from '../world/athletics/tennis'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -111,9 +112,10 @@ const surface = new Set([
 const finishes = new Map([...surface].map((c) => [c, 1]))
 for (const c of patioTeak) finishes.set(c, 21)
 // Satin door frames share the metal atlas without the weathering on exposed zinc.
-for (const c of ['#c6c8c4', '#bbb9b1']) finishes.set(c, 22)
+for (const c of ['#c6c8c4', '#bbb9b1', '#9fabb9']) finishes.set(c, 22)
 for (const c of [
   '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
+  '#7c534c', '#6f4943', // Muted mahogany sheets on Chen.
   '#ab683c',
   '#bf8052',
   '#be875f',
@@ -166,6 +168,7 @@ finishes.set('#242625',18)
 finishes.set('#627b70',17)
 finishes.set('#91a493',17)
 finishes.set(umbrellaOrange,19)
+for (const c of [athleticsPaint, shelterCloth]) finishes.set(c,19)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.
@@ -175,6 +178,7 @@ finishes.set('#f9f3da',10)
 // Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
 finishes.set('#d5c3a3', 11)
 finishes.set('#bab6aa', 11) // Throop dedication stone
+finishes.set('#cfd0ca', 11) // Name wall at Wilson and California
 finishes.set('#c4b8a9', 24) // Aggregate across the reflecting pool
 // Broad Center's coursed limestone. Block sizes are estimated from 2011 photos.
 finishes.set('#f1e9d6', 20)
@@ -432,11 +436,33 @@ export function glazing(shader, centerGrade) {
    if(worldN.y>.56&&vColor.r>2.05*vColor.g){
      // Follow the eaves even on a rotated lot. Use horizontal courses for
      // a level cap, where there is no projected normal to normalize.
-     #ifndef DISTANT_SURFACE
      vec2 slope=worldN.xz/max(.001,length(worldN.xz));
      if(dot(slope,slope)<.5)slope=vec2(0.,1.);
      vec2 roof=vec2(dot(pointOnWall.xz,vec2(slope.y,-slope.x)),
                     dot(pointOnWall.xz,slope)/max(.56,worldN.y));
+     // Barrel runs half a metre apart, courses and uneven batches of tile
+     // outlast the single tiles in flight views. Level red surfaces stay plain,
+     // as do crimson flowers and paint, which hold more blue than fired clay.
+     float pitched=(1.-step(.998,worldN.y))
+       *step(1.1*vColor.b,vColor.g)*step(vColor.r,12.*vColor.g);
+     float column=roof.x*2.;
+     float run=cos(column*6.2832)*(1.-smoothstep(.22,.5,fwidth(column)));
+     float course=roof.y*1.8;
+     float lap=(1.-smoothstep(.04,.2,fract(course)))*(1.-smoothstep(.2,.45,fwidth(course)));
+     vec2 batchCell=vec2(floor(roof.x),0.);
+     batchCell.y=floor(roof.y*1.6+.5*mod(batchCell.x,2.));
+     vec2 batchSize=fwidth(roof)*vec2(1.,1.6);
+     float batchTone=(texture2D(grain,(batchCell+.5)/512.).b-.5)
+       *(1.-smoothstep(.3,.8,max(batchSize.x,batchSize.y)));
+     // Broad patches of older and newer tile remain from any height.
+     float weathered=.85*(texture2D(grain,pointOnWall.xz*.019).a-.46)
+       +.5*(texture2D(grain,pointOnWall.xz*.067).a-.46);
+     // Weathered clay reads rose-brick from the air, not bright orange.
+     float flight=smoothstep(12.,45.,dist);
+     outgoingLight*=mix(vec3(1.),
+       (1.+(.09*run-.24*lap)*flight+weathered)
+       *(vec3(.97,1.2,2.2)+batchTone*vec3(.34,.56,.82)),pitched);
+     #ifndef DISTANT_SURFACE
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      // Fade courses before they become subpixel stripes at a grazing angle.

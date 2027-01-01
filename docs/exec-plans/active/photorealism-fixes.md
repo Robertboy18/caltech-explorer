@@ -114,7 +114,7 @@ Two-pane windows and double doors often light one half. Wide glazing is lit by a
 
 Files: `src/engine/lighting.js`, `src/engine/build.js`, `src/materials/glazing.js`, `src/world/city/pasadenaBays.js`, `src/world/dabney/historicFronts.js`, `src/world/avery/averyBay.js`, `src/world/browne/browne.js`, `src/world/braun/braunPlaza.js`, `src/world/jorgensen/jorgensen.js`, `src/world/grounds/commons.js`, `src/world/city/lakeAvenue.js`, `src/world/city/officeCourt.js`
 
-## 10. Placeholder shapes at focal points
+## 10. Placeholder shapes at focal points — done
 
 geometry · high · small · Four spots. Not alongside #38 (athenaeumCourt.js).
 
@@ -126,7 +126,7 @@ The Athenaeum patio bust is a stack of black boulders. The Braun beaver planting
 
 Files: `src/world/athenaeum/athenaeumCourt.js`, `src/world/braun/braunGarden.js`, `src/world/lectures/feynmanFittings.js`, `src/world/athletics/brownGym.js`
 
-## 11. Public streets have no parked cars
+## 11. Public streets have no parked cars — done
 
 geometry · high · medium · All perimeter streets. Not alongside #6 (motorcourt.js). Adds solids: rebake.
 
@@ -162,7 +162,7 @@ Identical spiky cards and lollipop shrubs stand where footage shows continuous g
 
 Files: `src/world/grounds/beds.js`, `src/world/wilson/wilsonMarkers.js`, `src/world/linde/lindeSigns.js`, `src/world/browne/browne.js`
 
-## 14. South Houses cloister court lacks its twin stairs and iron-crested windows
+## 14. South Houses cloister court lacks its twin stairs and iron-crested windows — done
 
 geometry · high · medium · Showpiece wall seen from the cloister. Not alongside #29. Rebake.
 
@@ -174,7 +174,7 @@ A plain wall with small casements and a red door stands where there are two mirr
 
 Files: `src/world/houses/southHouses.js`
 
-## 15. Athenaeum dining room: grey wallpaper and pale walls instead of gold damask and mustard
+## 15. Athenaeum dining room: grey wallpaper and pale walls instead of gold damask and mustard — done
 
 interior · high · medium · One room. Not alongside #2, #27 (campusRooms.js).
 
@@ -186,7 +186,7 @@ The dominant colours are wrong, the gilded coffered ceiling is shallow and pale,
 
 Files: `src/world/athenaeum/athenaeumDining.js`, `src/interiors/campusRooms.js`
 
-## 16. Clay tile roofs turn flat orange from any height
+## 16. Clay tile roofs turn flat orange from any height — done
 
 materials · medium · small · All red roofs. Not alongside #6, #9 (glazing.js).
 
@@ -198,7 +198,7 @@ Drone footage shows strong barrel ribbing, tone variation, roof hatches and vent
 
 Files: `src/materials/glazing.js`, `src/world/houses/tileRoofs.js`
 
-## 17. Outdoors feels deserted: nobody sits, groups or jogs
+## 17. Outdoors feels deserted: nobody sits, groups or jogs — done
 
 people · medium · medium · Campus-wide. No shared files.
 
@@ -210,7 +210,7 @@ Only solo walkers spaced far apart; outdoor tables and benches are empty. The ja
 
 Files: `src/gameplay/walkers.js`, `src/gameplay/diningCrowd.js`, `src/gameplay/people.js`, `src/world/hameetman/terrace.js`
 
-## 18. Chen facade at Wilson/Del Mar has the wrong cladding
+## 18. Chen facade at Wilson/Del Mar has the wrong cladding — done
 
 geometry · medium · medium · One building. No shared files.
 
@@ -222,7 +222,7 @@ The real face is mostly solid red-brown panels with narrow tall windows and a cl
 
 Files: `src/world/chen/chen.js`
 
-## 19. Resnick front is a box with flat, straddling letters
+## 19. Resnick front is a box with flat, straddling letters — done
 
 geometry · medium · medium · Signature building. Not alongside #8 (campus.js).
 
@@ -234,7 +234,7 @@ The real end is a tilted prow with fins that converge and cross, and freestandin
 
 Files: `src/world/resnick/resnick.js`, `src/world/kit/campus.js`
 
-## 20. Hale arcade: one arch row, thin parapet
+## 20. Hale arcade: one arch row, thin parapet — done
 
 geometry · medium · medium · South end of Beckman Mall. No shared files. Rebake.
 
@@ -246,7 +246,7 @@ Footage shows a second arch row framing the bust, a tall solid wall above the ar
 
 Files: `src/world/hall/mall.js`, `src/world/hall/galleryPlan.js`, `src/world/hall/haleBust.js`
 
-## 21. Athletics tennis courts are one flat tan-orange
+## 21. Athletics tennis courts are one flat tan-orange — done
 
 materials · medium · small · Eight courts south of California. No shared files.
 
@@ -258,7 +258,7 @@ The real courts have two tones and orange shelters. The model uses #d58c61 for b
 
 Files: `src/world/athletics/tennis.js`, `src/world/athletics/courtModels.js`, `src/world/athletics/southField.js`
 
-## 22. Pool deck has no orange canopies, and the water has no night look
+## 22. Pool deck has no orange canopies, and the water has no night look — done
 
 geometry · medium · small · Swimming pools. No shared files.
 
@@ -270,7 +270,7 @@ About a dozen square orange canopies dominate the real deck. At night the water 
 
 Files: `src/world/athletics/aquatics.js`
 
-## 23. North Field stands: banner covered by a cypress, lawn instead of cobbles
+## 23. North Field stands: banner covered by a cypress, lawn instead of cobbles — done
 
 geometry · medium · small · One area. No shared files.
 
@@ -282,7 +282,7 @@ A cypress hides the banner wording, the banner lacks its white logo half, beds a
 
 Files: `src/world/athletics/diamondGarden.js`, `src/world/athletics/diamondSeats.js`
 
-## 24. Wilson name walls: Spalding aggregate wrong, Schlinger wall missing
+## 24. Wilson name walls: Spalding aggregate wrong, Schlinger wall missing — done
 
 materials · medium · small · Two sign walls. No shared files.
 
@@ -294,7 +294,7 @@ The Spalding corner wall renders as streaked tan instead of pale exposed aggrega
 
 Files: `src/world/spalding/spalding.js`, `src/world/chemistry/schlingerWalk.js`
 
-## 25. East Bridge entrance lacks its ashlar base and moulded surround
+## 25. East Bridge entrance lacks its ashlar base and moulded surround — done
 
 geometry · medium · small · One entrance. No shared files.
 

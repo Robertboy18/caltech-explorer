@@ -119,7 +119,7 @@ try {
       ['Mall', -46.01, 55, -18.99, 55, 7],
     ]
     const { runs } = await import('/src/world/hall/arcadeClearance.js')
-    const { guard, guardBays, pitch } = await import('/src/world/hall/galleryPlan.js')
+    const { guard, guardBays, hale } = await import('/src/world/hall/galleryPlan.js')
     const bridge = rows.find(([name]) => name === 'Bridge')
     const edges = runs.find(([left, right, face]) =>
       left === bridge[3] && right === bridge[1] && face === bridge[2])[7]
@@ -197,12 +197,14 @@ try {
             continue
           }
           if (railed) {
-            // Both guarded openings must stop at the rail. Cross through
-            // the shared stair between them, starting on the same path.
+            // Every guarded opening must stop at the rail, and the bust's at
+            // its pedestal. Cross by the nearer stair from the same path.
             barriers++
-            const edge = guard.z + guard.depth / 2 + (bike ? axle + tyreRadius : 0.22)
+            const bust = Math.abs(X - hale.x) < 0.01
+            const back = bust ? hale.z + hale.depth / 2 : guard.z + guard.depth / 2
+            const edge = back + (bike ? axle + tyreRadius : 0.22)
             if (end < edge - 0.001 || end > edge + 0.14) issues.push(label + ' guard')
-            end = cross(X + (i === 0 ? pitch : -pitch))
+            end = cross(X > hale.x ? -24.78 : -40.22)
           }
           if (Math.abs(end - Z + 1.99 * dir) > 0.001) issues.push(label)
         }

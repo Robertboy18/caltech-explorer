@@ -1,6 +1,14 @@
 import * as T from 'three'
 import { kickFoot } from './kickPose.js'
 
+// Colours of skin, hair and clothes around campus.
+export const wardrobe = {
+  skin: [0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2],
+  hair: [0x261b18, 0x453125, 0xc79352, 0x161619, 0x948883],
+  shirt: [0xf47731, 0x447e89, 0x873858, 0xe4bb54, 0x5063a3, 0xeee5d1],
+  pants: [0x304461, 0x3e393c, 0x706653],
+}
+
 // Share the pivot with the camera clearance test. Heights are in body
 // units until we apply p.size. During a fall the hips stay over (x, z).
 export function bodyPose(p, phase, fall, gait, out) {
@@ -104,6 +112,8 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
     ls = Math.sin(lean)
     const upper = lean ? bentOval : oval,
       drape = lean ? bentTaper : taper
+    // A runner strides longer, kicks the heels up and pumps bent arms.
+    const run = p.run && !seated
     const ink = 0x241e22,
       cream = 0xf4eee3,
       jacket = id % 3 === 1
@@ -124,7 +134,11 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
     upper(0, hip + 0.405, 0, width + 0.054, 0.092, 0.115, shirt)
     upper(0, hip + 0.52, 0, 0.068, 0.105, 0.068, skin)
     upper(0, hip + 0.49, 0, 0.105, 0.038, 0.096, jacket ? cream : shirt)
-    if (jacket) drape(0, hip + 0.24, 0.119, 0.051, 0.24, 0.014, cream)
+    // The jacket opens in a short V over the shirt beneath. The two halves
+    // lean back with the chest and stand only millimetres proud of it.
+    if (jacket)
+      for (const s of [-1, 1])
+        upper(0.015 * s, hip + 0.438, 0.117, 0.019, 0.05, 0.008, cream, -0.2, -0.38 * s)
     if (p.pack) {
       drape(0, hip + 0.203, -0.174, 0.181, 0.239, 0.101, 0x32354a)
       upper(0, hip + 0.114, -0.255, 0.122, 0.093, 0.032, pants)
@@ -197,23 +211,24 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
         lift = seated || p.stationary || pose || kicked ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall) * gait
       // The shoe sole is 78 mm below the ankle at unit scale. A raised
       // foot bar fixes both the height and the forward reach of the shoe.
-      const ankle = seated ? 0.078 + (p.footrest?.height ?? 0) / p.size : 0.082 + (kicked ? kicked[1] : 0.117 * lift),
+      const ankle = seated ? 0.078 + (p.footrest?.height ?? 0) / p.size : 0.082 + (kicked ? kicked[1] : (run ? 0.33 : 0.117) * lift),
         foot = kicked
           ? -kicked[0]
           : seated
           ? p.footrest
             ? p.footrest.reach / p.size - 0.052
             : 0.291 + s * 0.043
-          : 0.258 * f + 0.1 * crouch
+          : (run ? 0.43 : 0.258) * f + 0.1 * crouch
       // In a squat the knee travels forward over the planted shoe.
       const fold = Math.sqrt(Math.max(0, 0.18 - ((hip - ankle) / 2) ** 2)) * Math.min(1, crouch * 4)
       const knee = seated ? hip-.045 : (hip + ankle) / 2,
-        reach = seated ? .395 : foot / 2 + 0.18 * lift + 0.033 + fold
+        reach = seated ? .395 : foot / 2 + (run ? 0.3 : 0.18) * lift + 0.033 + fold
       const leg = s * 0.087,
         arm = s * (width + 0.012 + 0.035 * fall)
       limb(leg, hip, 0, knee, reach, 0.092, pants)
-      limb(leg, knee, reach, ankle, foot, 0.073, pants)
-      oval(leg, knee, reach, 0.073, 0.078, 0.078, pants)
+      // Below the shorts a runner's legs are bare.
+      limb(leg, knee, reach, ankle, foot, run ? 0.062 : 0.073, run ? skin : pants)
+      oval(leg, knee, reach, 0.073, 0.078, 0.078, run ? skin : pants)
       oval(
         leg,
         ankle,
@@ -224,6 +239,14 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
         id % 2 ? shirt : cream,
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
+      // Seated with no table in front, the hands rest on the thighs.
+      if (seated && p.lap) {
+        limb(arm, hip + 0.435, 0, hip + 0.2, 0.035, 0.073, shirt)
+        limb(arm, hip + 0.2, 0.035, hip + 0.085, 0.22, 0.052, jacket ? shirt : skin)
+        oval(arm, hip + 0.2, 0.035, 0.055, 0.055, 0.056, jacket ? shirt : skin)
+        oval(arm, hip + 0.075, 0.26, 0.046, 0.036, 0.072, skin)
+        continue
+      }
       if (seated || p.serving) {
         const hand = p.tableHeight
           ? p.tableHeight / p.size + 0.035
@@ -273,6 +296,16 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
         limb(arm, elbowY, elbowZ, Y, V, 0.052, jacket ? shirt : skin)
         oval(arm, elbowY, elbowZ, 0.055, 0.055, 0.056, jacket ? shirt : skin)
         oval(arm, Y - wrist, V + 0.03, 0.046, palm ? 0.035 : 0.05, 0.07, skin)
+        continue
+      }
+      if (run) {
+        // The elbow stays bent, the forearm forward and across the ribs.
+        const back = -0.04 - 0.17 * f,
+          low = hip + 0.2 + 0.03 * f * f
+        limb(arm, hip + 0.435, 0, low, back, 0.07, shirt)
+        limb(arm, low, back, low + 0.07 + 0.08 * Math.max(0, -f), back + 0.21, 0.046, skin)
+        oval(arm, low, back, 0.052, 0.052, 0.054, skin)
+        oval(arm, low + 0.08 + 0.085 * Math.max(0, -f), back + 0.235, 0.043, 0.052, 0.056, skin)
         continue
       }
       const elbow = hip + 0.166 + 0.034 * f * f,

@@ -1,3 +1,5 @@
+import * as T from 'three'
+import { clipped } from '../../engine/distance'
 import { strapLeaves } from '../grounds/strapLeaves'
 import { flowerStalks, jitter, woodChips } from '../grounds/bedPieces'
 
@@ -117,4 +119,56 @@ export function wilsonMarkers(sign, ground) {
   const plate = sign(-219.78,218.09,base+1.01-ground(-219.78,218.09),3.42,
     plaque,-Math.PI/2,'#f0ede5','#3e3d38',.45,true)
   plate.name = 'Spalding corner plaque'
+}
+
+// Grey and white chips on both faces of the Spalding corner wall, whose
+// exposed aggregate shows at EKd2U2vM5dw 56 s. One small tile repeats, and
+// mipmaps fade it to an even tone. Chip sizes are estimates.
+export function cornerChips(ground) {
+  const size = 256,
+    tile = 1.28
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const c = canvas.getContext('2d')
+  let seed = 7
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 620; i++) {
+    c.fillStyle = ['#45433dcc', '#6d6a62b0', '#928d8199', '#fffdf6e6'][i % 4]
+    c.beginPath()
+    c.arc(rand() * size, rand() * size, 0.9 + 2.3 * rand() ** 2, 0, 2 * Math.PI)
+    c.fill()
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 4
+  // The wall in spalding.js, from just below grade to its top.
+  const base = ground(-219.55, 219),
+    height = 1.49,
+    long = 6.6
+  const faces = [-1, 1].map((side) => {
+    const face = new T.PlaneGeometry(long, height)
+      .rotateY((side * Math.PI) / 2)
+      .translate(-219.55 + side * 0.163, base + 1.39 - height / 2, 219.3)
+    const { uv } = face.attributes
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * long) / tile, (uv.getY(i) * height) / tile)
+    return face.toNonIndexed()
+  })
+  const geometry = new T.BufferGeometry()
+  for (const [name, { itemSize }] of Object.entries(faces[0].attributes))
+    geometry.setAttribute(
+      name,
+      new T.Float32BufferAttribute(faces.flatMap((face) => [...face.attributes[name].array]), itemSize),
+    )
+  const material = new T.MeshLambertMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  })
+  const mesh = new T.Mesh(geometry, material)
+  mesh.receiveShadow = true
+  return clipped(mesh, 60)
 }

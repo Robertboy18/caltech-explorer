@@ -1,5 +1,5 @@
 import { terraceStone } from '../athenaeum/diningPatio'
-import { diamondWalk } from '../athletics/diamondGarden'
+import { diamondGravel } from '../athletics/diamondBeds'
 import { apronEdge } from '../jorgensen/jorgensenPlan'
 import { annexPaving } from './annexGarden'
 import { laneSurface } from '../moore/mooreLane'
@@ -52,7 +52,7 @@ export function entrySurfaces(c, atlas = false, data) {
   // Continue the paved aisle under the front planks to the curb at home
   // plate. Stop short of the triangular bed beside the two cypresses.
   c.fillRect(-205.6,369.82,3.34,9.5)
-  diamondWalk(c,atlas)
+  diamondGravel(c,atlas)
   // Two shade trees and the tongue of paving beneath the parasol,
   // across the service lane from the West Bridge plaque.
   c.fillStyle=atlas?'#ab835d':'#90684d'
@@ -361,6 +361,15 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#83a755'
   c.fillRect(178, 98, 78, 7.7)
   c.fillRect(204, 111, 26, 22)
+  // Quarry tile terrace under the court's twin stairs, edged in stone. It
+  // draws back around the hedge planted beside the eastern flight.
+  c.fillStyle = atlas ? '#fff9e9' : '#b7a690'
+  c.fillRect(203.5, 130.25, 19, 0.15)
+  c.fillRect(227.1, 130.25, 3.75, 0.15)
+  c.fillStyle = atlas ? '#fff9e9' : '#a67357'
+  c.fillRect(203.5, 130.4, 19, 2.9)
+  c.fillRect(227.1, 130.4, 3.75, 2.9)
+  c.fillRect(222.5, 131.75, 4.6, 1.55)
   c.fillStyle = atlas ? '#fff9e9' : '#b88669'
   // The Fleming apron reaches the planter at the west of the carriage.
   // The opposite side narrows at the southwest corner of bed 64.

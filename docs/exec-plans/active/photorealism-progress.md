@@ -25,6 +25,21 @@
   - Still wrong against the footage: chair backs need thinner slats and an arched rail, table lamps need stacked copper shades, and there are no seated readers.
   - The vault, end wall and lettering were already modelled. An earlier review reported them missing because its views were on other floors.
 
+## 2027-01-01
+
+- Fixes 10, 11 and 14-25 are merged: focal shapes, parked cars, the South Houses court, the Athenaeum dining room, roofs, seated people and runners, Chen, Resnick, Hale, the athletics areas, the name walls and the East Bridge entrance.
+- Walking and riding links rebaked for the first time since the hiding cover went in; until now they led through planters. `tests/bakedLinks.test.js` fails on a stale network. Every listed destination but the private study terrace has a walking and a riding route.
+- The tile roofs are now a rose brick red, matched to the drone footage.
+- The wider Hale arcade cut the drive to East Bridge: its new railing closed the level end bay the mapped walk and carts used, and its second wall crowded the gallery walk. That bay is open again and the walk runs half a metre further out.
+- Still imperfect after batch 2:
+  - Hale arcade: the footage shows the level way through the second arch east of the bust and a door in the end bay. The model has steps in the former and passes through the latter.
+  - South Houses: the wall above the new stairs is tall and plain, where the footage has a lower scalloped parapet and a roof terrace. It needs its own entry.
+  - Resnick flight collision follows the old footprint.
+  - Companions and runners pass through carts and bikes. Seated figures keep full detail for a flyer overhead, and terraces draw about 10% more triangles at every quality level.
+  - Parked cars add up to 20,000 triangles and 10 draw calls at street views. Chen's windows away from the corner are guessed.
+  - Frame rate was not measured for this batch.
+- The room server bundles the room surveys, so a release needs a Worker deploy.
+
 ## Baking a room
 
 ```

@@ -13,7 +13,7 @@ const relief = new IcosahedronGeometry(1)
 function bronze(b) {
   const base = level + stone
   const p = (u, v, w) => [x + u, base + v, z + w]
-  const n = 14
+  const n = 18
   let last
   function band(h, w, d, offset, color, ridge = 0) {
     const row = []
@@ -35,20 +35,25 @@ function bronze(b) {
   band(.151, .107, .082, .016, oxide)
   band(.18, .064, .07, .009, coat)
   band(.236, .061, .065, .005, coat)
-  band(.254, .056, .094, -.02, dark, .008)
+  // Round the neck and head. The coat below keeps its cast facets.
+  const head = b.count
+  // One patina over the face, darker for the hair. Bands of colour here
+  // read as rings around the head.
+  band(.254, .056, .094, -.02, oxide, .008)
   band(.307, .081, .102, -.008, oxide, .009)
-  band(.322, .087, .102, -.003, green, .033)
+  band(.322, .087, .102, -.003, oxide, .033)
   band(.355, .089, .096, .001, oxide, .012)
-  band(.379, .087, .102, .002, coat)
-  band(.415, .085, .093, .004, oxide)
-  band(.448, .066, .074, .008, green)
-  band(.464, .037, .044, .009, oxide)
+  band(.379, .087, .102, .002, oxide)
+  band(.415, .085, .093, .004, coat)
+  band(.448, .066, .074, .008, coat)
+  band(.464, .037, .044, .009, coat)
   for (let i=0; i<n; i++) {
     const j=(i+1)%n
-    b.vertex(...last[i], green)
-    b.vertex(...p(0,hale.bronze,.009), green)
-    b.vertex(...last[j], green)
+    b.vertex(...last[i], coat)
+    b.vertex(...p(0,hale.bronze,.009), coat)
+    b.vertex(...last[j], coat)
   }
+  if (head !== undefined) (b.curved ??= []).push([head, b.count])
   b.fine?.(() => {
     // Small relief disappears with the fine details.
     for (const side of [-1,1]) {

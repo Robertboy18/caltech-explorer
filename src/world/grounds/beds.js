@@ -1,9 +1,11 @@
 import { studyBedHeight, studyGroundCover, studySoil } from '../bechtel/moorePlanting'
 import { gardenFloor } from './associatesPlan'
 import { inChenBed } from '../wilson/wilsonMarkers'
+import { inSchlingerSign } from '../chemistry/schlingerWalk'
 import { lindeBed, lindeMat } from '../linde/lindeSigns'
 import { bedMesh, cobblePatch, grassTuft, groundMat, matMaterial } from './bedTypes'
 import { braunBed, braunFrontage } from './braunFrontage'
+import { diamondCobbles, paleStones } from '../athletics/diamondBeds'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from '../bechtel/pavilionPlan'
 import { courtPlanter } from '../catalina/catalinaCourt'
@@ -451,7 +453,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       if (!sample) continue
       const [x, y, z, h] = sample
       // Keep the random stream unchanged beyond the garden terrace.
-      if (gardenFloor(x,z) || inChenBed(x,z)) continue
+      if (gardenFloor(x,z) || inChenBed(x,z) || inSchlingerSign(x,z)) continue
       obj.position.set(x, y, z)
       const spread=h*(1.47+.24*Math.sin(x*4+z*11))
       obj.scale.set(spread, h * rise, spread)
@@ -471,6 +473,7 @@ function siteBeds(scene, ground) {
   bedMesh(scene, groundMat(), matMaterial(65), lindeMat(ground), 84, 45)
   const { cobbles, tufts, mats } = braunFrontage(ground)
   bedMesh(scene, cobblePatch(), undefined, cobbles, 60, 30)
+  bedMesh(scene, cobblePatch(paleStones), undefined, diamondCobbles(ground), 60, 30)
   bedMesh(scene, grassTuft(), undefined, tufts, 60, 30)
   bedMesh(scene, groundMat(), matMaterial(0), mats, 60, 30)
 }

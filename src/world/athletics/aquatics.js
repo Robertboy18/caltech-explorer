@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { dimAtNight } from '../../engine/lighting'
+import { dimAtNight, lamps } from '../../engine/lighting'
 import { brownCladding } from './brownScreen'
 import { poolOutline, poolTop } from '../braun/braunPlan'
 import { poolWalk } from './poolWalk'
+import { poolCanopies } from './poolCanopies'
 import { northFieldPavilion } from './northFieldPavilion'
 import { pavilionBarrier } from './northFieldPlan'
 import { deckY as y, frontBarrier, northRails, poolRail, railZ } from './poolRail'
@@ -88,6 +89,7 @@ function water(scene, x, count) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.seconds = t
     s.uniforms.count = { value: count }
+    s.uniforms.night = lamps.night
     s.vertexShader =
       'varying vec2 poolUV;\n' +
       s.vertexShader.replace(
@@ -95,7 +97,7 @@ function water(scene, x, count) {
         '#include <begin_vertex>\npoolUV=uv;',
       )
     s.fragmentShader =
-      'varying vec2 poolUV;uniform float seconds,count;\n' +
+      'varying vec2 poolUV;uniform float seconds,count;uniform float night;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -112,7 +114,13 @@ function water(scene, x, count) {
     color*=1.-.83*mark;
     color+=vec3(.024,.15,.14)*(r*.18+a*.065+.44*pow(abs(sin(1.8*a+.4*r)),12.));
     color+=vec3(.081,.13,.2)*f+vec3(.6)*pow(max(0.,r*.5),24.);
-    diffuseColor.rgb=max(color,vec3(.007));`,
+    diffuseColor.rgb=max(color,vec3(.007));
+    // After dusk the blue night fill would leave the basin looking lit.
+    diffuseColor.rgb*=mix(1.,.3,night);`,
+      ).replace(
+        '#include <opaque_fragment>',
+        `outgoingLight+=night*vec3(.013,.021,.041)*(.35+1.8*f+.2*max(0.,r));
+    #include <opaque_fragment>`,
       )
   }
   const plane = new T.Mesh(new T.PlaneGeometry(18.36, 22.86), mat)
@@ -195,6 +203,7 @@ function barrier(scene, b, ground, sign) {
 export function aquatics(scene, b, ground, sign) {
   barrier(scene, b, ground, sign)
   northFieldPavilion(b, ground)
+  poolCanopies(b)
   fieldBeacons(b,ground)
   poolWalk(b,ground)
   const box = (x, h, z, w, H, d, c) => b.box(x, y + h, z, w, H, d, c)

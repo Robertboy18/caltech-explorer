@@ -79,7 +79,10 @@ test('pool axis and side paths climb to the arcade with clear bike lanes', () =>
       expect(Math.abs(ground(x, z + 0.25) - ground(x, z))).toBeLessThan(0.15)
     }
   }
-  expect(mallBarrier(-30.57, 55, 0, 0.23)).toBe(true)
+  // A pier in each arcade wall, with the gallery open between them.
+  expect(mallBarrier(-30.57, 54.1, 0, 0.23)).toBe(true)
+  expect(mallBarrier(-30.57, 56.4, 0, 0.23)).toBe(true)
+  expect(mallBarrier(-30.57, 55.3, 0, 0.23)).toBe(false)
   expect(mallBarrier(-32.5, 55, 4.9, 0.23)).toBe(true)
 })
 test('NPC paths reach all four quadrants', () => {

@@ -144,18 +144,12 @@ test('flat facade labels use one quad and curved inscriptions retain their full 
   const all=signs()
   const curves=all.filter(({geometry})=>geometry.parameters.widthSegments>1)
   const titles=curves.map(m=>painted.find(p=>p.canvas===m.material.map.image).args[0])
-  expect(titles.sort()).toEqual(['LIBRARY','RESNICK SUSTAINABILITY CENTER','SHERMAN FAIRCHILD'])
+  expect(titles.sort()).toEqual(['LIBRARY','SHERMAN FAIRCHILD'])
   for(const mesh of curves) {
     const p=mesh.geometry.attributes.position
     expect(p.count).toBe(98)
-    if(mesh.position.x===0) {
-      // The central letters must follow the curved facade, not the chord.
-      const mid=(p.getZ(0)+p.getZ(48))*.5
-      expect(Math.abs(p.getZ(24)-mid)).toBeGreaterThan(.2)
-    } else {
-      expect(mesh.position.x).toBeCloseTo(36.64,1)
-      expect(p.getY(24)-p.getY(0)).toBeGreaterThan(.06)
-    }
+    expect(mesh.position.x).toBeCloseTo(36.64,1)
+    expect(p.getY(24)-p.getY(0)).toBeGreaterThan(.06)
   }
   for(const mesh of all.filter(m=>!curves.includes(m))) {
     expect(mesh.geometry.index.count).toBe(6)
@@ -210,6 +204,7 @@ test('every campus sign is painted at its own size', () => {
   expect(painted.filter(p=>p.canvas===garage).map(p=>[...p.args,p.font])).toEqual(rows)
   const chen = all.find(m=>m.name==='Chen entrance inscription').material.map.image
   const spalding = all.find(m=>m.name==='Spalding corner plaque').material.map.image
+  const schlinger = painted.find(p=>p.args[0]==='WARREN AND KATHARINE SCHLINGER LABORATORY').canvas
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
     if (word==='THE RONALD AND MAXINE LINDE' || word==='CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE') {
       const main=word.startsWith('THE ')
@@ -230,6 +225,14 @@ test('every campus sign is painted at its own size', () => {
       expect(word).toBe('California Institute of Technology')
       expect([x,y,maxWidth]).toEqual([canvas.width*.545,canvas.height*.51,canvas.width*.864])
       expect(font).toBe(Math.round(canvas.height*.458) + 'px sans-serif')
+      continue
+    }
+    if (canvas === schlinger) {
+      // The name wall sets one row from the left and one from the right.
+      const name = word.startsWith('WARREN')
+      expect(x).toBeCloseTo(canvas.width * (name ? .025 : .975))
+      expect(y).toBeCloseTo(canvas.height * (name ? .34 : .73))
+      expect(maxWidth).toBeCloseTo(canvas.width * (name ? .95 : .7))
       continue
     }
     if (canvas === garage) {

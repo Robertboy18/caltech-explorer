@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeEntrance } from '../src/world/bridge/bridgeEntrance'
+import { bridgeEntrance, bridgeTower } from '../src/world/bridge/bridgeEntrance'
 
 const o = { code: '033E', base: -0.076 }
 const top = 15.79 - o.base
@@ -25,7 +25,7 @@ function draw() {
 describe('East Bridge tower portal', () => {
   it('has four recessed panels on each leaf and a single latch', () => {
     const parts = draw()
-    const panels = parts.filter(p => p.color === '#7a5541')
+    const panels = parts.filter(p => p.color === '#94764f')
     expect(panels).toHaveLength(8)
     for (const side of [-1,1]) {
       const stack = panels.filter(p => (p.left - 3) * side > 0).sort((a,b)=>a.low-b.low)
@@ -75,7 +75,7 @@ describe('East Bridge tower portal', () => {
 
   it('hangs a centered 2.2 m double door at 0.13 with a transom above', () => {
     const parts = draw()
-    const leaves = parts.filter((p) => p.color === '#694737')
+    const leaves = parts.filter((p) => p.color === '#86694a')
     expect(leaves).toHaveLength(2)
     expect(Math.min(...leaves.map((p) => p.left))).toBeCloseTo(1.9)
     expect(Math.max(...leaves.map((p) => p.right))).toBeCloseTo(4.1)
@@ -97,5 +97,72 @@ describe('East Bridge tower portal', () => {
     expect((lamps[0].left + lamps[1].right) / 2).toBeCloseTo(3)
     expect(lamps[0].right).toBeLessThan(1.4)
     expect(lamps[1].left).toBeGreaterThan(4.6)
+  })
+})
+
+// The whole bay as build.js draws it, with heights measured from the sill.
+function bay() {
+  const coarse = [], fine = []
+  let into = coarse
+  const add = (u, v, w, h, out, depth, color) => into.push({
+    left: u - w / 2, right: u + w / 2, low: v - h / 2 - sill, high: v + h / 2 - sill,
+    front: out + depth / 2, color,
+  })
+  const sill = 0.05 - o.base
+  bridgeTower({ ...o, h: 13.2 }, (u, v, w, h, out, color) =>
+    into.push({ left: u, right: u + w, low: v - sill, high: v + h - sill, front: out, color }),
+    add, (draw) => { into = fine; draw(); into = coarse })
+  return { coarse, fine }
+}
+
+describe('East Bridge entrance stonework', () => {
+  const ashlar = '#c9c1ad', joint = '#a09883'
+
+  it('stands on a stone base with a moulded top either side of the door', () => {
+    const faces = bay().coarse.filter((p) => p.color === ashlar)
+    for (const side of [-1, 1]) {
+      const face = faces.filter((p) => ((p.left + p.right) / 2 - 3) * side > 0)
+      const outer = Math.max(...face.map((p) => Math.abs((side < 0 ? p.left : p.right) - 3)))
+      const inner = Math.min(...face.map((p) => Math.abs((side < 0 ? p.right : p.left) - 3)))
+      expect(outer).toBeCloseTo(3)
+      expect(inner).toBeLessThan(1.5)
+      expect(inner).toBeGreaterThan(1.1)
+      // The walk drops 0.57 m at the south end of the bay.
+      expect(Math.min(...face.map((p) => p.low))).toBeLessThan(-0.6)
+      const top = Math.max(...face.map((p) => p.high))
+      expect(top).toBeGreaterThan(1.3)
+      expect(top).toBeLessThan(1.7)
+      // A projecting cap over the courses.
+      const cap = face.find((p) => p.high === top)
+      expect(cap.front).toBeGreaterThan(Math.min(...face.map((p) => p.front)) + 0.04)
+    }
+  })
+
+  it('is coursed, with the upright joints breaking from one course to the next', () => {
+    const joints = bay().fine.filter((p) => p.color === joint)
+    const beds = joints.filter((p) => p.right - p.left > 1 && p.left > 3)
+    expect(beds.length).toBeGreaterThanOrEqual(5)
+    const uprights = joints.filter((p) => p.high - p.low > 0.25 && p.left > 4.4 && p.low > 0)
+    const rows = [...new Set(uprights.map((p) => p.low.toFixed(2)))].sort()
+    expect(rows.length).toBeGreaterThanOrEqual(3)
+    const at = (row) => uprights.filter((p) => p.low.toFixed(2) === row).map((p) => p.left.toFixed(2))
+    expect(at(rows[0])).not.toEqual(at(rows[1]))
+    expect(at(rows[0])).toEqual(at(rows[2]))
+  })
+
+  it('wraps the door and transom in a deep moulding that steps out from the wall', () => {
+    const parts = draw()
+    const roll = parts.filter((p) => p.color === '#ddd5c2' && p.high - p.low > 3 && p.right - p.left > 0.18)
+    expect(roll).toHaveLength(2)
+    for (const side of roll) {
+      expect(side.out).toBeGreaterThanOrEqual(0.3)
+      expect(Math.abs((side.left + side.right) / 2 - 3)).toBeCloseTo(1.33)
+      expect(side.high).toBeGreaterThan(3.45)
+    }
+    const head = parts.find((p) => p.color === '#ddd5c2' && p.right - p.left > 2.5 && p.low > 3.3 && p.high < 3.6)
+    expect(head.out).toBeGreaterThanOrEqual(0.2)
+    // Nothing in the surround reaches into the doorway.
+    for (const p of parts.filter((p) => p.color === '#ddd5c2' || p.color === '#c4bba7'))
+      if (p.low < 3.1) expect(Math.abs((p.left + p.right) / 2 - 3) - (p.right - p.left) / 2).toBeGreaterThanOrEqual(1.09)
   })
 })

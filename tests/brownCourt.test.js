@@ -74,7 +74,8 @@ test('the renovated court has six backboards, a dark lattice, no doubled bleache
   expect(diagonals).toBeGreaterThan(200)
   expect(braces).toBe(8)
   expect(header).toBe(true)
-  expect(triangles).toBeLessThanOrEqual(8750)
+  // Thirty-five round lamps and their housings take about 3,000 of these.
+  expect(triangles).toBeLessThanOrEqual(11000)
   expect(meshes).toBeLessThanOrEqual(15)
   court.light(1, false)
   court.light(0, true)
@@ -251,17 +252,42 @@ test('the suspended lamps light the underside of the vault across the court', ()
   }
 })
 
-test('bell shades keep the silhouette and the lit underside without the unseen roof-facing cap',()=>{
+test('round bell lamps hang below grey housings, with no unseen roof-facing cap',()=>{
   setup()
-  const lamp=court.scene.children.flatMap(group=>group.children).find(o=>o.material?.name==='light')
-  let down=0, up=0, wall=0
+  const meshes=court.scene.children.flatMap(group=>group.children)
+  const lamp=meshes.find(o=>o.material?.name==='light')
+  const { position, normal }=lamp.geometry.attributes
+  // The white shape read as an irregular polygon with six sides.
+  const bearings=new Set()
+  let down=0, up=0
   for(const i of lamp.geometry.index.array){
-    const ny=lamp.geometry.attributes.normal.getY(i)
+    const ny=normal.getY(i)
     if(ny<-.99) down++
     else if(ny>.99) up++
-    else wall++
+    const x=position.getX(i), z=position.getZ(i)
+    if(Math.hypot(x,z)>.2) bearings.add(Math.round(Math.atan2(x,z)*100))
   }
-  expect(down).toBe(18)
+  // -pi and pi are the same point on the seam.
+  expect(bearings.size).toBeGreaterThanOrEqual(12)
+  expect(down).toBeGreaterThanOrEqual(36)
   expect(up).toBe(0)
-  expect(wall).toBe(36)
+  const housing=court.scene.getObjectByName('lamp housing matte')
+  expect(housing.count).toBe(lamp.count)
+  lamp.geometry.computeBoundingBox()
+  housing.geometry.computeBoundingBox()
+  const shade=new Matrix4(), cap=new Matrix4()
+  for(let i=0;i<lamp.count;i++){
+    lamp.getMatrixAt(i,shade)
+    housing.getMatrixAt(i,cap)
+    const [x,y,z]=shade.elements.slice(12,15), [u,v,w]=cap.elements.slice(12,15)
+    expect([u,w]).toEqual([x,z])
+    // The ballast at the top of the housing is seated on the shade.
+    expect(v+housing.geometry.boundingBox.max.y-.12).toBeCloseTo(y+lamp.geometry.boundingBox.max.y,2)
+    // A metal rim shows around the lens from the floor.
+    const rim=v+housing.geometry.boundingBox.min.y
+    expect(rim).toBeLessThan(y+lamp.geometry.boundingBox.min.y)
+    expect(rim).toBeGreaterThan(y+lamp.geometry.boundingBox.min.y-.01)
+  }
+  expect(housing.geometry.boundingBox.max.x).toBeGreaterThan(lamp.geometry.boundingBox.max.x)
+  expect(housing.material.name).not.toBe('light')
 })

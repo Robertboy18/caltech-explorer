@@ -207,8 +207,8 @@ const hooks = {
           import { approaches } from './wayfinding/approaches'
           import { indoorTarget,roomPath } from './wayfinding/indoors'
           import { engine } from './wayfinding/engine'
-          import { catalog,nearby as nearRoom } from './interiors/interiors'
-          const roomsByDoor=catalog(data.roomFootprints,data.visits)
+          import { catalog as roomCatalog,nearby as nearRoom } from './interiors/interiors'
+          const roomsByDoor=roomCatalog(data.roomFootprints,data.visits)
           Object.assign(qa, {journey,clearance,approaches,engine,bikeBlocked,indoorTarget,roomPath,navigation,
             roomAt:(x,z)=>{const r=nearRoom(roomsByDoor,{x,z});return r && [r.code,r.name]},
             walkBlocked:(x,z)=>obstruction(buildingAt,wet,ground,x,z)||fleet.parked(x,z,.22)})

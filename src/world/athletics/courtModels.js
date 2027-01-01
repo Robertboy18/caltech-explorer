@@ -1,4 +1,5 @@
 import { brownWire } from './brownScreen'
+import { courtShelter } from './courtShelter'
 import { diamondScreens } from './diamondSeats'
 import { fields, goals } from './fields'
 import { fieldEquipment } from './southField'
@@ -12,7 +13,7 @@ export function tennis(scene, b, ground) {
   // A single alpha-blended mesh for the net cords and chain link.
   const wire = [],
     uv = []
-  function panel(x, z, X, Z, lo, hi, endHi = hi, scale = 12, endLo = lo) {
+  function panel(x, z, X, Z, lo, hi, endHi = hi, scale = 12, endLo = lo, square = false) {
     const a = ground(x, z),
       A = ground(X, Z),
       w = Math.hypot(x - X, z - Z) * scale
@@ -36,19 +37,17 @@ export function tennis(scene, b, ground) {
       a + hi,
       z,
     )
+    const right = (endHi - endLo) * scale,
+      left = (hi - lo) * scale
+    // Turning the diagonal weave 45 degrees gives a square knotted net.
+    const at = square ? (s, t) => [(s + t) / 2, (t - s) / 2] : (s, t) => [s, t]
     uv.push(
-      0,
-      0,
-      w,
-      0,
-      w,
-      (endHi - endLo) * scale,
-      0,
-      0,
-      w,
-      (endHi - endLo) * scale,
-      0,
-      (hi - lo) * scale,
+      ...at(0, 0),
+      ...at(w, 0),
+      ...at(w, right),
+      ...at(0, 0),
+      ...at(w, right),
+      ...at(0, left),
     )
   }
   function surface(x, z, w, d, color, lift = 0) {
@@ -154,8 +153,9 @@ export function tennis(scene, b, ground) {
             }
           }
           // Court-side seat slats, support and a cantilevered sun shade.
+          // Athletics pairs share one canopy on its own posts instead.
           for (let v of [-1.7, 1.7]) {
-            b.box(x, y + 1.18, z + v, 0.074, 2.36, 0.08, iron)
+            if (!s.shelters) b.box(x, y + 1.18, z + v, 0.074, 2.36, 0.08, iron)
             b.box(x + sign * 0.37, y + 0.25, z + v, 0.08, 0.5, 0.09, iron)
           }
           for (let k = 0; k < 4; k++)
@@ -169,6 +169,7 @@ export function tennis(scene, b, ground) {
               '#bd8955',
             )
           b.box(x + sign * 0.11, y + 0.8, z, 0.068, 0.31, 3.8, '#ae7344')
+          if (s.shelters) continue
           b.box(
             x + sign * 0.62,
             y + 2.41,
@@ -182,6 +183,7 @@ export function tennis(scene, b, ground) {
           )
           b.box(x + sign * 1.24, y + 2.21, z, 0.05, 0.18, 5.4, '#203a34')
         }
+        if (s.shelters) courtShelter(b, x, z, y)
       }
     }
   }
