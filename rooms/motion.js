@@ -13,7 +13,7 @@ import {
 import { validTurns } from '../src/together/protocol.js'
 import { diningLimit, flemingExit } from '../src/world/fleming/flemingPlan.js'
 import { hallLifts, techDoor } from '../src/world/hall/hallPlan.js'
-import { cannonHeight } from './objects.js'
+import { cannonHeight, cannonOnSpine } from './objects.js'
 import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/world/braun/braunSteps.js'
 import { cruise } from '../src/gameplay/momentum.js'
@@ -168,6 +168,11 @@ export function obstructed(a, b) {
     if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
   return false
 }
+
+// A step off the cannon starts inside the gun's footprint, so the sweep says
+// nothing about it. It still has to end on open ground.
+const offGunIntoSolid = (old, pose) =>
+  cannonOnSpine(old) !== undefined && stepBlocked(pose.x, pose.z)
 
 // Approach the station directly, or walk along the Mall before turning
 // across the paving. Keep a deterministic return trip for late joiners.
@@ -596,13 +601,16 @@ export function walkStep(s, p, pose, now, speed) {
   const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
   const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
   const d = distance(old, pose)
-  if (d > budget * speed + 0.03) return false
+  // The slack for rounding is a loan, paid back out of later time. Someone who
+  // owes can still turn on the spot.
+  if (d > Math.max(0, budget * speed + 0.03)) return false
   // The cannon's barrel is walked along, though its footprint is solid.
-  if (cannonHeight(s, pose, now) == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))
+  if (cannonHeight(s, pose, now) == null &&
+      (offGunIntoSolid(old, pose) || (!stepBlocked(old.x, old.z) && obstructed(old, pose))))
     return false
   if (blocksCar(s, p, old, pose, false)) return false
   p.lastMove = now
-  p.credit = Math.max(0, budget - d / speed)
+  p.credit = budget - d / speed
   return true
 }
 
@@ -685,6 +693,10 @@ export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
     if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    // A landing from flight, like a step off the cannon, may start over
+    // something solid. Wherever it began, it must not end inside.
+    if (deck == null && (offGunIntoSolid(old, pose) || (old.mode === 1 &&
+        (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? stepBlocked(pose.x,pose.z))))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
   const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)

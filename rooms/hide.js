@@ -398,7 +398,9 @@ export function roundStep(s, p, pose, now) {
     p.lastMove = now
   } else {
     const role = r.seekers.includes(p.id) ? gait.run : gait.walk
-    const pace = old.crouch && pose.crouch ? gait.crouch : role
+    // Standing up is paced as a crouch too, or changing stance in every other
+    // message would walk a crouched body at full speed.
+    const pace = old.crouch ? gait.crouch : role
     if (!walkStep(s, p, next, now, pace * leeway)) return false
     const deck = cannonHeight(s, next, now)
     if (deck != null) next = { ...next, y: cannonBase + deck }

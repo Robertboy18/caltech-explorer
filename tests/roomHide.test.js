@@ -226,7 +226,7 @@ test('speed is capped by role, and the seeker stands still while the others hide
   expect(Math.hypot(seeker.pose.x - post.x, seeker.pose.z - post.z)).toBeLessThan(0.2)
   expect(move(seeker, { ...seeker.pose, yaw: 1 }).event.type).toBe('move')
   expect(seeker.pose.yaw).toBe(1)
-  expect(walk(hider, 5, 1000)).toBe(0)
+  expect(walk(hider, 5, 1000, { crouch: false })).toBe(0)
   tick(times.hiding)
   expect(walk(hider, 5, 6000)).toBe(0)
   expect(walk(hider, 8, 4000)).toBeGreaterThan(3)
@@ -612,4 +612,42 @@ test('a player in a round can walk up the Fleming cannon', () => {
     }
   }
   expect(refused).toEqual([])
+})
+
+test('the rounding allowance is not had again with every step', () => {
+  const s = lobby(crypto.randomUUID(), 0)
+  const p = { id: 1, pose: at(-150.25, 178.5), lastMove: 0, credit: 0 }
+  // 18 steps a second for two seconds, each as long as one alone may be.
+  const step = 5.5 / 18 + 0.029
+  let gone = 0
+  for (let i = 1; i <= 36; i++) {
+    const next = at(p.pose.x + (i % 2 ? -step : step), p.pose.z)
+    if (walkStep(s, p, next, (i * 1000) / 18, 5.5)) {
+      p.pose = next
+      gone += step
+    }
+  }
+  expect(gone).toBeGreaterThan(8)
+  expect(gone).toBeLessThan(2 * 5.5 + 0.04)
+  // Turning on the spot is never too fast, whatever is still owed.
+  p.credit = 0
+  expect(walkStep(s, p, at(p.pose.x + 0.029, p.pose.z), p.lastMove, 2.75)).toBe(true)
+  expect(walkStep(s, p, p.pose, p.lastMove, 11)).toBe(true)
+})
+
+test('standing up in every other message does not lend a crouched walk speed', () => {
+  const { people, seek, move, walk } = rig(2)
+  const [, hider] = people
+  seek()
+  // An honest change of stance in mid-stride is not turned back.
+  expect(walk(hider, 2.5, 2000, { crouch: true })).toBe(0)
+  expect(walk(hider, 5, 1000, { crouch: false })).toBe(0)
+  expect(walk(hider, 2.5, 1000, { crouch: true })).toBe(0)
+  let corrected = 0
+  for (let i = 0; i < 40; i++) {
+    const x = hider.pose.x + (i % 8 < 4 ? -0.5 : 0.5)
+    const result = move(hider, { ...hider.pose, x, crouch: i % 2 === 0 })
+    if (result.event.type === 'correct') corrected++
+  }
+  expect(corrected).toBeGreaterThan(5)
 })

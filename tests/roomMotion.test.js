@@ -1,12 +1,12 @@
 import { test, expect } from 'vitest'
-import { acceptMove, advanceMotion, talkTo, studentPosition } from '../rooms/motion.js'
+import { acceptMove, advanceMotion, talkTo, studentPosition, walkStep } from '../rooms/motion.js'
 import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
-import { tickObjects } from '../rooms/objects.js'
-import { ground, routes, staticBlock } from '../rooms/playfield.js'
+import { tickObjects, cannonHeight } from '../rooms/objects.js'
+import { ground, routes, staticBlock, cannonBase } from '../rooms/playfield.js'
 import { applyFall, studentAt } from '../src/together/movement.js'
 import { lectureHeight } from '../src/world/lectures/lectureTiers.js'
-import { helperDelay } from '../src/gameplay/roomRules.js'
+import { helperDelay, cannonX, cannonZ, cannonAngle } from '../src/gameplay/roomRules.js'
 
 function setup() {
   const a = { id: 1 }
@@ -407,4 +407,47 @@ test('each new hour reaches the room, so the crowd changes with it', () => {
   expect(advanceMotion(s, 2000)).toBe(true)
   expect(world.motion.hour).toBe(8)
   expect(routes.filter((r) => studentPosition(world.motion, r.id, 2000)).length).toBeGreaterThan(before)
+})
+
+test('a flight does not come down inside something solid', () => {
+  const { a, b, move, pose } = setup()
+  const over = (x, z) => ({ ...pose(x, z, 1), y: ground(x, z) + 39 })
+  expect(staticBlock(-18, 17)).toBe(true)
+  expect(staticBlock(-18, 15)).toBe(false)
+  expect(move(a, over(-18, 17), 0, true).pose).toBeTruthy()
+  for (const mode of [0, 2]) expect(move(a, pose(-18, 17, mode), 300).pose).toBeNull()
+  // Coming down beside it, from over the roof or the open, is still a landing.
+  expect(move(a, pose(-18, 15), 400).pose).toBeTruthy()
+  expect(move(a, over(-18, 15), 500).pose).toBeTruthy()
+  expect(move(a, pose(-18, 15), 700).pose).toBeTruthy()
+  // So is coming down on an upper walk, over ground that is solid underneath.
+  expect(staticBlock(53.5, -287.6)).toBe(true)
+  expect(move(b, over(53.5, -287.6), 0, true).pose).toBeTruthy()
+  const upper = { ...pose(53.5, -287.6), y: ground.westDeck.base + 4.13 }
+  expect(move(b, upper, 300).pose).toEqual(upper)
+})
+
+test('stepping off the cannon does not leave anyone inside something solid', () => {
+  const { s, a, move, pose } = setup()
+  // `u` to the side of the gun and `v` back along it.
+  const gun = (u, v) => {
+    const c = Math.cos(cannonAngle), n = Math.sin(cannonAngle)
+    const at = pose(cannonX + v * n + u * c, cannonZ + v * c - u * n)
+    const deck = cannonHeight(s, at, 0)
+    return deck === undefined ? at : { ...at, y: cannonBase + deck }
+  }
+  const on = gun(0, 0), beside = gun(-0.6, 0)
+  expect(cannonHeight(s, on, 0)).toBeDefined()
+  expect(cannonHeight(s, beside, 0)).toBeUndefined()
+  for (const at of [on, beside]) expect(staticBlock(at.x, at.z)).toBe(true)
+  expect(move(a, on, 0, true).pose).toEqual(on)
+  expect(move(a, beside, 300).pose).toBeNull()
+  expect(walkStep(s, { id: 9, pose: on, credit: 0.5 }, beside, 300, 5.5)).toBe(false)
+  // Further back the way off is open ground.
+  const end = gun(0, 2), clear = gun(-1, 2)
+  expect(cannonHeight(s, clear, 0)).toBeUndefined()
+  expect(staticBlock(clear.x, clear.z)).toBe(false)
+  expect(walkStep(s, { id: 9, pose: end, credit: 0.5 }, clear, 300, 5.5)).toBe(true)
+  expect(move(a, end, 600, true).pose).toEqual(end)
+  expect(move(a, clear, 900).pose).toEqual(clear)
 })
