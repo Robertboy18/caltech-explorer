@@ -433,6 +433,7 @@ export function walkers(
       if (p.period !== period) p.offset = 0
       const pass = vehicle === 'walk' || (bike && Math.abs(player.pedalSpeed || 0) <= 6)
       const gap = bike ? 1.31 : .74
+      let waiting = false
       if (!walking && !p.fall && pass && p.period === period && !away) {
         const along = (player.x-X)*dx + (player.z-Z)*dz
         const side = (player.x-X)*dz - (player.z-Z)*dx
@@ -443,13 +444,33 @@ export function walkers(
         const stride = Math.min(.12,(time-p.time)*.0016)
         const offset = p.offset + Math.max(-stride,Math.min(stride,goal-p.offset))
         if (offset || p.offset) {
-          const a = X + dz*offset, c = Z - dx*offset
-          if (!obstruction(at,wet,ground,a,c) && !ground.railBlocked?.(a,c,.31) &&
-              Math.abs(ground(a,c)-ground(X,Z)) < .18) {
-            p.offset = offset
-            X = a
-            Z = c
-          } else p.offset = 0
+          // Whether there is room this far aside of a point on the footway.
+          const fits = (lx, lz, aside) => {
+            const a = lx + dz*aside, c = lz - dx*aside
+            return !obstruction(at,wet,ground,a,c) && !ground.railBlocked?.(a,c,.31) &&
+              Math.abs(ground(a,c)-ground(lx,lz)) < .18
+          }
+          // Beside a post or a rail, don't jump back onto the footway. Walk
+          // on at the same distance, a stride nearer, or a stride further out
+          // if that is still within passing distance.
+          const hand = Math.sign(p.offset), reach = Math.abs(p.offset)
+          const back = hand * Math.max(0, reach - stride)
+          const out = hand * Math.max(reach, Math.min(gap, reach + stride))
+          let next = [offset, p.offset, back, out].find(v => fits(X, Z, v))
+          if (next === undefined && p.offset) {
+            // No way on yet, so stop where they got to and edge back there.
+            const { u } = paceRoute(p, step - (time-p.time)*.001*p.speed, length)
+            const a = x + dx*u, c = z + dz*u
+            if (fits(a, c, back)) {
+              waiting = true
+              next = back
+              X = a
+              Z = c
+            }
+          }
+          p.offset = next ?? 0
+          X += dz*p.offset
+          Z -= dx*p.offset
         }
       } else if (!p.fall) p.offset = 0
       if (!p.fall && travel && (bike || vehicle === 'cart') &&
@@ -494,10 +515,11 @@ export function walkers(
           X = p.X
           Z = p.Z
         } else if (!walking && p.period === period && !away && time > p.time) {
+          if (waiting) p.delay = (p.delay || 0) + time-p.time
           // A person can sidestep to let a visitor pass while waiting at
           // the end of a route. Animate feet even when forward pace is zero.
           const lateral = Math.abs((X - p.X) * dz - (Z - p.Z) * dx)
-          gait = Math.min(1, Math.max(pace, lateral * 1000 / ((time - p.time) * p.speed)))
+          gait = Math.min(1, Math.max(waiting ? 0 : pace, lateral * 1000 / ((time - p.time) * p.speed)))
         }
       }
       p.period = period
