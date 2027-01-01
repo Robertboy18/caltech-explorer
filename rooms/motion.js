@@ -1,5 +1,6 @@
 import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/gameplay/northLevels.js'
 import { advanceBuddy } from './buddies.js'
+import { wait } from '../src/gameplay/buddy.js'
 import { worldHour } from './clock.js'
 import {
   ground,
@@ -84,7 +85,9 @@ export function advanceMotion(s, now) {
     if (task.until > now) {
       if (task.kind !== 'talk') continue
       const p = s.players.find((p) => p.id === task.owner && !p.until)
-      if (p?.pose && !p.pose.room && p.pose.mode === 0 && distance(p.pose, task) < 7) continue
+      // Visitors talk on foot or from a bike, not from the air or a cart.
+      if (p?.pose && !p.pose.room && p.pose.mode !== 1 && !boarded(s, p.id) &&
+          distance(p.pose, task) < 7) continue
     }
     endTask(record, now)
     changed = true
@@ -523,6 +526,7 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
       } else {
         const data = (motion.students[id] ??= {})
         if (data.task) endTask(data, now)
+        if (data.buddy) wait(data.buddy, now)
         data.task = { ...event, period: motion.period, kind: 'fall', until: now + recoveryTime }
       }
       changed = true

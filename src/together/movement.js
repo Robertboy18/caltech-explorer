@@ -198,7 +198,8 @@ export function applyFall(p, mode, motion, id, now) {
 // (conversation, lifting the cannon, a collision) need to travel over the wire.
 export function studentAt(person, route, moved, period, now, record, hour) {
   const task = record?.task
-  if(record?.buddy && task?.kind!=='fall'){
+  // A fall that has run out may reach this screen before the room clears it.
+  if(record?.buddy && !(task?.kind==='fall' && now<task.until)){
     const view=buddyAt(record.buddy,now)
     if(task?.kind==='talk')view.yaw=task.yaw
     return view
@@ -241,7 +242,8 @@ export function studentAt(person, route, moved, period, now, record, hour) {
       dz = b.z - a.z
     view.x = a.x + weight * dx
     view.z = a.z + weight * dz
-    view.step += length
+    // The legs cycle with the distance walked, which grows on the way back too.
+    view.step += now > task.arriveAt ? 2 * (first + second) - length : length
     view.helping = t === 1
     view.gait = view.helping ? 0 : 1
     view.yaw = view.helping ? task.yaw : Math.atan2(dx, dz) + (now > task.arriveAt ? Math.PI : 0)
