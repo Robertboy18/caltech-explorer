@@ -131,7 +131,8 @@ export function oliveCards(rand) {
 
 // Narrow grey leaves in pairs along thin shoots, with sky between them.
 export function oliveSpray(c, random) {
-  const pigment = ['#485046','#5b6457','#727b6b','#88907f','#9ca392','#afb5a5','#c1c6b8']
+  // Silver-green, as in the footage. Paler tips read as frost.
+  const pigment = ['#323b2c','#414b37','#525d44','#636e52','#747e62','#868e73','#979e84']
   function leaf(x, y, heading) {
     const long = 6 + random() * 5, short = 1.7 + random() * 1.1
     const u = x + Math.sin(heading) * long, v = y - Math.cos(heading) * long
