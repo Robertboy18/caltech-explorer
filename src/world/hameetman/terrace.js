@@ -38,15 +38,28 @@ export const patioTrees = [
 const averyShade = Array(4).fill('#276458')
 const averyWood = ['#6b4635', '#674432', '#7b5140', '#875744']
 
+// Four chairs to a table, none pushed in quite the same. The sitter faces
+// against `angle`, toward the table.
+function tableChairs([x, z, , a], i) {
+  return Array.from({ length: 4 }, (_, j) => {
+    const theta = a + (j * Math.PI) / 2
+    const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
+    return {
+      table: i,
+      x: x + offset * Math.sin(theta),
+      z: z + offset * Math.cos(theta),
+      angle: theta + 0.144 * Math.sin(3.58 * i + 5.17 * j),
+    }
+  })
+}
+export const terraceSeats = (layout = terraceTables) => layout.flatMap(tableChairs)
+
 export function terrace({ table, chair, shade }, layout = terraceTables) {
   const palette = layout === averyTables ? averyWood : patioTeak
-  for (const [i, [x, z, cover, a]] of layout.entries()) {
+  for (const [i, spot] of layout.entries()) {
+    const [x, z, cover, a] = spot
     table(x, z, a, palette)
-    for (let j = 0; j < 4; j++) {
-      const theta = a + (j * Math.PI) / 2
-      const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
-      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), palette)
-    }
+    for (const seat of tableChairs(spot, i)) chair(seat.x, seat.z, seat.angle, palette)
     if (cover) shade(x, z, a)
   }
 }

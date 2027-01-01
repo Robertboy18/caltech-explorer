@@ -5,21 +5,24 @@ import { patioTeak, teakFrame, teakTop } from './commons'
 const teak = { frame: teakFrame, top: teakTop, boards: patioTeak }
 const alloy = { frame: '#aeb8b9', top: '#959d9e', boards: ['#8b9697', '#939d9e', '#899395'] }
 
+// Where the chairs stand. A sitter faces against `angle`, toward the table.
+export function metalSeats(x, z, square = false) {
+  const count = square ? 4 : 3
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (2 * Math.PI * i) / count + (square ? 0 : 0.3)
+    return { x: x + 0.79 * Math.sin(angle), z: z + 0.79 * Math.cos(angle), angle }
+  })
+}
+
 export function metalTable(b, ground, x, z, square = false, finish = teak) {
   const { frame, top, boards } = finish
-  const count = square ? 4 : 3,
-    tau = Math.PI * 2
-
   const y = ground(x, z)
   if (square) b.box(x, y + 0.74, z, 0.89, 0.045, 0.89, top)
   else b.cyl(x, y + 0.74, z, 0.46, 0.045, top)
   b.cyl(x, y + 0.37, z, 0.043, 0.74, frame)
   b.cyl(x, y + 0.018, z, 0.25, 0.045, frame)
-  for (let i = 0; i < count; i++) {
-    const a = (tau * i) / count + (square ? 0 : 0.3)
-    const u = x + 0.79 * Math.sin(a),
-      v = z + 0.79 * Math.cos(a),
-      base = ground(u, v)
+  for (const { x: u, z: v, angle: a } of metalSeats(x, z, square)) {
+    const base = ground(u, v)
     const part = (l, h, d, w, H, D, color = frame) =>
       b.box(
         u + l * Math.cos(a) + d * Math.sin(a),
