@@ -4,6 +4,12 @@ export const southEntry = -81.48
 export const eastWall = -167.34
 export const southReturn = -79.885
 export const northCurve = x => -114.62 + 1.27 * Math.cos(((x + 204.76) * Math.PI) / 6.07)
+// The north corner of the Wilson end leans back as it rises, which gives the
+// prow seen from the street. The screen beside it follows and dies out at
+// `east`, on a bay line. The 3 m lean at the roof is an estimate.
+export const prow = { west: -215.52, east: -204.8, lean: 0.17 }
+export const prowLean = (x, v) =>
+  prow.lean * v * Math.min(1, Math.max(0, (prow.east - x) / (prow.east - prow.west)))
 export const seating = [[-169.65,-82.6],[-169.65,-78.6],[-168.3,-74.9],[-164.5,-75.3]]
 
 export function resnickOpen(x,z) {

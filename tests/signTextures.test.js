@@ -144,18 +144,12 @@ test('flat facade labels use one quad and curved inscriptions retain their full 
   const all=signs()
   const curves=all.filter(({geometry})=>geometry.parameters.widthSegments>1)
   const titles=curves.map(m=>painted.find(p=>p.canvas===m.material.map.image).args[0])
-  expect(titles.sort()).toEqual(['LIBRARY','RESNICK SUSTAINABILITY CENTER','SHERMAN FAIRCHILD'])
+  expect(titles.sort()).toEqual(['LIBRARY','SHERMAN FAIRCHILD'])
   for(const mesh of curves) {
     const p=mesh.geometry.attributes.position
     expect(p.count).toBe(98)
-    if(mesh.position.x===0) {
-      // The central letters must follow the curved facade, not the chord.
-      const mid=(p.getZ(0)+p.getZ(48))*.5
-      expect(Math.abs(p.getZ(24)-mid)).toBeGreaterThan(.2)
-    } else {
-      expect(mesh.position.x).toBeCloseTo(36.64,1)
-      expect(p.getY(24)-p.getY(0)).toBeGreaterThan(.06)
-    }
+    expect(mesh.position.x).toBeCloseTo(36.64,1)
+    expect(p.getY(24)-p.getY(0)).toBeGreaterThan(.06)
   }
   for(const mesh of all.filter(m=>!curves.includes(m))) {
     expect(mesh.geometry.index.count).toBe(6)

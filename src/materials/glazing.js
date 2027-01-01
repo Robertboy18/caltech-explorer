@@ -111,7 +111,7 @@ const surface = new Set([
 const finishes = new Map([...surface].map((c) => [c, 1]))
 for (const c of patioTeak) finishes.set(c, 21)
 // Satin door frames share the metal atlas without the weathering on exposed zinc.
-for (const c of ['#c6c8c4', '#bbb9b1']) finishes.set(c, 22)
+for (const c of ['#c6c8c4', '#bbb9b1', '#9fabb9']) finishes.set(c, 22)
 for (const c of [
   '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
   '#7c534c', '#6f4943', // Muted mahogany sheets on Chen.

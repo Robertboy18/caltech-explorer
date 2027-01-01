@@ -25,7 +25,6 @@ import { flightScreen } from '../galcit/flightScreen'
 import { flightBridge } from '../galcit/flightLabPlan'
 import { firestoneFront } from '../galcit/oliveLabs'
 import { hillSigns } from '../athenaeum/eastCourts'
-import { wilsonRim } from '../resnick/resnickPlan'
 import { broadPatio } from '../grounds/metalTable'
 import { northSign } from '../annenberg/annenberg'
 import { athletics } from '../athletics/athletics'
@@ -482,15 +481,6 @@ export function details(scene, b, ground, data, deck) {
     steel,
     0.56,
   )
-  // Bend a single transparent lettering strip along the planter coping.
-  const label=sign(-228.5,-113.5,0,9,'RESNICK SUSTAINABILITY CENTER',PI,null,'#faf8ee',.7,false,48)
-  label.position.set(0,0,0)
-  label.rotation.y=0
-  const positions=label.geometry.attributes.position
-  for(let i=0;i<positions.count;i++){
-    const [x,z]=wilsonRim(positions.getX(i),9.61)
-    positions.setXYZ(i,x,3.39+positions.getY(i),z)
-  }
   sign(
     138.95,
     67.872,
