@@ -2,7 +2,7 @@ import * as T from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { Batch } from '../src/engine/build'
 import { createContacts } from '../src/gameplay/contacts'
-import { center, level, pitch, radius, spring, z0 } from '../src/world/hall/galleryPlan'
+import { center, level, pitch, radius, spring, timber as beams, z0 } from '../src/world/hall/galleryPlan'
 import { mallArcade } from '../src/world/hall/mall'
 import { stepIndex } from '../src/gameplay/stairs'
 
@@ -81,7 +81,7 @@ describe('Beckman Mall arcade front', () => {
       const bay = Math.max(-3, Math.min(3, Math.round(across / pitch)))
       const u = across - bay * pitch
       // Start above the capitals and stop below the coping.
-      for (const { y, hit } of column(center + across, range(4.21, 6.5, 0.083))) {
+      for (const { y, hit } of column(center + across, range(4.21, 6.9, 0.083))) {
         const r = Math.hypot(u, y - springY)
         const onTrim = r > radius + 0.01 && r < 1.815
         if (!onTrim && r < 1.84) continue
@@ -120,28 +120,30 @@ describe('Beckman Mall arcade front', () => {
         }
   })
 
-  it('ends in one slim coping with the original top and footprint', () => {
+  it('ends in one slim coping over both walls, with the north face unmoved', () => {
     for (const across of range(-14.3, 14.3, 0.613))
-      for (const { hit } of column(center + across, [6.53, 6.58, 6.63]))
+      for (const { hit } of column(center + across, [7.3, 7.35, 7.4]))
         expect(hit?.z).toBeCloseTo(z0 - 1.32, 4)
     const copings = boxes.filter(([, , , w]) => w === 28.7)
     expect(copings).toHaveLength(1)
     const [x, y, z, , h, d] = copings[0]
-    expect([x, z, d]).toEqual([center, z0, 2.64])
-    expect(y - h / 2).toBeCloseTo(6.51, 6)
-    expect(y + h / 2).toBeCloseTo(6.64, 6)
+    expect(x).toBe(center)
+    expect(z).toBeCloseTo(z0 + 0.3, 6)
+    expect(d).toBeCloseTo(3.24, 6)
+    expect(y - h / 2).toBeCloseTo(7.28, 6)
+    expect(y + h / 2).toBeCloseTo(7.41, 6)
   })
 
   it('keeps every timber at its height with both ends behind the stucco', () => {
     const timbers = boxes.filter(
-      ([, , z, w, , , c]) => c === timber && w === 0.17 && Math.abs(z - z0) < 0.1,
+      ([, , z, w, , , c]) => c === timber && w === 0.17 && Math.abs(z - z0 - beams.z) < 0.1,
     )
     expect(timbers).toHaveLength(27)
     for (const [i, [x, y, z, , h, d]] of timbers.entries()) {
       expect(x).toBeCloseTo(center + ((i - 13) * pitch) / 4, 6)
-      expect(y - h / 2).toBeCloseTo(5.53, 6)
+      expect(y - h / 2).toBeCloseTo(5.86, 6)
       expect(z - d / 2).toBeGreaterThan(wall + 0.03)
-      expect(z + d / 2).toBeLessThan(z0 + 1.15 - 0.03)
+      expect(z + d / 2).toBeLessThan(z0 + 1.75 - 0.03)
     }
   })
 })

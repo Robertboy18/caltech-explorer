@@ -1,5 +1,6 @@
 import { facade } from '../kit/campus'
-import { northCurve as north, westGlass, southEntry, eastWall, southReturn, wilsonRim, seating } from './resnickPlan'
+import { northCurve as north, westGlass, southEntry, eastWall, southReturn, wilsonRim, seating, prow, prowLean } from './resnickPlan'
+import { resnickLettering } from './resnickLettering'
 import { grasses, table } from '../grounds/commons'
 const { PI } = Math
 const frame = '#303b40',
@@ -15,7 +16,14 @@ export function resnick(b, glass, o, ground) {
   function gallery(left, right, side, edge, front) {
     const N = Math.round((right - left) / 1.33),
       w = (right - left) / N
-    const surface = (x, v, s = 0) => [x, y + v, edge(x) + side * s]
+    // Only the north screen leans, at its Wilson corner.
+    const lean = (x, v) => (side < 0 ? prowLean(x, v) : 0)
+    const surface = (x, v, s = 0) => [x, y + v, edge(x) + side * s + lean(x, v)]
+    // An upright member which follows the leaning screen.
+    const post = (x, lo, hi, z, w, d, c) => {
+      const run = lean(x, hi) - lean(x, lo)
+      box(x, (lo + hi) / 2, z + (lean(x, hi) + lean(x, lo)) / 2, w, Math.hypot(hi - lo, run), d, c, 0, 0, Math.atan2(run, hi - lo))
+    }
     const point = (i, v, s = 0) => surface(left + i * w, v, s)
     for (let i = 0; i < N; i++) {
       const x = left + i * w,
@@ -24,15 +32,7 @@ export function resnick(b, glass, o, ground) {
       const lo = point(i, groundFloor),
         hi = point(i + 1, groundFloor)
       glass.quad(lo, hi, point(i + 1, 17.49), point(i, 17.49), '#517383')
-      box(
-        x,
-        (17.58 + groundFloor) / 2,
-        edge(x),
-        0.065,
-        17.58 - groundFloor,
-        0.17,
-        frame,
-      )
+      post(x, groundFloor, 17.58, edge(x), 0.065, 0.17, frame)
       for (let v of [3.2, 4.31, 7.45, 8.69, 11.91, 13.07, 16.34, 17.51]) {
         if (v < groundFloor) continue
         b.quad(
@@ -63,7 +63,8 @@ export function resnick(b, glass, o, ground) {
       }
       if (i % 3 === 1 && i + 2 <= N) {
         // Solid glulam braces with steel shoes follow the local chord.
-        const z = edge(x)-side*.76, dx = 1.62, dz = edge(x+dx)-edge(x)
+        // Braces stay behind the glass where it leans.
+        const z = edge(x)-side*.76+lean(x,17.4), dx = 1.62, dz = edge(x+dx)-edge(x)
         const run = Math.hypot(dx,dz), yaw = Math.atan2(-dz,dx)
         box(x,(groundFloor+17.4)/2,z,.29,17.4-groundFloor,.34,timber)
         for (let j=groundFloor ? 1 : 0; j<4; j++) {
@@ -74,7 +75,7 @@ export function resnick(b, glass, o, ground) {
         }
       }
       if (groundFloor === 0)
-        box(x, 1.82, edge(x) - side * 0.185, 0.092, 4.97, 0.16, frame)
+        post(x, -0.665, 4.305, edge(x) - side * 0.185, 0.092, 0.16, frame)
     }
     // Each blade runs across several curved bays. Model both its silver edge
     // and its shaded return so the facade reads in oblique views.
@@ -147,11 +148,12 @@ export function resnick(b, glass, o, ground) {
     -79.65 +
     8.56 / (1 + Math.exp(-(x + 172.7) * 1.17)) +
     0.71 * Math.sin((x + 175) * 0.78)
-  gallery(-215.52, -167.33, -1, north, () => false)
+  // The prow is glazed to the ground.
+  gallery(prow.west, -167.33, -1, north, (x) => x < prow.east)
   gallery(-211.6, join, 1, south, (x) => x < -202)
   // End walls and recessed entrances.
+  prowEnd(b, y)
   for (let [x, a, z, Z] of [
-    [-215.56, -PI / 2, north(-215.52), -85.5],
     [-167.3, PI / 2, north(-167.33), -107.1],
     [-211.68, -PI / 2, -86, south(-211.6)],
   ]) {
@@ -205,21 +207,15 @@ export function resnick(b, glass, o, ground) {
       bay(x+i*dx,z+i*dz,x+(i+1)*dx,z+(i+1)*dz)
     }
   }
-  for(const z of [-111.8,mid+1.65])
-    box(westX-.33,2.2,z,.48,4.33,.13,'#ebece7')
-  row(westX,start,westX,-111.46,2)
+  box(westX-.33,2.2,mid+1.65,.48,4.33,.13,'#ebece7')
+  // A slanted pier closes the prow beside the lobby door.
+  box(westX-.33,2.17,-111.75,.48,Math.hypot(4.33,.9),.24,trim,0,0,Math.atan2(.9,4.33))
+  const inner = start + prow.lean * 4.36
+  b.quad([westX,y,start],[westX,y,inner],[westX,y+4.36,inner],[westX,y+4.36,inner],'#415c6b')
+  row(westX,inner,westX,-111.46,2)
   bay(westX,-111.46,westX,-108.74,true)
   row(westX,-108.74,westX,mid-1.36,6)
-  // The blades turn onto Wilson. Clip their feet above both door bays.
-  for(let base=start;base<-85.5+6.4;base+=1.05){
-    for(const [lo,hi,bottom] of [[start,-111.8,.16],[-111.8,mid+1.65,4.33],[mid+1.65,-85.5,.16]]){
-      const a=Math.max(bottom,(base-hi)*2.73), end=Math.min(17.49,(base-lo)*2.73)
-      if(end<=a) continue
-      const pt=(h,d,w=0)=>[westX-d,y+h,base-h/2.73+w]
-      b.quad(pt(a,.14),pt(end,.14),pt(end,.55),pt(a,.55),'#a7b3b7')
-      b.quad(pt(a,.55),pt(end,.55),pt(end,.55,.16),pt(a,.55,.16),'#f3f6f4')
-    }
-  }
+  prowFins(b, y, start)
   bay(westX,mid-1.36,westX,mid+1.36,true)
   row(westX,mid+1.36,westX,-85.5,9)
   // Bring both returns up to the south entrance, leaving the covered walk clear.
@@ -237,7 +233,7 @@ export function resnick(b, glass, o, ground) {
   }
   curve(westGlass,-179.35,1)
   bay(-179.35,north(-179.35),-181.75,north(-181.75),true)
-  curve(-181.75,-215.52,25)
+  curve(-181.75,prow.east,17)
   // Photographed foyer stair, glass balustrade and wood baffles. Estimated
   // placement behind the north glass keeps the public passage clear.
   box(-188.3,.01,-110.38,19.7,.095,5.84,'#a6a099')
@@ -275,6 +271,7 @@ export function resnick(b, glass, o, ground) {
   box(coreX,1.7,southReturn,coreWidth+.12,4.7,.12,white)
   for(const [x,z] of seating) table(b,x,ground(x,z),z)
   wilsonSteps(b,y)
+  resnickLettering(b)
   for (let [x, z, w, d] of [
     [-201, -116.55, 18, 1.65],
     [-188, -115.9, 6, 1.61],
@@ -283,6 +280,59 @@ export function resnick(b, glass, o, ground) {
     [-166, -68, 3, 2.1],
   ])
     grasses(b, ground, x, z, w, d, 95)
+}
+
+// The Wilson end of the screen, cut back where the north corner leans.
+function prowEnd(b, y) {
+  const x = -215.56,
+    south = -85.5,
+    first = north(prow.west),
+    edge = (v) => first + prow.lean * v
+  const sheet = (X, lo, hi, color) =>
+    b.quad([X, y + lo, edge(lo)], [X, y + lo, south], [X, y + hi, south], [X, y + hi, edge(hi)], color)
+  for (let j = 1; j < 4; j++) {
+    sheet(x - 0.04, j * 4.36 + 0.02, j * 4.36 + 4.32, '#527483')
+    sheet(x - 0.1, j * 4.36, j * 4.36 + 0.13, frame)
+  }
+  for (let z = first + 1.41; z < south; z += 1.41) {
+    const top = Math.min(17.45, (z - first) / prow.lean)
+    if (top > 4.4) b.box(x - 0.134, y + (4.3 + top) / 2, z, 0.147, top - 4.3, 0.079, frame)
+  }
+  // The silver arris of the leaning corner.
+  const rise = 17.55
+  b.box(x - 0.14, y + rise / 2, edge(rise / 2), 0.34, Math.hypot(rise, prow.lean * rise), 0.26, trim, 0, 0, Math.atan(prow.lean))
+}
+
+// The blades turn onto Wilson. They fan from nearly upright at the leaning
+// corner to slack farther south, and a few cross them low on the prow. Only
+// the prow carries them to the ground. Slopes are estimates.
+function prowFins(b, y, start) {
+  const x = -215.6,
+    south = -85.5,
+    door = -111.8
+  // Heights at which a blade base - q h keeps inside every limit.
+  function blade(base, q, top) {
+    for (const [lo, hi, foot] of [[-Infinity, door, 0.16], [door, south, 4.33]]) {
+      let a = foot, end = top
+      // Each limit reads c + m h >= 0: both sides of the bay, then the corner.
+      for (const [c, m] of [[base - lo, -q], [hi - base, q], [base - start, -q - prow.lean]]) {
+        if (!Number.isFinite(c)) continue
+        if (m > 1e-6) a = Math.max(a, -c / m)
+        else if (m < -1e-6) end = Math.min(end, -c / m)
+        else if (c < 0) end = a
+      }
+      if (end - a < 0.3) continue
+      const pt = (h, d, w = 0) => [x - d, y + h, base - q * h + w]
+      const face = q > 0 ? 0.55 : 0.49
+      b.quad(pt(a, 0.14), pt(end, 0.14), pt(end, face), pt(a, face), '#a7b3b7')
+      b.quad(pt(a, face), pt(end, face), pt(end, face, 0.16), pt(a, face, 0.16), '#f3f6f4')
+    }
+  }
+  for (let base = start; base < south + 9; base += 1.05) {
+    const t = Math.min(1, Math.max(0, (base - start) / 18))
+    blade(base, 0.1 + 0.42 * t, 17.49)
+  }
+  for (let i = 0; i < 4; i++) blade(start + 0.15 + 0.9 * i, -0.4, 6.6 - 0.5 * i)
 }
 
 

@@ -1,5 +1,6 @@
 // Tiled west stair of the Beckman Mall arcade, with its two handrails and
 // the lantern in the bay behind it. mallArcade still owns the four treads.
+import { level, timber, top } from './galleryPlan'
 export const westTile = '#a45336'
 const nose = '#d9c4a5',
   joint = '#cb8968',
@@ -101,7 +102,7 @@ function handrail(b, x) {
 
 function pendant(b) {
   const z = 55,
-    beam = 5.53,
+    beam = level + timber.y - timber.h / 2,
     cap = 5.2,
     link = 0.075
   for (let i = 0; i < 5; i++) {
@@ -113,7 +114,7 @@ function pendant(b) {
   b.cyl(x0, 4.83, z, 0.14, 0.5, '#ffd698')
   b.cyl(x0, 4.56, z, 0.12, 0.04, iron)
   // Continue the contact to the roof so nothing lands on the lantern.
-  b.steps?.solids.circle(x0, z, 0.14, 4.54, 6.64)
+  b.steps?.solids.circle(x0, z, 0.14, 4.54, level + top)
 }
 
 export function galleryWest(b) {

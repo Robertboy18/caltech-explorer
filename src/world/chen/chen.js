@@ -4,6 +4,7 @@ import { lamp } from '../grounds/walkDetails'
 import { grasses, table, teakFrame, umbrellaOrange } from '../grounds/commons'
 import { facade } from '../kit/campus'
 import { chenSeating } from './chenSeating'
+import { northFace, stakes, westFace } from './chenCladding'
 const ink = '#333738',
   beam = '#817d72',
   cap = '#bbb8ab'
@@ -40,7 +41,7 @@ export function chen(b, o, ground, glass) {
   wing(-176.58, -292.16, 79.15, 31.4, 2.66)
   wing(-199.5, -326.45, 30.9, 37.48)
   wing(-135, -298.92, 4.28, 18)
-  function elevation(x, z, a, len, overhang, entry = false) {
+  function elevation(x, z, a, len, overhang, entry = false, skin) {
     const { box, pt } = facade(b, x, y, z, a)
     const n = Math.round(len / 1.54),
       w = len / n
@@ -63,7 +64,9 @@ export function chen(b, o, ground, glass) {
       entry ? 3.65 : 2.45,
       '#665341',
     )
-    for (let i = 0; i < n; i++) {
+    // A face with its own cladding replaces the usual glass bays.
+    if (skin) skin({ box, pt }, len, a)
+    else for (let i = 0; i < n; i++) {
       const u = -len / 2 + i * w
       const tint = ['#276c71', '#466875', '#315565', '#4e7783', '#28424b'][
         i % 5
@@ -136,7 +139,8 @@ export function chen(b, o, ground, glass) {
         }
       }
     }
-    for (const h of [5.1, 10.11, 15.29]) box(0, h, 0.22, len, 0.177, 0.35, ink)
+    for (const h of skin ? [5.1, 15.29] : [5.1, 10.11, 15.29])
+      box(0, h, 0.22, len, 0.177, 0.35, ink)
     box(0, 15.96, overhang, len + 0.28, 0.22, 0.19, cap)
     for (let i = 0; i <= Math.ceil(len / 2.85); i++) {
       const u = len * (i / Math.ceil(len / 2.85) - 0.5)
@@ -149,8 +153,11 @@ export function chen(b, o, ground, glass) {
   elevation(-176.58, -276.46, 0, 79.15, 6.33, true)
   elevation(-216.16, -292.16, -PI / 2, 31.4, 3.65)
   westEntrance(b, ground, y)
-  elevation(-214.97, -326.45, -PI / 2, 37.48, 3.65)
-  elevation(-199.5, -345.19, PI, 30.91, 3.86)
+  elevation(-214.97, -326.45, -PI / 2, 37.48, 3.65, false, westFace)
+  elevation(-199.5, -345.19, PI, 30.91, 3.86, false, (f, len, a) =>
+    northFace(b, f, len, a),
+  )
+  stakes(b, ground)
   // Distances run from the east corner towards the court, then north
   // along the return. Copper bay widths are estimates from the three views.
   function court(x, z, a, len, bands, end = false) {

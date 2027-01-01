@@ -147,6 +147,7 @@ import { bechtel } from '../world/bechtel/bechtel'
 import { courtTrees as pavilionTrees, gateTrees } from '../world/bechtel/pavilionPlan'
 import { courtFountain, courtFace } from '../world/beckman/beckmanCourt'
 import { chen } from '../world/chen/chen'
+import { chenCanopy, chenTrees } from '../world/chen/chenCladding'
 import { chenBenches } from '../world/chen/chenBenches'
 import { tolmanTables } from '../world/tolman/tolmanTables'
 import { tolmanShades } from '../world/tolman/tolmanShades'
@@ -1392,6 +1393,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   wilsonTrees(trees,patioShade)
   associatesLandscape(ctx,trees,patioShade)
   broadTrees(trees,patioShade)
+  chenTrees(trees,patioShade)
   studyTrees(trees,patioShade)
   crossingTree(trees,patioShade,ctx)
   plantTennisWalk(trees,patioShade)
@@ -1515,7 +1517,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // Shape just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && !forked)list.forEach(([x,z],i)=>{
-          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z) ?? wilsonCanopy(x,z) ?? courtCanopy(x,z)
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z) ?? wilsonCanopy(x,z) ?? courtCanopy(x,z) ?? chenCanopy(x,z)
           if(!crown)return
           if(leaves.instanceMatrix===inst.instanceMatrix){
             leaves.instanceMatrix=inst.instanceMatrix.clone()
