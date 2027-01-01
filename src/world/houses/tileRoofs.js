@@ -1,3 +1,5 @@
+import { fittings } from './roofFittings'
+
 // Long, connected roof runs, in campus metres. Approximate hip intersections
 // from the Facilities outlines and aerial views. Keep the lower, separately
 // built Olive Walk galleries and covered walks out of these planes.
@@ -56,7 +58,7 @@ export const wings = {
 
 const clay = '#b55f3e',
   edge = '#8d4933',
-  cap = '#ca7650'
+  cap = '#bd7566'
 
 function hip(b, y, [l, t, r, d], rise, shade) {
   const across = r - l > d - t
@@ -107,11 +109,12 @@ export function houseRoofs(b, o) {
   if (!runs) return false
   const north = ['053', '054', '055'].includes(o.code)
   const y = o.base + o.h + 0.185
+  const rises = runs.map(([x, z, X, Z]) =>
+    Math.min(north ? 1.28 : 1.69, Math.min(X - x, Z - z) * 0.17))
   runs.forEach((run, i) => {
-    const [x, z, X, Z] = run
-    const rise = Math.min(north ? 1.28 : 1.69, Math.min(X - x, Z - z) * 0.17)
-    hip(b, y + 0.009 * i, run, rise, north ? '#a85e45' : i % 3 === 1 ? '#af593c' : clay)
+    hip(b, y + 0.009 * i, run, rises[i], north ? '#a85e45' : i % 3 === 1 ? '#af593c' : clay)
   })
+  fittings(b, runs, y, rises, north)
   return true
 }
 

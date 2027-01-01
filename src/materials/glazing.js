@@ -432,11 +432,33 @@ export function glazing(shader, centerGrade) {
    if(worldN.y>.56&&vColor.r>2.05*vColor.g){
      // Follow the eaves even on a rotated lot. Use horizontal courses for
      // a level cap, where there is no projected normal to normalize.
-     #ifndef DISTANT_SURFACE
      vec2 slope=worldN.xz/max(.001,length(worldN.xz));
      if(dot(slope,slope)<.5)slope=vec2(0.,1.);
      vec2 roof=vec2(dot(pointOnWall.xz,vec2(slope.y,-slope.x)),
                     dot(pointOnWall.xz,slope)/max(.56,worldN.y));
+     // Barrel runs half a metre apart, courses and uneven batches of tile
+     // outlast the single tiles in flight views. Level red surfaces stay plain,
+     // as do crimson flowers and paint, which hold more blue than fired clay.
+     float pitched=(1.-step(.998,worldN.y))
+       *step(1.1*vColor.b,vColor.g)*step(vColor.r,12.*vColor.g);
+     float column=roof.x*2.;
+     float run=cos(column*6.2832)*(1.-smoothstep(.22,.5,fwidth(column)));
+     float course=roof.y*1.8;
+     float lap=(1.-smoothstep(.04,.2,fract(course)))*(1.-smoothstep(.2,.45,fwidth(course)));
+     vec2 batchCell=vec2(floor(roof.x),0.);
+     batchCell.y=floor(roof.y*1.6+.5*mod(batchCell.x,2.));
+     vec2 batchSize=fwidth(roof)*vec2(1.,1.6);
+     float batchTone=(texture2D(grain,(batchCell+.5)/512.).b-.5)
+       *(1.-smoothstep(.3,.8,max(batchSize.x,batchSize.y)));
+     // Broad patches of older and newer tile remain from any height.
+     float weathered=.85*(texture2D(grain,pointOnWall.xz*.019).a-.46)
+       +.5*(texture2D(grain,pointOnWall.xz*.067).a-.46);
+     // Weathered clay reads rose-brick from the air, not bright orange.
+     float flight=smoothstep(12.,45.,dist);
+     outgoingLight*=mix(vec3(1.),
+       (1.+(.09*run-.24*lap)*flight+weathered)
+       *(vec3(.97,1.2,2.2)+batchTone*vec3(.34,.56,.82)),pitched);
+     #ifndef DISTANT_SURFACE
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      // Fade courses before they become subpixel stripes at a grazing angle.

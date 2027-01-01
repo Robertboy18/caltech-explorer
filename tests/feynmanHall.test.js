@@ -334,3 +334,33 @@ test('both monitors, cylinders, speakers, clock and AV cart have continuous supp
     hall.dispose()
   }
 })
+
+test('the ceiling lamps are opal bowls hung on stems, with nothing dark under them', () => {
+  const hall = build()
+  try {
+    hall.scene.updateMatrixWorld(true)
+    const bowls = hall.scene.getObjectByName('Opal bowl light')
+    expect(bowls.count).toBe(20)
+    bowls.geometry.computeBoundingBox()
+    const matrix = new Matrix4(), ray = new Raycaster()
+    const first = (from, towards) => {
+      ray.set(from, towards)
+      return ray.intersectObjects(hall.scene.children, true)[0]
+    }
+    for (let i = 0; i < bowls.count; i++) {
+      bowls.getMatrixAt(i, matrix)
+      const box = bowls.geometry.boundingBox.clone().applyMatrix4(matrix)
+      const c = box.getCenter(new Vector3())
+      // A dot on the underside made each one read as an eyeball.
+      const under = first(new Vector3(c.x, box.min.y - .6, c.z), new Vector3(0, 1, 0))
+      expect(under.object).toBe(bowls)
+      // Shallow, and far enough below the beams (6.73 m) to show the stem.
+      expect(box.max.y - box.min.y).toBeLessThan(.22)
+      expect(box.max.y).toBeLessThan(6.43)
+      const stem = first(new Vector3(c.x - .6, box.max.y + .12, c.z), new Vector3(1, 0, 0))
+      expect(c.x - stem.point.x).toBeLessThan(.06)
+    }
+  } finally {
+    hall.dispose()
+  }
+})

@@ -1,4 +1,4 @@
-import { IcosahedronGeometry } from 'three'
+import { CylinderGeometry, LatheGeometry, SphereGeometry, Vector2 } from 'three'
 import { bell, drum, hex, rect } from './athenaeumShapes'
 import { facade } from '../kit/campus'
 
@@ -29,18 +29,40 @@ export function capital(b, x, y, z) {
   b.box(x, y + 3.082, z, .715, .074, .715 * depth, limestone)
 }
 
-// The two reliefs are small bronze silhouettes. Identity and inscriptions
-// cannot be read reliably. Each hangs in a pale oval below a pendant.
-const relief = new IcosahedronGeometry(1, 0)
+// A dark bronze portrait bust stands in each pale sage oval, below a pendant.
+// The sitters and inscriptions cannot be read reliably, so the likeness is a
+// plain head and shoulders. Dimensions are estimates.
+const oval = new CylinderGeometry(1, 1, 1, 28)
+const ball = new SphereGeometry(1, 12, 9)
+// Chest and shoulders turned about an axis as [radius, height], then
+// squashed from front to back.
+const chest = new LatheGeometry([[0, 0], [.46, 0], [.6, .09], [.86, .17], [1, .235],
+  [.95, .275], [.7, .305], [.36, .33], [0, .34]].map(([r, h]) => new Vector2(r, h)), 16)
+
+// Faces west, out of the niche. y is the top of the stone shelf.
+function bust(b, x, y, z) {
+  const patina = '#35332c', start = b.count
+  b.shape(drum, x, y + .035, z, .085, .07, .085, patina)
+  b.shape(chest, x, y + .07, z, .13, 1, .2, patina)
+  b.shape(ball, x, y + .45, z, .055, .085, .055, patina)
+  b.shape(ball, x, y + .58, z, .1, .128, .096, patina)
+  // Hair sits back and high, clear of the face.
+  b.shape(ball, x + .018, y + .615, z, .108, .1, .104, patina)
+  b.fine(() => {
+    b.shape(ball, x - .098, y + .566, z, .024, .036, .019, patina)
+    b.shape(ball, x - .07, y + .601, z, .024, .02, .06, patina)
+    b.shape(ball, x - .038, y + .5, z, .05, .036, .054, patina)
+    for (const s of [-1, 1]) b.shape(ball, x + .005, y + .574, z + s * .097, .016, .031, .012, patina)
+  })
+  ;(b.curved ??= []).push([start, b.count])
+}
+
 function niche(b, floor, z) {
-  b.shape(drum, 327.956, floor + 1.947, z, .703, .132, .516, '#bba581', 0, Math.PI / 2)
-  b.shape(drum, 327.899, floor + 1.947, z, .648, .043, .464, '#6e7d6b', 0, Math.PI / 2)
-  const patina = '#35332c'
-  b.shape(relief, 327.817, floor + 2.003, z, .167, .245, .171, patina)
-  b.shape(relief, 327.807, floor + 1.762, z, .145, .127, .122, patina)
-  b.shape(relief, 327.809, floor + 1.655, z, .151, .176, .332, patina)
+  b.shape(oval, 327.956, floor + 1.947, z, .703, .132, .516, '#bba581', 0, Math.PI / 2)
+  b.shape(oval, 327.899, floor + 1.947, z, .648, .043, .464, '#88957f', 0, Math.PI / 2)
   b.box(327.874, floor + 1.439, z, .315, .119, .432, limestone)
   b.box(327.926, floor + 1.33, z, .187, .136, .258, chalk)
+  bust(b, 327.8, floor + 1.4985, z)
 }
 
 function lantern(b, x, y, z) {

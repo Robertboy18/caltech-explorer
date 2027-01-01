@@ -259,6 +259,24 @@ test('the two wall recesses face the lawn between the three patio windows', () =
   }
 })
 
+test('each recess holds a bust: a head on a neck above broader shoulders', () => {
+  const floor = -.67 - base
+  for (const side of [-1, 1]) {
+    const z = 95.5 + side * 3.12
+    const width = (h) => .02 * Array.from({ length: 31 }, (_, i) => z + .02 * (i - 15))
+      .filter(at => sight(326, floor + h, at).color === '35332c').length
+    const shoulders = width(1.8), neck = width(1.94), head = width(2.08)
+    expect(shoulders).toBeGreaterThan(.33)
+    expect(neck).toBeGreaterThan(.06)
+    expect(neck).toBeLessThan(head - .05)
+    expect(head).toBeGreaterThan(.15)
+    expect(head).toBeLessThan(shoulders - .1)
+    // Rounded rather than a block: the face curves back towards the sides.
+    const nose = sight(326, floor + 2.065, z).x
+    expect(sight(326, floor + 2.065, z + .075).x - nose).toBeGreaterThan(.02)
+  }
+})
+
 test('the recessed centre opening meets both jambs above the spring of its arch', () => {
   const floor = -.67 - base
   for (const s of [-1, 1]) {

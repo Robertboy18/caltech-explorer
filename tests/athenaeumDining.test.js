@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Box3, Matrix4, RepeatWrapping, Vector3 } from 'three'
+import { Box3, Color, Matrix4, RepeatWrapping, Vector3 } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
 import { roomKit } from '../src/interiors/roomKit'
 import { athenaeum } from '../src/interiors/diningSpaces'
+import { campusRoom } from '../src/interiors/campusRooms'
 
 let room
 beforeEach(() => {
@@ -125,5 +126,71 @@ test('uplight brackets and door casings sit flush on the plaster', () => {
       count++
     }
   }
-  expect(count).toBe(4)
+  // Two uplight brackets and the one flank door the tapestry leaves.
+  expect(count).toBe(3)
+})
+
+test('a large tapestry hangs on the window side of the left flank, clear of the openings', () => {
+  // The 061-0 photograph: facing the window end, it fills the middle of the left wall.
+  const hangings = room.assembly.children.filter(m => m.isMesh && !m.isInstancedMesh &&
+    m.position.x < -7.65 && m.geometry.parameters.width < 8 && m.geometry.parameters.height > 3)
+  expect(hangings).toHaveLength(1)
+  const [tapestry] = hangings
+  const { width, height } = tapestry.geometry.parameters
+  expect(width).toBeGreaterThan(4.5)
+  // Below the blue frieze, above the table tops.
+  expect(tapestry.position.y + height / 2).toBeLessThan(4.65)
+  expect(tapestry.position.y - height / 2).toBeGreaterThan(.8)
+  // The curtained openings at either end of the flank begin 5.13 m from the middle.
+  expect(Math.abs(tapestry.position.z) + width / 2).toBeLessThan(5.13)
+  room.features.light(1)
+  const lit = tapestry.material.color.r
+  room.features.light(0)
+  expect(tapestry.material.color.r).toBeLessThan(lit)
+})
+
+test('the coffers are deep and gilded, not pale and shallow', () => {
+  const boxes = ['box matte', 'box metal'].map(n => room.assembly.getObjectByName(n))
+  const matrix = new Matrix4(), tint = new Color()
+  let lowest = room.h, panels = 0
+  for (const mesh of boxes) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix)
+    const at = new Vector3().setFromMatrixPosition(matrix)
+    const size = new Vector3().setFromMatrixScale(matrix)
+    if (at.y < room.h - .4) continue
+    lowest = Math.min(lowest, at.y - size.y / 2)
+    // The face of each bay, seen from below.
+    if (size.x < 2 || size.z < 2 || size.x > 4) continue
+    mesh.getColorAt(i, tint)
+    expect(tint.b / tint.r).toBeLessThan(.4)
+    panels++
+  }
+  expect(panels).toBe(35)
+  expect(room.h - lowest).toBeGreaterThan(.3)
+})
+
+test('both end walls are mustard, as in the June 2026 view', () => {
+  const dining = campusRoom('061', 0)
+  try {
+    const walls = []
+    const matrix = new Matrix4(), tint = new Color()
+    dining.scene.traverse(mesh => {
+      if (!mesh.isInstancedMesh) return
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix)
+        const at = new Vector3().setFromMatrixPosition(matrix)
+        const size = new Vector3().setFromMatrixScale(matrix)
+        if (Math.abs(at.z) < 10.5 || size.x < 15 || size.y < 6) continue
+        mesh.getColorAt(i, tint)
+        walls.push(tint.clone())
+      }
+    })
+    expect(walls).toHaveLength(2)
+    for (const wall of walls) {
+      expect(wall.r).toBeGreaterThan(wall.g)
+      expect(wall.b / wall.r).toBeLessThan(.25)
+    }
+  } finally {
+    dining.dispose()
+  }
 })

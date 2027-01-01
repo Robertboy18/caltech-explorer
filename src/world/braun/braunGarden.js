@@ -7,7 +7,8 @@ const sphere = new T.SphereGeometry(1, 14, 10)
 const small = new T.SphereGeometry(1, 9, 6)
 const twig = new T.CylinderGeometry(0.78, 1, 1, 8)
 const plate = new T.BoxGeometry()
-const clump = new T.SphereGeometry(1, 6, 3)
+// The open upper half of a sphere, sunk in the soil under each tuft.
+const mound = new T.SphereGeometry(1, 8, 2, 0, 2 * PI, 0, PI / 2)
 const brass = '#5a4639',
   burnished = '#766458',
   shade = '#45342a'
@@ -93,39 +94,69 @@ function bronze(b, x, y, z) {
   branch([0.3, 1.745, 0.485], [0.426, 1.732, 0.528], 0.013, brass)
 }
 
-// A shallow tangle of sticks in front of the plinth, behind the inscription.
-// Leave the tail and the outside of the stone rim free.
-function lodge(b, pt) {
+// A dome of tangled twigs piled against the beaver's belly, as in the
+// walking tour (EKd2U2vM5dw at 2921 s) and a 2023 visit (gWmACDtBu14 at 36 s).
+// Sticks lie across one another in every direction. The tail and the
+// inscription stay free. Sizes are estimates.
+function nest(b, pt) {
+  const colors = ['#c3a684', '#957559', '#e0caa4', '#836447', '#cdb391']
+  b.shape(mound, ...pt(0, .6, .3), .52, .22, .3, '#8a6e55', gymYaw)
+  for (let i = 0; i < 36; i++) {
+    // Start on the stone, low, then reach across the front of the pile.
+    const u = -.46 + .92 * ((i * .618) % 1), v = .1 + .24 * ((i * .371) % 1)
+    const h = .58 + .032 * ((i * .233) % 1)
+    const turn = (u > 0 ? PI : 0) + 1.15 * sin(i * 5.7)
+    const length = .34 + .3 * ((i * .463) % 1)
+    const U = u + length * cos(turn), V = Math.min(.66, Math.max(0, v + length * sin(turn)))
+    const H = h + .05 + .25 * ((i * .771) % 1)
+    const run = Math.hypot(U - u, V - v), rise = H - h
+    b.box(...pt((u + U) / 2, (h + H) / 2, (v + V) / 2), Math.hypot(run, rise), .014, .018,
+      colors[i % colors.length], gymYaw - Math.atan2(V - v, U - u), Math.atan2(rise, run))
+  }
+  // Thinner brush lies over the crown of the pile.
   for (let i = 0; i < 64; i++) {
-    // Start in the stone and fan out tangentially. The front tips stop
-    // short of the tilted plaque, even along the longest sticks.
-    const a = i * 2.4, yaw = -a - PI / 2 + .18 * sin(i)
-    const run = .279 + .082 * cos(i * .8)
-    const rise = .086 + .079 * sin(i * 13.7)
-    const u = .562 * cos(a) + run / 2 * cos(yaw)
-    const v = .492 * sin(a) - run / 2 * sin(yaw)
-    b.box(...pt(u, .596 + rise / 2, v), Math.hypot(run, rise), .014, .018,
-      i % 2 ? '#685142' : '#3c302a', gymYaw + yaw, Math.atan2(rise, run))
+    const a = 2.39996 * i, out = Math.sqrt((i + .5) / 64)
+    const u = .54 * out * cos(a), v = .3 + .3 * out * sin(a)
+    const turn = 1.7 * i + sin(i), half = .1 + .09 * ((i * .618) % 1)
+    const h = .62 + .23 * (1 - out * out), tilt = .07 * sin(2.3 * i)
+    const end = (s, up) => pt(u + s * half * cos(turn), h + s * tilt + up,
+      Math.min(.66, v + s * half * sin(turn)))
+    b.quad(end(-1, 0), end(1, 0), end(1, .014), end(-1, .014), colors[(i + 2) % colors.length], .85)
   }
 }
 
-// Keep the blue-green mounds at a distance. Close to the bed the long
-// grass bends back down over its edges instead of ending in stiff spikes.
-function fescue(b, pt, u, v, w, index) {
-  const colors = ['#86a88d', '#b9bf8e', '#799787', '#92aa77']
-  b.shape(clump, ...pt(u, .528, v), w * .64, w * .51, w * .64, '#708664', gymYaw + index)
+// Silvery fescue. Blades leave a shared crown, arch over and droop to the
+// soil, so neighbouring mounds run into a soft ring. Sizes are estimates.
+function fescue(b, pt, u, v, r, index) {
+  const colors = ['#b7c9bb', '#c8cdb2', '#a1b9ac', '#d2d1b3', '#93aa9d']
+  const base = .49
+  const start = b.count
+  // A low, dark heart keeps the soil from showing through the crown.
+  b.shape(mound, ...pt(u, base, v), r * .42, r * .34, r * .42, '#718478', gymYaw + index)
+  ;(b.curved ??= []).push([start, b.count])
   b.fine?.(() => {
-    for (let i = 0; i < 26; i++) {
-      const a = 2.4 * i + index, c = cos(a), s = sin(a)
-      const reach = .43 + .021 * i
-      const crest = .92 - reach * .38 + .11 * sin(7 * i)
-      const at = (r, h, side) =>
-        pt(u + w * (r * c - side * s), .501 + w * h, v + w * (r * s + side * c))
-      const left = at(reach * .55, crest, -.026), right = at(reach * .55, crest, .026)
+    for (let i = 0; i < 42; i++) {
+      const out = (i + .5) / 42, a = 2.39996 * i + index
+      const jitter = sin(7.3 * i + index), twist = .24 * sin(3.1 * i)
+      // Garden coordinates: d along the blade's bearing and side across it.
+      const at = (d, h, bend, side) => [u + d * cos(a + bend) - side * sin(a), h,
+        v + d * sin(a + bend) + side * cos(a)]
+      const crown = base + r * (.92 - .4 * out + .16 * jitter)
+      const near = r * (.2 + .2 * out), far = r * (.55 + .36 * out)
+      const drop = crown - r * (.08 + .12 * out), end = r * (.82 + .52 * out + .1 * jitter)
+      const points = [
+        at(r * .18 * out, base, 0, 0),
+        at(near, crown, twist * .3, -.012), at(near, crown, twist * .3, .012),
+        at(far, drop, twist * .7, -.009), at(far, drop, twist * .7, .009),
+        at(end, base + r * (.34 - .32 * out + .08 * jitter), twist, 0),
+      ]
+      // Nothing may lie over the inscription at the front.
+      if (points.some(([x, , z]) => Math.abs(x) < .27 && z > .62)) continue
+      const [root, L, R, l, q, tip] = points.map(p => pt(...p))
       const color = colors[i % colors.length]
-      b.quad(at(.1, 0, -.06), at(.1, 0, .06), right, left, color, .5)
-      b.quad(left, right, at(reach, crest - reach * .31, .004),
-        at(reach, crest - reach * .31, -.004), color, .91)
+      b.vertex(...root, color, .68)
+      for (const p of [R, L, L, R, q, L, q, l, l, q]) b.vertex(...p, color)
+      b.vertex(...tip, color, .78)
     }
   })
 }
@@ -155,7 +186,7 @@ export function gymGarden(b, ground) {
     [0.465, 1.715, 0.036, '#e9d3af'],
     [0.492, 1.375, 0.029, '#584635'],
     [0.546, 0.612, 0.137, '#6b5845'],
-    [0.616, 0.553, 0.042, '#716e6b'],
+    [0.616, 0.553, 0.042, '#9b958a'],
   ])
     b.shape(round, x, y + h, z, r, t, r, color)
   const start = b.count
@@ -165,13 +196,14 @@ export function gymGarden(b, ground) {
     const [X, Z] = gymPoint(u, bedDepth + v)
     return [X, y + h, Z]
   }
-  b.fine?.(() => lodge(b, pt))
-  for (let i = 0; i < 16; i++) {
-    if (i === 4 || i === 12) continue
-    // Leave room for the inscription even when the outer blades droop.
-    const a = PI * i / 8 + (i === 3 ? -.116 : i === 5 ? .116 : 0)
-    const d = 1.067 + .047 * sin(i * 7)
-    fescue(b, pt, d * cos(a), d * sin(a), .338 + .042 * sin(i * 5), i)
+  b.fine?.(() => nest(b, pt))
+  // A ring inside the coping, parted at the front for the inscription,
+  // then a few smaller tufts closing the soil beside and behind the tail.
+  for (let i = 0; i < 13; i++) {
+    const a = PI / 2 + .54 + i * (2 * PI - 1.08) / 12
+    const d = 1.04 + .05 * sin(i * 7)
+    fescue(b, pt, d * cos(a), d * sin(a), .42 + .04 * sin(i * 5), i)
   }
+  fescue(b, pt, 0, -.76, .33, 13)
   return dedication(b, pt)
 }
