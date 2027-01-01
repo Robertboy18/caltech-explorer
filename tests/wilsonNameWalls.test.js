@@ -89,6 +89,13 @@ test('the name wall stands in planting, clear of every walk', () => {
   }
 })
 
+test('the tree behind it grows clear of the wall', () => {
+  const { b, solids } = recorder()
+  schlingerMarker(b, () => 0, () => {})
+  // Planted at (-117, -24) in engine/build.js; .45 m covers its trunk.
+  expect(solids.hits(-117, -24, 0.45, 0, 1.8)).toBeFalsy()
+})
+
 test('planting keeps off the lettering', () => {
   for (const u of [-length / 2, 0, length / 2])
     for (const w of [-0.4, 0, 1, 2]) expect(inSchlingerSign(...spot(u, w)), [u, w].join()).toBe(true)

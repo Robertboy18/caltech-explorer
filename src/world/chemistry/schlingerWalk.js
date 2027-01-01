@@ -172,8 +172,9 @@ export function schlingerWalk(b) {
 // The low name wall in the bed below the south face, P_-DLp0cdXI at
 // 137–142 s: tan masonry with a red-brown band and pale lettering, turned to
 // meet people coming up from the southwest. Size, place and angle are
-// estimates from that footage. yaw turns as Batch.box does.
-export const schlingerSign = { x: -116.5, z: -23.6, yaw: -0.45, length: 6.4, height: 1.12, depth: 0.3 }
+// estimates from that footage, set forward far enough to clear the tree behind.
+// yaw turns as Batch.box does.
+export const schlingerSign = { x: -116.89, z: -22.79, yaw: -0.45, length: 6.4, height: 1.12, depth: 0.3 }
 const plain = 0.75,
   band = { height: 0.62, drop: 0.09 }
 
