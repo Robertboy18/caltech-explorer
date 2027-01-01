@@ -97,6 +97,8 @@ export default {
         handler(_, bundle) {
           // Version the entire playable snapshot, including un-hashed survey data.
           const worker = readFileSync('src/app/offline-worker.js', 'utf8')
+          // Each earthquake recording is a file of its own, named by events.json.
+          const quakes = JSON.parse(readFileSync('public/data/events.json', 'utf8'))
           const files = [
             'app.webmanifest',
             'campus-192.png',
@@ -107,6 +109,7 @@ export default {
             'data/stars.json',
             'data/landmarks.json',
             'data/events.json',
+            ...quakes.map(({ id }) => 'data/' + id + '.json'),
             'data/relief.bin',
             ...Object.keys(bundle),
           ].sort()

@@ -1,3 +1,4 @@
+import { bridgeDeck } from '../world/grounds/relief'
 import { broadLanding } from '../world/broad/broadLanding'
 import { studySteps } from '../world/bechtel/mooreStudySteps'
 import { poolSteps } from '../world/grounds/poolSteps'
@@ -326,11 +327,12 @@ export function mappedStairs(b, data, survey, terrain) {
   return flights
 }
 
-// The bridge spans a lower basin and has its own curved deck.
-export function walkingSurface(survey, ground, steps) {
+// The bridge spans a lower basin and has its own curved deck. Ask for the
+// deck itself: this function lasts all session and must not hold the survey.
+export function walkingSurface(_survey, ground, steps) {
   const height = (x, z) =>
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
-      ? survey(x, z)
+      ? bridgeDeck(z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? islandLevel(x,z) ?? steps.height(x, z, ground(x, z))
   height.terrain = ground
   height.northDeck = steps.northDeck
