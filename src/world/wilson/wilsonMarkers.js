@@ -1,4 +1,5 @@
 import { strapLeaves } from '../grounds/strapLeaves'
+import { flowerStalks, jitter, woodChips } from '../grounds/bedPieces'
 
 // Wilson at Del Mar. The LA B23 returns put the top at about 238.2 m,
 // just inside the step in Facilities bed 280. The join between panels and
@@ -18,38 +19,21 @@ export function inChenBed(u,v) {
     v > z-4-(u > x-1.12 ? .65 : 0) && v < chenBorder.south+.21
 }
 
-const leaves = ['#778574','#7d8581','#748d71','#989879']
-// Approximate offset clumps and red flowering stalks in the May walk.
-// Reuse the close foliage batch. A pair of crossing strips per stem
-// avoids the cost of a cylinder and keeps the bloom visible in profile.
+// Grey-green aloes and the browner dormant clumps between them.
+const aloe = ['#95a88c','#a6b79d','#85997c','#b3bea6']
+const dry = ['#9c9095','#ac9da5','#8a8284','#b2a69a']
+// Wood chips under staggered clumps and red flowering stalks, Kryy4JoY2iQ
+// at 0-6 s. Reuse the close batch, so distant views draw none of it.
 export function chenGarden(b,ground) {
   b.fine(() => {
-    for (let i=0; i<30; i++) {
-      const u=-231.42-1.405*Math.floor(i/6)+.279*Math.sin(17*i)
-      const v=-345.26+i%6*1.095+.336*Math.sin(9*i)
-      const y=ground(u,v)-.034, h=.83+.21*Math.sin(4*i)
-      strapLeaves(b,u,y,v,i,h,.84,leaves)
-      // Dry, nearly upright leaves behind the broader new growth.
-      for (let j=0; j<7; j++) {
-        const a=j*2.39+i,c=.11*Math.cos(a),s=.11*Math.sin(a)
-        const color=j%2?'#a09472':'#7c7d69'
-        b.vertex(u+c+.19*s,y,v+s-.19*c,color,.52)
-        b.vertex(u+c-.19*s,y,v+s+.19*c,color,.52)
-        b.vertex(u+c*1.85,y+h*(.6+.19*Math.cos(3*a)),v+s*1.85,color,1.28)
-      }
-      for (let j=0; j<3; j++) {
-        const a=i*4.4+j*2.38, r=.16+.072*Math.sin(i*21+j)
-        const height=h*.63+.16*Math.sin(i*2-j)
-        const c=Math.cos(a), s=Math.sin(a)
-        const p=(t,w,d=0)=>[u+(t*r+d)*c-w*s,y+t*height,v+(t*r+d)*s+w*c]
-        b.quad(p(0,-.008),p(0,.008),p(1,.008),p(1,-.008),'#8c775b')
-        b.quad(p(0,0,-.006),p(0,0,.006),p(1,0,.006),p(1,0,-.006),'#99876a')
-        if ((i+j)%3 === 0) continue
-        for (const t of [.71,.84,.97]) {
-          const w=t===.84 ? -.052 : .05
-          b.quad(p(t-.043,0),p(t,w),p(t+.061,w*.68),p(t+.046,0),'#cf5140')
-        }
-      }
+    woodChips(b, ground, [-237.95,-346.4,-231.05,-339.05], 800)
+    for (let i=0; i<49; i++) {
+      const column=i%7, row=Math.floor(i/7)
+      const u=-237.1+.93*column+.3*(jitter(i,1)-.5)
+      const v=-345.4+.95*row+.3*(column%2)+.3*(jitter(i,2)-.5)
+      const y=ground(u,v)-.03, dormant=i%3===1
+      strapLeaves(b,u,y,v,i,dormant?.76:.8+.2*jitter(i,3),.86,dormant?dry:aloe)
+      if (!dormant) flowerStalks(b,u,y,v,i,.9,6)
     }
   })
 }

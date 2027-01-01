@@ -538,11 +538,13 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // Open tree wells and bark behind the bleachers. Keep the two
    // concrete pads and crosswalks in the underlying Facilities map.
    bool courtBeds=x> -39.95 && x< -35.20 && z>210.48 && z<364.86;
+   // Bare soil, not lawn, along the Braun Athletic Center's Wilson front.
+   bool braunSoil=x> -237.4 && x< -227.5 && z>391.3 && z<446.2;
    // Under a trunk the baked shade reduces the contrast of the
    // planting mask. Recover the bed there without tinting the curb.
    if(courtBeds || chenBed) lawnMask=max(lawnMask,smoothstep(.002,.016,base.g-max(base.r,base.b)));
-   if((northBeds || wilsonMedian || gateBeds || courtBeds || chenBed) && lawnMask>.01){
-     vec3 chips=chenBed?vec3(.272,.214,.156):courtBeds?vec3(.165,.113,.081):
+   if((northBeds || wilsonMedian || gateBeds || courtBeds || chenBed || braunSoil) && lawnMask>.01){
+     vec3 chips=chenBed?vec3(.33,.22,.135):braunSoil?vec3(.235,.16,.104):courtBeds?vec3(.165,.113,.081):
        gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
      if(courtBeds) chips*=clamp(.52+1.74*base.g,.61,1.);
      base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);

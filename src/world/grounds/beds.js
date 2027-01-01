@@ -1,7 +1,9 @@
 import { studyBedHeight, studyGroundCover, studySoil } from '../bechtel/moorePlanting'
 import { gardenFloor } from './associatesPlan'
 import { inChenBed } from '../wilson/wilsonMarkers'
-import { lindeBed, lindeCover } from '../linde/lindeSigns'
+import { lindeBed, lindeMat } from '../linde/lindeSigns'
+import { bedMesh, cobblePatch, grassTuft, groundMat, matMaterial } from './bedTypes'
+import { braunBed, braunFrontage } from './braunFrontage'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from '../bechtel/pavilionPlan'
 import { courtPlanter } from '../catalina/catalinaCourt'
@@ -219,7 +221,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
-    if (powellBank(x,z) || oakWalk(x,z) || lindeBed(x,z) ||
+    if (powellBank(x,z) || oakWalk(x,z) || lindeBed(x,z) || braunBed(x,z) ||
         (x>274.05 && x<276.87 && z>68.62 && z<71.45) || // Slatted benches either side of the Lloyd bend
         (x>275.72 && x<278.3 && z>74.25 && z<76.29) ||
         (x>268.33 && x<270.25 && z>83.16 && z<85.89) ||
@@ -405,7 +407,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   studyGroundCover(planted,ground)
   diamondHerbs(planted,ground)
   porchHerbs(planted,ground)
-  lindeCover(planted,ground,gardenTile)
+  siteBeds(scene,ground)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []
@@ -462,6 +464,15 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     instance.receiveShadow = true
     scene.add(clipped(instance, 66, 29, true))
   }
+}
+
+// The shared bed types which need no batch of their own.
+function siteBeds(scene, ground) {
+  bedMesh(scene, groundMat(), matMaterial(65), lindeMat(ground), 84, 45)
+  const { cobbles, tufts, mats } = braunFrontage(ground)
+  bedMesh(scene, cobblePatch(), undefined, cobbles, 60, 30)
+  bedMesh(scene, grassTuft(), undefined, tufts, 60, 30)
+  bedMesh(scene, groundMat(), matMaterial(0), mats, 60, 30)
 }
 
 // A narrow concrete lip follows the edge of in-ground lawns. Sample both

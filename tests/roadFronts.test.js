@@ -70,7 +70,8 @@ test('the close red spikes stand below the lettering inside the Del Mar bed', ()
     quad(a,b,c,d,color) { for (const v of [a,b,c,c,d,a]) record(...v,color) }
   },grid.elevation)
   expect(near).toBe(vertices.length)
-  expect(near/3).toBeLessThan(1800)
+  // Chips and crowded stalks, all in the close batch.
+  expect(near/3).toBeLessThan(4000)
   expect(vertices.filter(v => v[3] === '#cf5140').length).toBeGreaterThan(60)
   const bed = data.surfaces[280][1]
   const cap = grid.elevation(-230.45,-343.32) + 1.94

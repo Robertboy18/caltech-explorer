@@ -3,6 +3,7 @@ import { browneReturn } from './browneReturn'
 import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, signPier, westCanopy, windows } from './brownePlan'
 import { hedge } from '../grounds/walkDetails'
 import { roomGlow } from '../../engine/lighting'
+import { hedgeRun } from '../grounds/bedPieces'
 
 const stucco = '#e5cdb2',
   bronze = '#322e2b',
@@ -296,8 +297,8 @@ export function browneGarden(b, ground) {
   // Keep one core stem at distance and reuse the existing leaf batches.
   const leaf=new IcosahedronGeometry(1,0)
   const cane=new CylinderGeometry(.6,1,1,5,1,true)
-  for(const [x,z,h,w] of [[164.86,-8.04,1.17,.85],[165.91,-8.29,1.62,1.07],
-    [167.27,-8.32,1.48,.96],[169.25,-7.88,1.13,.82]]) {
+  for(const [x,z,h,w] of [[164.86,-8.04,1.5,.85],[165.91,-8.29,1.95,1.07],
+    [167.27,-8.32,1.86,.96],[169.25,-7.88,1.43,.82]]) {
     const y=ground(x,z),stem=h*.38
     b.steps?.shrubs?.push([x,y+stem,z,h-stem,w])
     b.shape(cane,x,y+stem*.75,z,.029,stem*1.7,.029,'#695039')
@@ -310,6 +311,10 @@ export function browneGarden(b, ground) {
           '#80603e',0,-side*.322)
     })
   }
+  // Fill between the stems, so the planting under the name reads as one mass.
+  for(const [x,z,h,w] of [[165.35,-8.5,1.25,1.15],[166.6,-8.55,1.4,1.2],
+    [168,-8.45,1.3,1.15],[168.75,-8.4,1.2,1]])
+    b.steps?.shrubs?.push([x,ground(x,z)+.28,z,h,w])
   // Flower heads spill over a rounded shrub in the path cutout.
   for(const [x,z,h] of [[165.4,-11.48,.865],[165.99,-11.65,1.014],[166.50,-11.44,.754]]) {
     const y=ground(x,z)
@@ -327,4 +332,15 @@ export function browneGarden(b, ground) {
   hedge(b, ground, 170.39, -8.432, 4.39, 0, 1.124)
   hedge(b, ground, 177.91, -8.432, 5.14, 0, 1.124)
   hedge(b, ground, 186.22, -8.88, 5.31, -0.55, 1.08)
+  // jsdMGj31Jmg at 14 s: one low hedge runs along the front of the bed, east
+  // of the flowering island, with taller loose shrubs standing behind it.
+  hedgeRun(b, ground, [[167.8,-10.8],[168.9,-11.35],[171.3,-11.55],[179.1,-9.95],
+    [183.35,-9.85]], .86, .9)
+  for(const [x,z,h,w] of [[169.9,-9.9,1.95,1],[171.7,-9.75,2.25,1.1],[174.1,-9.4,1.8,.95],
+    [179.4,-9.05,2.05,1.05],[182.1,-9.1,1.85,.95]]) {
+    const y=ground(x,z), stem=.42
+    b.steps?.shrubs?.push([x,y+stem,z,h-stem,w])
+    for(const side of sides)
+      b.shape(cane,x+side*.09,y+stem*.75,z,.026,stem*1.7,.026,'#6d4334',0,-side*.24)
+  }
 }

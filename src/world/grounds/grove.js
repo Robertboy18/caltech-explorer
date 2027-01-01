@@ -1,4 +1,5 @@
 import { tintOlive } from './oliveLight'
+import { limb, oliveCards, olivePaths, oliveSpray, oliveTips, oliveTrunks, oliveVariant } from './oliveShape'
 import * as T from 'three'
 import { uvFinish, mappedLighting } from '../../materials/finishMaps'
 import { needles, redwoodLimb } from './redwood'
@@ -6,6 +7,8 @@ import { haze } from '../../materials/detail'
 import { lampGlow } from '../../engine/lighting'
 import { chaseLeaves } from '../../engine/crownView'
 import { air } from '../../engine/weather'
+
+export { oliveTips, oliveTrunks, oliveVariant }
 
 const { sin, cos, PI } = Math
 function sheet(size) {
@@ -18,8 +21,8 @@ function sheet(size) {
 // leaves on the terminal twigs. Its silhouette also cuts out the shadow.
 export function spray(kind, random, olive) {
   const c = sheet(512)
-  const pigment = olive ?
-    ['#343c2e','#49553e','#64705a','#828d6b','#96a17b','#aeb693','#c9cbb2'] : [
+  if (olive) return oliveSpray(c, random)
+  const pigment = [
     [
       '#263527',
       '#364629',
@@ -80,7 +83,7 @@ export function spray(kind, random, olive) {
     } else {
       if (X < 33 || X > 479 || Y < 36 || Y > 482) return
       const tint = random() * 2.5 + (260 - Y) / 90
-      for (let i = 0; i < (olive ? 26 : 36); i++) {
+      for (let i = 0; i < 36; i++) {
         const a = random() * 6.28,
           r = Math.sqrt(random()) * 29,
           u = X + cos(a) * r,
@@ -97,8 +100,8 @@ export function spray(kind, random, olive) {
         c.ellipse(
           u,
           v,
-          (olive ? 3.2 : 2.8) + random() * 5.5,
-          olive ? 1.06 + random() * 1.46 : 1.6 + random() * 2.4,
+          2.8 + random() * 5.5,
+          1.6 + random() * 2.4,
           t + a * 0.53,
           0,
           6.29,
@@ -151,7 +154,8 @@ function crown(kind, rand, fan, forked) {
     ...uvFinish('leaf', .0014),
     specular: 0x393d2e, shininess: 23,
     map,
-    alphaTest: forked==='redwood' ? .416 : .35,
+    // Sparse olive leaves would vanish from the smaller mips at the usual cut.
+    alphaTest: forked==='redwood' ? .416 : mature ? .27 : .35,
     side: T.DoubleSide,
     vertexColors: true,
   })
@@ -179,6 +183,11 @@ function crown(kind, rand, fan, forked) {
           transformed+=offset*length(tree[1])/vec3(dot(tree[0],tree[0]),dot(tree[1],tree[1]),dot(tree[2],tree[2]));
         }
       #endif`)
+    // An olive card seen edge on would draw as a dark blade. Let it go.
+    if (mature) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `
+      vec3 card=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+      diffuseColor.a*=smoothstep(.06,.4,abs(dot(card,normalize(vViewPosition))));
+      #include <alphatest_fragment>`)
     // Give each spray a rounded normal field and partial back-lighting.
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -236,6 +245,22 @@ export function leafGeometry(kind, rand, fan = false, forked = false) {
         }
       }
     }
+  }else if(mature){
+    for(const [X,Y,Z,w,h,heading,tilt,hangs] of oliveCards(rand)){
+      for(const [u,v] of uv6){
+        // A hanging spray keeps its stem at the top and swings out below it.
+        const across=(u-.5)*w, along=(v-.5)*h
+        const out=along*sin(tilt), up=along*cos(tilt)*(hangs?-1:1)
+        const x=X+across*cos(heading)+out*sin(heading), y=Y+up,
+          z=Z-across*sin(heading)+out*cos(heading)
+        pos.push(x,y,z)
+        uv.push(u,v)
+        tan.set(x,y-.6,z).normalize()
+        norm.push(tan.x,tan.y,tan.z)
+        const k=.99+.9*(Y-.55)+(hangs?1-v:v)*.27
+        rgb.push(k*.97,k,k*.99)
+      }
+    }
   }else if(forked==='cypress'){
     // Layer short upright sprays around a narrow, tapered core.
     for(let i=0;i<65;i++){
@@ -256,20 +281,19 @@ export function leafGeometry(kind, rand, fan = false, forked = false) {
   }else if (forked) {
     // The Mall crowns grow upward in distinct tufts around the ends of
     // each fork. Close the top with inclined sprays, with air below.
-    const axes = mature ? oliveStems : mallStems
-    for (let i = 0; i < (mature ? 68 : 55); i++) {
+    for (let i = 0; i < 55; i++) {
       const j = i % 5,
         a = j * 2.4 + 0.37,
         t = i * 2.733,
-        end = axes[j * 3 + 3][1],
-        upper = i >= (mature ? 52 : 40),
+        end = mallStems[j * 3 + 3][1],
+        upper = i >= 40,
         tilt = upper ? 0.42 + rand() * 0.83 : 0.145 + rand() * 0.739,
         radius = (i < 25 ? 0.114 : 0.087) + rand() * 0.033,
-        breadth = (mature ? .217 : 0.262) + rand() * 0.123,
-        height = (upper ? 0.244 : mature ? .284 : 0.324) + rand() * 0.125,
+        breadth = 0.262 + rand() * 0.123,
+        height = (upper ? 0.244 : 0.324) + rand() * 0.125,
         X = end[0] + radius * sin(t),
         Z = end[2] + radius * cos(t),
-        Y = (i < 25 ? (mature ? .577 : .52) : upper ? 0.779 : 0.671) + 0.043 * sin(a) + rand() * 0.071,
+        Y = (i < 25 ? .52 : upper ? 0.779 : 0.671) + 0.043 * sin(a) + rand() * 0.071,
         orientation = t + rand() * 0.56
       for (const [u, v] of uv6) {
         const dx = (u - 0.5) * breadth,
@@ -384,12 +408,13 @@ function rootFlare(b, [a, end, r, R], mature) {
   const n = 20
   function point(i) {
     const t = (i % n) * 2 * PI / n
-    const ridge = (i%2) * (.8 + .18 * sin(3*t+.7))
+    // Five rounded buttresses, each over four points of the rim.
+    const lobe = (.5 + .5 * cos(5*t)) * (.88 + .12 * sin(2*t+.7))
     const at = (x,y,z,h) => [x+sin(t)*h, y, z+cos(t)*h]
     return [
-      at(...a, r + .048 * ridge),
-      at(0,.009 + .009*ridge,0, r + .012*ridge),
-      at(...end, R * (1 + .06 * sin(5*t+.7)))
+      at(...a, r + .006 + .018 * lobe),
+      at(0,.009 + .006*lobe,0, r * .91 + .005*lobe),
+      at(...end, R * (1 + .04 * sin(3*t+.7)))
     ]
   }
   let last=point(0)
@@ -411,7 +436,9 @@ export function treeBatches(trees, matches) {
     const key = Math.floor(x / 160) + ',' + Math.floor(z / 160)
     if (!tiles.has(key)) tiles.set(key, [])
     const tile = tiles.get(key)
-    if (tile.at(-1)?.forked !== forked) tile.push({ forked, list: [] })
+    const variant = forked === 'olive' ? oliveVariant(x, z) : 0
+    const run = tile.at(-1)
+    if (run?.forked !== forked || run.variant !== variant) tile.push({ forked, variant, list: [] })
     tile.at(-1).list.push([x, z, h, lean, pitch, spread])
   }
   return Array.from(tiles.values()).flat()
@@ -434,24 +461,8 @@ for (let i = 0; i < 5; i++) {
   )
 }
 
-// Along Olive Walk the heavy central trunk divides higher. The outward
-// limbs twist and spread below a more open canopy. Keep the same ordering
-// as the younger specimens so leaves and collisions share the fork tips.
-export const oliveStems = [[[0, -0.024, 0], [0.007, 0.091, -0.002], 0.056, 0.038]]
-for (let i = 0; i < 5; i++) {
-  const a = i * 2.4 + 0.37
-  const pt = (r, h, turn) => [Math.sin(a + turn) * r, h, Math.cos(a + turn) * r]
-  const root = pt(0.021, 0.06 + 0.009 * i, -0.19)
-  const fork = pt(0.036 + 0.013 * Math.sin(2.7 * i), 0.163 + 0.058 * Math.cos(4.2 * i), 0.075)
-  const elbow = pt(0.156 + 0.034 * Math.sin(3.91 * i), 0.376 + 0.057 * Math.cos(3.8 * i), -0.149)
-  const tip = pt(0.235 + 0.052 * Math.sin(4.4 * i), 0.676 + 0.087 * Math.cos(2.1 * i), 0.068)
-  oliveStems.push(
-    [root, fork, 0.026, 0.022],
-    [fork, elbow, 0.022, 0.0123],
-    [elbow, tip, 0.0123, 0.0048],
-  )
-}
-oliveStems.push([[0.007, 0.091, -0.002], [0, 0.216, 0.009], 0.038, 0.0067])
+// The first olive shape, for checks which need only one.
+export const oliveStems = oliveTrunks[0]
 
 // For leaning trunks and forked specimens use the same bends as the mesh,
 // expanding each slice by half its horizontal travel so no gaps can open.
@@ -472,7 +483,33 @@ export function leaningTrunk(contacts, tree, segments = trunkSegments) {
   }
 }
 
-export function tree(b, kind, random, fan = false, forked = false) {
+// The bole and limbs of one olive, with a few fine shoots into the crown.
+function oliveStem(b, variant, stem) {
+  const paths = olivePaths[variant], [bole, ...limbs] = paths
+  const tones = ['#655a4c','#7a6c5d','#6d6153']
+  const [foot, foothill] = bole
+  rootFlare(b, [foot.slice(0,3), foothill.slice(0,3), foot[3], foothill[3]], true)
+  // Start inside the flare so that the two rims never leave a slot.
+  const low = foot.map((v, i) => v + (foothill[i] - v) * .72)
+  const top = limb(b, [low, ...bole.slice(1)], 12, tones, .09)
+  const [x, y, z] = bole.at(-1)
+  for (let j = 0; j < top.length; j += 2)
+    b.quad(top[j], top[j+1], top[(j+2) % top.length], [x, y+.014, z], tones[0])
+  for (const path of limbs) limb(b, path, path[0][3] > .019 ? 8 : 6, tones, .055)
+  b.twigStart = b.count
+  for (const [i, tip] of oliveTips.entries()) {
+    const path = limbs.find(p => p.at(-1).slice(0,3).every((v, k) => v === tip[k]))
+    const from = path.at(-2).slice(0,3)
+    for (let j = 0; j < 3; j++) {
+      const a = i * 1.7 + j * 2.1
+      const base = from.map((v, k) => v + (tip[k] - v) * (.35 + .25 * j))
+      stem(base, [tip[0] + .1*sin(a), tip[1] + .04*(j-1), tip[2] + .1*cos(a)],
+        .0045, .0012, '#756a58', 3)
+    }
+  }
+}
+
+export function tree(b, kind, random, fan = false, forked = false, variant = 0) {
   const wood = kind === 3 ? '#695b4e' : kind === 4 ? '#98806a' : '#716252'
   function stem(a, z, r, R, c = wood, n = 5) {
     const A = new T.Vector3(...a),
@@ -501,29 +538,19 @@ export function tree(b, kind, random, fan = false, forked = false) {
     // Dense inner needles hold the column silhouette between sprays.
     stem([0,.063,0],[0,.51,0],.026,.031,'#253527',8)
     stem([0,.51,0],[0,.99,0],.031,.0022,'#2d3d2a',8)
+  }else if (forked === 'olive') {
+    oliveStem(b, variant, stem)
   }else if (forked) {
-    // Connect horizontal rings at the fork joints.
-    const mature = forked === 'olive'
-    const axes = mature ? oliveStems : mallStems
-    rootFlare(b,axes[0],mature)
-    for (const [a, z, r, R] of axes.slice(1)) {
-      function point(p, width, j) {
-        const t = (2 * PI * (j % 10)) / 10
-        const f = width * (1 + (mature ? .129 : .057) * sin(t * 5 + 0.73) + 0.042 * sin(t * 3 + 0.5))
-        return [p[0] + sin(t) * f, p[1], p[2] + cos(t) * f]
-      }
-      for (let j = 0; j < 10; j++)
-        b.quad(
-          point(a, r, j),
-          point(a, r, j + 1),
-          point(z, R, j + 1),
-          point(z, R, j),
-          mature ? (j%3===0?'#615446':'#7d6956') : j % 3 === 0 ? '#817768' : '#8e8374',
-        )
+    rootFlare(b,mallStems[0],false)
+    for (let i = 1; i < mallStems.length; i += 3) {
+      // Each of the five limbs is one tube through its three sections.
+      const [first, ...rest] = mallStems.slice(i, i + 3)
+      const path = [[...first[0], first[2]], [...first[1], first[3]], ...rest.map(s => [...s[1], s[3]])]
+      limb(b, path, 10, ['#817768','#8e8374','#8e8374'], .045)
     }
     b.twigStart = b.count
     for (let i = 0; i < 5; i++) {
-      const [a, end] = axes[i * 3 + 3]
+      const [a, end] = mallStems[i * 3 + 3]
       for (let j = 0; j < 5; j++) {
         const t = i * 2.4 + j * 2.114
         const pos = a.map((x, k) => x + (end[k] - x) * (0.19 + j * 0.116))
@@ -558,6 +585,11 @@ export function tree(b, kind, random, fan = false, forked = false) {
       }
     }
   }
+
+  // Weld the normals of broadleaf wood so that trunks read as round bark
+  // rather than prisms. This adds no triangles.
+  if (!fan && (forked === true || forked === 'olive' || (!forked && kind !== 1)))
+    (b.curved ??= []).push([0, b.count])
 
   // Fruit shares the trunk and canopy transform, including wind-independent
   // variation in height, spread and rotation along Orange Walk.
