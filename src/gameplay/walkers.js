@@ -147,18 +147,20 @@ export function walkers(
   let errand
   const hurry = 2.5,
     stroll = 1.5
-  const open = (a, b) => {
-    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25)
+  const open = (a, b, spacing = 0.25, rise = 0.18) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / spacing)
     let y = ground(a.x, a.z)
     for (let i = 1; i <= n; i++) {
       const u = a.x + ((b.x - a.x) * i) / n,
         v = a.z + ((b.z - a.z) * i) / n,
         h = ground(u, v)
-      if (Math.abs(h - y) > 0.18 || obstruction(at, wet, ground, u, v) || wet(u, v, 0.4)) return false
+      if (Math.abs(h - y) > rise || obstruction(at, wet, ground, u, v) || wet(u, v, 0.4)) return false
       y = h
     }
     return true
   }
+  // A companion climbs the same risers as one in a room (rooms/buddies.js).
+  const climbable = (a, b) => open(a, b, 0.125, 0.32)
   // station(x, z) returns where to stand and the direction to face when
   // coming from that point. Returns a handle, or nothing if nobody can
   // reach the spot on level ground within a short walk of their route.
@@ -407,7 +409,7 @@ export function walkers(
         }
         const goal = b.owner === null ? b.home : b.goal
         if (p.fall) wait(b, time)
-        else if (goal && follow(b, goal, time, open, graph) === 'home') {
+        else if (goal && follow(b, goal, time, climbable, graph) === 'home') {
           p.delay = (p.delay || 0) + time - b.start
           p.buddy = null
           if (!people.some((q) => q.buddy)) releaseGraph()
@@ -526,6 +528,7 @@ export function walkers(
       p.time = time
       p.X = X
       p.Z = Z
+      p.heading = yaw
       occupied.push(p)
       render(p,X,Z,yaw,step+(away?.walked ?? 0),fall,gait)
     }
@@ -552,12 +555,14 @@ export function walkers(
     if (prev) dismiss(prev.buddy, clock)
     if (next) {
       if (next.buddy) resumeBuddy(next.buddy, 1, clock)
-      else
-        next.buddy = companion(
-          1,
-          { x: next.X, z: next.Z, step: (clock - (next.delay || 0)) * 0.001 * next.speed },
-          clock,
-        )
+      else {
+        const step = (clock - (next.delay || 0)) * 0.001 * next.speed
+        next.buddy = companion(1, { x: next.X, z: next.Z, yaw: next.heading, step }, clock)
+        // Home is their place on the footway, not where they stepped aside to.
+        const { x, z, dx, dz, length } = shifts[next.period][next.id]
+        const { u } = paceRoute(next, step, length)
+        next.buddy.home = { x: x + dx * u, z: z + dz * u }
+      }
     }
     return true
   }
