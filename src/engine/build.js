@@ -169,7 +169,7 @@ import { averyWallEdge } from '../world/avery/avery'
 import { libraryGlass } from '../world/avery/averyOptics'
 import { facadeBay } from '../world/houses/facades'
 import { terrainSampler, groundMesh, pools } from '../world/grounds/relief'
-import { tree, bark, stemGeometry, leaningTrunk, palmShaft, mallStems, oliveStems, treeBatches } from '../world/grounds/grove'
+import { tree, bark, stemGeometry, leaningTrunk, palmShaft, mallStems, oliveTrunks, treeBatches } from '../world/grounds/grove'
 import { shrubbery } from '../world/grounds/shrubs'
 import { haze, soil } from '../materials/detail'
 import { surfaces, libraryPaving, entrySurfaces } from '../world/grounds/surfaces'
@@ -1425,18 +1425,22 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (k === 0) scene.add(lakeCrowns(foliage, ground))
     const standard = stemGeometry(b)
     const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
+    // Olive trunk shapes share one crown, so its sprays draw together.
+    let oliveCanopy
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
-    for (const { list, forked } of treeBatches(trees, matches)) {
-      if (!variants.has(forked)) {
+    for (const { list, forked, variant } of treeBatches(trees, matches)) {
+      const shape = forked + ':' + variant
+      if (forked && !variants.has(shape)) {
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
         // Keep the ray-baked olive spray positions stable if earlier batches change.
         if (forked === "olive" && k === 3) seed = 1596389523
-        const canopy = tree(batch, k, rnd, false, forked)
-        variants.set(forked, { geometry: stemGeometry(batch), canopy })
+        let canopy = tree(batch, k, rnd, false, forked, variant)
+        if (forked === 'olive') canopy = oliveCanopy ??= canopy
+        variants.set(shape, { geometry: stemGeometry(batch), canopy })
         seed = keep
       }
-      const { geometry, canopy } = variants.get(forked)
+      const { geometry, canopy } = variants.get(forked ? shape : false)
       const inst = new T.InstancedMesh(geometry, trunk, list.length)
       list.forEach(([x, z, h, lean = 0, pitch = 0, spread], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
@@ -1472,7 +1476,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           // No trunk to walk into.
         } else if (forked === 'redwood') stemContacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') stemContacts.circle(x,z,.032*radius,base-.12,base+h*.79)
-        else if (forked) leaningTrunk(stemContacts, obj, forked === 'olive' ? oliveStems : mallStems)
+        else if (forked) leaningTrunk(stemContacts, obj, forked === 'olive' ? oliveTrunks[variant] : mallStems)
         else if (lean || pitch || (spread && k !== 1)) leaningTrunk(stemContacts, obj, k===1 ? palmShaft : undefined)
         else if (h > .5) stemContacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)

@@ -94,7 +94,7 @@ const hooks = {
     }
     if (file.endsWith('/src/engine/build.js')) {
       if (process.env.OLIVE_PROBE === '1') {
-        const anchor = 'const canopy = tree(batch, k, rnd, false, forked)'
+        const anchor = 'let canopy = tree(batch, k, rnd, false, forked, variant)'
         if (!code.includes(anchor)) throw Error('Olive crown fixture is out of date')
         code = code.replace(anchor, 'const oliveSeed = seed; '+anchor+`
           if (forked === 'olive' && k === 3) {
