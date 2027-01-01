@@ -3,7 +3,7 @@ import { PerspectiveCamera, Scene } from 'three'
 import { avatars } from '../src/gameplay/avatar'
 import { Batch } from '../src/engine/build'
 import { createContacts } from '../src/gameplay/contacts'
-import { beamAtLens, center, level, z0 } from '../src/world/hall/galleryPlan'
+import { beamAtLens, center, level, radius, spring, z0 } from '../src/world/hall/galleryPlan'
 import { mallArcade } from '../src/world/hall/mall'
 import { settledAltitude } from '../src/gameplay/geo'
 import { obstruction, flightBlocked } from '../src/gameplay/navigation'
@@ -53,19 +53,22 @@ test('the middle bay contains a stone shaft with a smaller bronze casting below 
   }
 })
 
-test('the monument blocks walkers and both bike probes without closing either side passage', () => {
+test('the monument blocks walkers and bikes, with ways round it behind the front rail', () => {
   for(const [bike,wheel] of [[false,false],[true,false],[true,true]]) {
     expect(solid(center,z0,undefined,bike,wheel)).toBeTruthy()
     for (let j=-48;j<=48;j++) {
       for(const dx of [-.92,.92]) {
         const x=center+dx, z=z0+j*.065
+        // The iron across the front closes the way in from the lawn.
+        if (z < 54.6) continue
         expect(solid(x,z,undefined,bike,wheel)).toBeFalsy()
         expect(ground.solids.hits(x,z,.56,level,level+2.1)).toBeFalsy()
       }
       expect(solid(center+j*.065,57.55,undefined,bike,wheel)).toBeFalsy()
     }
-    for (const x of [-40.22,center,-24.78])
+    for (const x of [-40.22,-24.78])
       expect(solid(x,53.98,undefined,bike,wheel)).toBeFalsy()
+    expect(ground.solids.hits(center,53.98,.2,level,level+2.1)).toBeTruthy()
   }
 })
 
@@ -124,13 +127,19 @@ test('a low chase view stays below the visible timber at both lips of the galler
     cam.position.set(p.x,ground(p.x,p.z)+p.alt,p.z)
     cam.rotation.set(p.pitch,-p.yaw,0,'YXZ')
     draw(1,0,0,aspect,p,ground,0,sight)
-    expect(cam.position.y).toBeLessThan(5.53)
+    // Inside the gallery the lens stays under the timber. Backing out
+    // through the front arch, it may rise once clear of the wall, as long
+    // as the sight line crosses both faces below the crown.
+    const c = cam.position, eye = ground(p.x,p.z) + p.alt
+    if (c.z > z0-1.32) expect(c.y).toBeLessThan(5.86)
+    else for (const face of [z0-1.15, z0-.6])
+      expect(eye + (c.y-eye)*(face-p.z)/(c.z-p.z) - level).toBeLessThan(spring+radius-.1)
     expect(draw.models[0].visible).toBe(true)
   }
-  expect(sight(center,z0,5.36)).toBeFalsy()
-  expect(sight(center,z0,5.59)).toBeTruthy()
-  expect(sight(center,z0+2,5.59)).toBeFalsy()
-  expect(sight(center,z0,7)).toBeFalsy()
+  expect(sight(center,z0,5.7)).toBeFalsy()
+  expect(sight(center,z0,5.92)).toBeTruthy()
+  expect(sight(center,z0+2.4,5.92)).toBeFalsy()
+  expect(sight(center,z0,7.6)).toBeFalsy()
 })
 
 test('the shared flight survey exports the same ground-to-bronze envelope', () => {

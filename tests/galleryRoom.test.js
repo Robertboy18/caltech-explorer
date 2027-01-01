@@ -2,15 +2,18 @@ import { expect, test } from 'vitest'
 import { arrivalBlock, flightBlock } from '../rooms/playfield'
 import { center, hale, level } from '../src/world/hall/galleryPlan'
 
+// These hold for the room's map both before and after it is baked with the
+// iron across the bust's arch.
 test.each([false,true])('the room keeps both gallery lanes and the crosswalk clear for bike=%s', bike => {
   for (const x of [center-.92,center+.92]) {
-    for (let i=0;i<=100;i++) {
-      const z=52+i*.05
+    for (let i=0;i<=48;i++) {
+      const z=54.6+i*.05
       expect(arrivalBlock(x,z,bike),[x,z].join(',')).toBe(false)
     }
   }
   for (const x of [center-7.72,center,center+7.72]) {
-    expect(arrivalBlock(x,53.98,bike)).toBe(false)
+    // Only the stair bays stay open at the front.
+    if (x !== center) expect(arrivalBlock(x,53.98,bike)).toBe(false)
     expect(arrivalBlock(x,57.55,bike)).toBe(false)
   }
   expect(arrivalBlock(hale.x,hale.z,bike)).toBe(true)

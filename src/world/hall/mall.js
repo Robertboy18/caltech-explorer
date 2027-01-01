@@ -2,7 +2,7 @@ import { hallArcades, hallBarrier } from './hallArcades'
 import { galleryGuards } from './galleryGuards'
 import { haleBust } from './haleBust'
 import { galleryWest, westTile } from './galleryWest'
-import { center, z0, level, pitch, radius, spring, galleryBarrier, timber } from './galleryPlan'
+import { center, z0, level, pitch, radius, spring, galleryBarrier, timber, walls, head, coping, top } from './galleryPlan'
 
 export function mallGrade(x, z, h) {
   const dx = Math.abs(x - center)
@@ -38,64 +38,91 @@ export function mallArcade(b) {
   galleryWest(b)
   galleryGuards(b)
   haleBust(b)
+  for (const [north, south] of walls) arcadeWall(b, north, south)
+  // D124 and the film show plain stucco from the arches to a slim coping.
+  // Only the north face is pictured, so the south face repeats it.
+  const [front, back] = [walls[0][0], walls[1][1]],
+    middle = (front + back) / 2,
+    deep = back - front
+  const ceiling = timber.y + timber.h / 2,
+    // Both reach 1 cm into the walls so that no two faces share a plane.
+    inner = walls[1][0] - walls[0][1] + 0.02
+  // A flat ceiling spans the gallery, and a wall closes each end.
+  box(0, (ceiling + head) / 2, timber.z, 28.6, head - ceiling, inner, cap)
+  for (const side of [-1, 1])
+    box(side * 3.5 * pitch, (ceiling - 0.3) / 2, timber.z, 0.64, ceiling + 0.3, inner, stone)
+  // Timber ends stop inside the stucco.
+  for (let i = -13; i <= 13; i++)
+    box(i * pitch / 4, timber.y, timber.z, timber.w, timber.h, timber.d, '#50311f')
+  box(0, (head + coping) / 2, middle, 28.6, coping - head, deep, cap)
+  box(0, (coping + top) / 2, middle, 28.7, top - coping, deep + 0.34, cap)
+}
+
+// One arcade wall between the faces north and south of the gallery's line.
+function arcadeWall(b, north, south) {
+  const stone = '#e6d5b9',
+    trim = '#c7ae8c',
+    cap = '#f5e7d1'
+  const z = (north + south) / 2,
+    depth = south - north
+  const box = (x, y, w, h, d, c) =>
+    b.box(center + x, level + y, z0 + z, w, h, d, c)
   for (let i = -3.5; i <= 3.5; i++) {
-    box(i * pitch, 1.25, 0, 0.64, 3.1, 2.3, stone)
-    box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)
-    box(i * pitch, spring - 0.06, 0, 0.94, 0.2, 2.64, cap)
+    box(i * pitch, 1.25, 0.64, 3.1, depth, stone)
+    box(i * pitch, 0.19, 0.88, 0.42, depth + 0.29, trim)
+    // The film shows a thin moulding at the springing.
+    box(i * pitch, spring - 0.06, 0.82, 0.15, depth + 0.2, cap)
   }
-  // D124 shows plain stucco from the arches to a slim coping. Only the
-  // north face is pictured, so the south face repeats it.
-  const head = 4.68,
-    coping = 5.15
   for (let i = -3; i <= 3; i++) {
     const arc = (j, r, d) => [
       center + i * pitch + r * Math.cos((j * Math.PI) / 20),
       level + spring + r * Math.sin((j * Math.PI) / 20),
       z0 + d,
     ]
+    const faces = [north - 0.01, south + 0.01]
+    // Every sheet faces out of its wall, or the sunlit side turns chequered.
+    const sheet = (flip, p, q, r, s, color) =>
+      flip ? b.quad(q, p, s, r, color) : b.quad(p, q, r, s, color)
     for (let j = 0; j < 20; j++) {
       // The soffit runs out to the trim and closes the slot behind it.
       b.quad(
-        arc(j, radius, -1.16),
-        arc(j + 1, radius, -1.16),
-        arc(j + 1, radius, 1.16),
-        arc(j, radius, 1.16),
+        arc(j, radius, faces[0]),
+        arc(j + 1, radius, faces[0]),
+        arc(j + 1, radius, faces[1]),
+        arc(j, radius, faces[1]),
         trim,
       )
-      for (const s of [-1, 1])
-        b.quad(
-          arc(j, radius, s * 1.16),
-          arc(j + 1, radius, s * 1.16),
-          arc(j + 1, 1.83, s * 1.16),
-          arc(j, 1.83, s * 1.16),
+      for (const d of faces)
+        sheet(
+          d > north,
+          arc(j, radius, d),
+          arc(j + 1, radius, d),
+          arc(j + 1, 1.83, d),
+          arc(j, 1.83, d),
           stone,
         )
     }
     // Below 45 degrees the wall runs across to the middle of the pier.
     // Above, it runs up to the head. One panel fills each corner.
-    for (const d of [-1.15, 1.15])
+    for (const d of [north, south])
       for (const side of [-1, 1]) {
         const point = (j) => arc(side > 0 ? j : 20 - j, radius, d),
           across = ([, y, z]) => [center + (i + side / 2) * pitch, y, z],
           up = ([x, , z]) => [x, level + head, z]
+        const mirrored = (side > 0) === (d > north)
         for (let j = 0; j < 10; j++) {
           const a = point(j),
             c = point(j + 1),
             edge = j < 5 ? across : up
-          b.quad(a, c, edge(c), edge(a), cap)
+          sheet(mirrored, a, c, edge(c), edge(a), cap)
         }
         const a = point(5)
-        b.quad(a, across(a), up(across(a)), up(a), cap)
+        sheet(!mirrored, a, across(a), up(across(a)), up(a), cap)
       }
   }
   // Half a pier closes each end beyond the last arch.
   for (const side of [-1, 1])
-    box(side * (3.5 * pitch + 0.1625), (spring + head) / 2, 0, 0.325, head - spring, 2.3, cap)
-  // Timber ends stop inside the stucco.
-  for (let i = -13; i <= 13; i++)
-    box(i * pitch / 4, timber.y, 0, timber.w, timber.h, timber.d, '#50311f')
-  box(0, (head + coping) / 2, 0, 28.6, coping - head, 2.3, cap)
-  box(0, (coping + 5.28) / 2, 0, 28.7, 5.28 - coping, 2.64, cap)
+    box(side * (3.5 * pitch + 0.1625), (spring + head) / 2, 0.325, head - spring, depth, cap)
 }
 
 // Resolve the low court, the crosswalk at the lily ponds and the climb
