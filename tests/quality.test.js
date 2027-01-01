@@ -229,4 +229,37 @@ test('a phone starts again at Low after a restored context', () => {
   restoreContext(q, time())
   expect(q.level).toBe('low')
   expect(ratio()).toBe(0.66)
+  expect(feed(16.67, 3000)).toBe(0)
+  expect(ratio()).toBe(0.66)
+})
+
+test('Auto waits after a restored context before climbing again', () => {
+  const { q, feed, time } = stream()
+  feed(16.67, 820)
+  expect(q.level).toBe('maximum')
+  restoreContext(q, time())
+  // About 50 s of smooth movement, well past what earned Maximum before.
+  expect(feed(16.67, 3000)).toBe(0)
+  expect(q.level).toBe('high')
+  feed(16.67, 3400)
+  expect(q.level).toBe('maximum')
+})
+
+test('a loss at a lowered or starting level is not followed by a quick climb', () => {
+  for (const [ms, frames, level] of [[35, 80, 'balanced'], [16.67, 60, 'high']]) {
+    const { q, feed, time } = stream()
+    feed(ms, frames)
+    expect(q.level).toBe(level)
+    restoreContext(q, time())
+    expect(feed(16.67, 3000)).toBe(0)
+    expect(q.level).toBe(level)
+  }
+})
+
+test('choosing Auto again ends the wait after a restored context', () => {
+  const { q, feed, time } = stream()
+  restoreContext(q, time())
+  q.select('auto', time())
+  feed(16.67, 820)
+  expect(q.level).toBe('maximum')
 })

@@ -11,6 +11,8 @@ const high = levels.indexOf('high')
 // motion proves there is room, spend that headroom on the image instead.
 const sharpness = [1, 1.25, 1.5]
 const compactPixels = 900000
+// How long Auto waits to probe upward after a level proves too much.
+const backoff = 90000
 export const lightweight = level => level === 'low' || level === 'performance'
 const key = 'caltech.quality'
 
@@ -91,11 +93,13 @@ export function qualityController(initial = readQuality(), compact = false) {
     }
   }
   // A restored graphics context keeps the levels Auto has given up. Anything
-  // it had earned above the start is given back, as that may have caused it.
+  // it had earned above the start is given back, as that may have caused it,
+  // and Auto waits before climbing again.
   function recover(now) {
     if (choice === 'auto') {
       index = Math.min(index, start)
       extra = 0
+      retryAt = now + backoff
     }
     reset(now)
   }
@@ -161,7 +165,7 @@ export function qualityController(initial = readQuality(), compact = false) {
         slow = 0
         return false
       }
-      if (now - promotedAt < 18000) retryAt = now + 90000
+      if (now - promotedAt < 18000) retryAt = now + backoff
       // Drop resolution before changing the scene. A serious stall goes
       // straight to Low instead of waiting for several more sample windows.
       if (extra) {
