@@ -186,7 +186,7 @@ export function directions({
     // than the cart, and a margin would only close drives the cart can make.
     const solid = world.cartBlocked ?? ((x, z) => world.bikeBlocked(x, z, false))
     const wide = !!world.cartBlocked || document.body.classList.contains('room-joined')
-    const fits = cartFits(solid, wide ? 0 : 0.1)
+    const fits = cartFits(solid, wide ? 0 : 0.1, world.cartRolls)
     const found = await driveToEntrance(roads, [p.x, p.z], place, goals, fits, frameBudget(signal))
     if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
     return null

@@ -1,3 +1,5 @@
+import { halfTrack, cartAxle } from './cartStops.js'
+
 // Dimensions of the rendered bicycle, in metres. The middle sample covers
 // the rider and handlebars. The other two track the front and rear tyres.
 export const axle = .598
@@ -115,6 +117,38 @@ function wheelHeights(x, z, yaw, ground, blocked, previous) {
 // lets one who is already inside it ride out, so the client has to as well.
 export const keepsRoomMargin = (connected, at, solid) =>
   !!connected && !solid(at.x, at.z, false, true)
+
+// A cart's middle and its four tyres.
+function cartContacts(ground, x, z, yaw) {
+  const a = Math.sin(yaw) * cartAxle, b = Math.cos(yaw) * cartAxle
+  const u = Math.cos(yaw) * halfTrack, v = Math.sin(yaw) * halfTrack
+  return [ground(x, z), ground(x + a - u, z - b - v), ground(x + a + u, z - b + v),
+    ground(x - a - u, z + b - v), ground(x - a + u, z + b + v)]
+}
+
+// Whether a cart can roll between two poses. Like a bike it takes a riser or
+// a short drop, never a ledge. Short steps keep a long frame from jumping one.
+export function cartRolls(ground, from, to) {
+  const turn = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw))
+  const far = Math.max(Math.hypot(to.x - from.x, to.z - from.z),
+    Math.abs(turn) * Math.hypot(cartAxle, halfTrack))
+  const count = Math.ceil(far / groundStride)
+  let last = cartContacts(ground, from.x, from.z, from.yaw)
+  for (let i = 1; i <= count; i++) {
+    const t = i / count
+    const next = cartContacts(ground, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t,
+      from.yaw + turn * t)
+    if (!passableStep(last[0], next[0])) return false
+    for (let w = 1; w < 5; w++) {
+      // No tyre hangs over a drop, though one already there may come back.
+      const hang = Math.abs(next[w] - next[0])
+      if (hang > shortDrop && hang > Math.abs(last[w] - last[0])) return false
+      if (!passableStep(last[w], next[w]) && next[w] > next[0] + riser) return false
+    }
+    last = next
+  }
+  return true
+}
 
 export function canRide(x, z, yaw, ground, blocked) {
   return !!wheelHeights(x, z, yaw, ground, blocked)

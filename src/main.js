@@ -34,7 +34,7 @@ import { keepPlace, keptPlace } from './app/resume'
 import { roomObjects } from './interiors/roomObjects'
 import { cannonCrew } from './gameplay/cannonCrew'
 import { hardStop, walkUp } from './together/movement'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './gameplay/motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin, cartRolls } from './gameplay/motion'
 import { catalinaWalk, inCatalina } from './world/catalina/catalinaAccess'
 import { patioChair } from './world/catalina/catalinaPatio'
 import { residenceFloor } from './world/bechtel/northResidence'
@@ -1051,6 +1051,7 @@ const navigation = directions({
     bikeBlocked,
     cartBlocked: (x, z) => fleet.parked(x, z, .52) ||
       obstruction(buildingAt, wet, ground, x, z, undefined, true, false, .52),
+    cartRolls: (from, to) => cartRolls(ground, from, to),
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
@@ -1563,7 +1564,7 @@ function frame(now) {
     s = 0
     p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
   }
-  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
+  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
   let a = Math.sin(framed ?? p.yaw),
     b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
@@ -1609,7 +1610,7 @@ function frame(now) {
       dx,
       dz,
       (x, z) => {
-        if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if(fleet.active)return fleet.blocked(x,z,p.yaw,p)
         if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt

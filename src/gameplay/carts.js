@@ -6,6 +6,7 @@ import {
   halfTrack,
   cartAxle as axle,
 } from './cartStops'
+import { cartRolls, bikeRadius } from './motion'
 export { parkingSpots }
 
 export function carts(scene, ground, obstacle, shared = false) {
@@ -63,15 +64,29 @@ export function carts(scene, ground, obstacle, shared = false) {
       )
     })
   }
-  // Two rows of five 52 cm circles cover the entire vehicle. The furthest
-  // corner of a cell is hypot(.365,.358) < .52 m from its probe. A single
-  // line of samples missed bollards alongside the doors and the rear bed.
+  // Two rows of nine rider-sized circles cover the vehicle but for the very
+  // tips of its corners. Wider spacing let thin posts in along the sides, and
+  // a single line of samples missed bollards beside the doors and rear bed.
+  const end = cartHalfLength - bikeRadius * Math.SQRT1_2
   const rows = [-cartHalfWidth / 2, cartHalfWidth / 2]
-  function blocked(x, z, yaw) {
+  const corner = Math.hypot(cartHalfLength, cartHalfWidth)
+  // from is the pose being driven out of. It adds the ground under the tyres
+  // and the headings a turn passes through.
+  function blocked(x, z, yaw, from) {
+    if (from) {
+      if (!cartRolls(ground, from, { x, z, yaw })) return true
+      const turn = Math.atan2(Math.sin(yaw - from.yaw), Math.cos(yaw - from.yaw))
+      const count = Math.ceil((Math.abs(turn) * corner) / 0.36)
+      for (let i = 1; i < count; i++)
+        if (overlaps(x, z, from.yaw + (turn * i) / count)) return true
+    }
+    return overlaps(x, z, yaw)
+  }
+  function overlaps(x, z, yaw) {
     const a = Math.sin(yaw),
       b = Math.cos(yaw)
-    for (let i = -2; i <= 2; i++) {
-      const t = (2 * i * cartHalfLength) / 5
+    for (let i = -4; i <= 4; i++) {
+      const t = (i * end) / 4
       for (const side of rows) {
         const u = x + a * t + b * side,
           v = z - b * t + a * side
