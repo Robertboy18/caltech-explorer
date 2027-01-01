@@ -1,4 +1,5 @@
-import { BoxGeometry, Color, CylinderGeometry } from 'three'
+import { BoxGeometry, CircleGeometry, Color, CylinderGeometry, RingGeometry } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { climbingWall } from './brownClimbing'
 import { sides } from '../../interiors/roomDetails'
 import { beaver, exitLight } from '../braun/braunFinish'
@@ -9,6 +10,21 @@ import { beaver, exitLight } from '../braun/braunFinish'
 const { PI, hypot, atan2, sin, cos } = Math
 const iron = '#363336', orange = '#ce4d20', white = '#eeeae2'
 const end = 12.9, cross = 7, standoff = 1.1, rim = .35
+
+// A flared prismatic reflector closed by its lens.
+function roundShade() {
+  const bell = new CylinderGeometry(.09, .205, .17, 12, 1, true).translate(0, .045, 0)
+  const lens = new CircleGeometry(.205, 12).rotateX(Math.PI / 2).translate(0, -.04, 0)
+  return mergeGeometries([bell, lens])
+}
+
+// The grey ballast above the reflector and the metal rim around the lens,
+// measured from the middle of the ballast.
+function roundHousing() {
+  const ballast = new CylinderGeometry(.075, .085, .12, 10, 1, true)
+  const rim = new RingGeometry(.185, .232, 12).rotateX(Math.PI / 2).translate(0, -.232, 0)
+  return mergeGeometries([ballast, rim])
+}
 
 function vault({ w, h, d, box, profile }) {
   // Scale the B23 circular roof section to this room. The crown runs
@@ -28,16 +44,11 @@ function vault({ w, h, d, box, profile }) {
           -atan2(s * dz, dx), 0, atan2(s * (b - a), hypot(dx, dz)))
     }
   }
-  // Attach each bell to a crossing in the lattice. A short, six-sided
-  // shade keeps the denser rows within the old draw and triangle budgets.
-  // The court and its reflection only see the sides and undersides.
-  const bell = new CylinderGeometry(.105, .206, .29, 6)
-  const topCap = bell.groups.find(g => g.materialIndex === 1)
-  const indices = Array.from(bell.index.array)
-  indices.splice(topCap.start, topCap.count)
-  bell.clearGroups()
-  bell.setIndex(indices)
-  const shade = profile('bell', 'light', bell)
+  // A round bell hangs from each lattice crossing under its own housing, as
+  // in the 2024 court photograph. The court and its reflection only see the
+  // sides and undersides, so neither has a top cap.
+  const shade = profile('bell', 'light', roundShade())
+  const housing = profile('lamp housing', 'matte', roundHousing())
   // Stem ends are inside the bell and the roof lattice. Leave the
   // concealed caps out of all 35 copies.
   const stem = new BoxGeometry(.045, .78, .045)
@@ -52,6 +63,7 @@ function vault({ w, h, d, box, profile }) {
       const x = i * dx, z = j * dz, y = top(z)
       hanger(x, y - .39, z, iron)
       shade(x, y - .82, z, glow)
+      housing(x, y - .63, z, '#a9adb0')
     }
   return top
 }

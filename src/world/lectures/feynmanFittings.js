@@ -14,13 +14,12 @@ export function ceiling(k) {
   const { box, drum, w, d, h } = k
   const dx = (w * 2) / 5,
     dz = (d * 2) / 6
+  // A shallow saucer with stepped rings on a thin stem, as in the 2010 tour
+  // (L_xP1LLYjAQ at 19 s). The profile is [radius, height from the rim];
+  // its sizes and the drop below the beams are estimates.
   const arc = [
-    [0, -0.229],
-    [0.152, -0.215],
-    [0.291, -0.157],
-    [0.367, -0.064],
-    [0.38, 0.033],
-    [0, 0.076],
+    [0, -0.15], [0.065, -0.146], [0.1, -0.118], [0.18, -0.11], [0.2, -0.08], [0.28, -0.068],
+    [0.3, -0.042], [0.37, -0.028], [0.38, 0], [0.33, 0.014], [0, 0.02],
   ]
   const bowl = k.profile(
     'Opal bowl',
@@ -44,11 +43,13 @@ export function ceiling(k) {
     box(0, h - 0.077, z, 2 * w, 0.12, 0.295, '#f5e5c5')
     if (j === 0 || j === 12) continue
     for (let i = 1; i < 5; i++) {
-      const x = -w + dx * i
-      drum(x, h - 0.183, z, 0.103, 0.064, 0.103, ebony)
-      drum(x, h - 0.295, z, 0.036, 0.208, 0.036, ebony)
-      bowl(x, h - 0.427, z, '#fff8dd')
-      drum(x, h - 0.651, z, 0.117, 0.054, 0.117, ebony)
+      const x = -w + dx * i, rim = h - 0.6, top = h - 0.185
+      drum(x, top, z, 0.15, 0.05, 0.15, '#f1e6cc')
+      drum(x, (top + rim) / 2, z, 0.024, top - rim, 0.024, '#a89470', 'metal')
+      bowl(x, rim, z, '#fff6da')
+      // Faint bands mark the rim and the step seen from the seats.
+      drum(x, rim + 0.002, z, 0.778, 0.018, 0.778, '#d8c294', 'metal')
+      drum(x, rim - 0.074, z, 0.566, 0.012, 0.566, '#fdf0cc', 'metal')
     }
   }
   for (const x of [-3.78, 0, 3.78]) {

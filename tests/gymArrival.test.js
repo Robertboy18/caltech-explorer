@@ -239,3 +239,38 @@ test('two glazed gallery banks share the backboard batch above the end doors', (
     room.dispose()
   }
 })
+
+test('fescue closes the ring around the beaver, parted only for the inscription', () => {
+  const { batch } = garden()
+  const [x, z] = gymPoint(0, bedDepth)
+  const soil = grid.elevation(x, z) + .5065
+  const front = Math.atan2(Math.cos(gymYaw), Math.sin(gymYaw))
+  const tall = Array(36).fill(0)
+  for (let i = 0; i < batch.count * 3; i += 3) {
+    const dx = batch.p[i] - x, dz = batch.p[i + 2] - z, r = Math.hypot(dx, dz)
+    if (r < .75 || r > 1.4) continue
+    const turn = Math.atan2(dz, dx) - front
+    const sector = Math.floor((turn / (2 * Math.PI) + 2) % 1 * 36)
+    tall[sector] = Math.max(tall[sector], batch.p[i + 1] - soil)
+  }
+  // Sector 0 starts at the plaque's bearing. Leave five sectors either side.
+  for (const height of tall.slice(5, 31)) expect(height).toBeGreaterThan(.15)
+})
+
+test('the sticks at the beaver’s feet lie across one another as a nest', () => {
+  const { boxes } = garden()
+  const [x, z] = gymPoint(0, bedDepth)
+  const sticks = boxes.filter(([, , , , h, d]) => h === .014 && d === .018).map(([u, , v, w, , , , yaw, roll]) => {
+    const half = [w / 2 * Math.cos(roll) * Math.cos(yaw), -w / 2 * Math.cos(roll) * Math.sin(yaw)]
+    return [[u - x - half[0], v - z - half[1]], [u - x + half[0], v - z + half[1]]]
+  })
+  const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+  let crossings = 0
+  for (let i = 0; i < sticks.length; i++) for (let j = i + 1; j < sticks.length; j++) {
+    const [a, b] = sticks[i], [c, d] = sticks[j]
+    const meet = side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+    const ahead = (a[0] + b[0]) / 2 * Math.sin(gymYaw) + (a[1] + b[1]) / 2 * Math.cos(gymYaw)
+    if (meet && ahead > .1) crossings++
+  }
+  expect(crossings).toBeGreaterThan(60)
+})
