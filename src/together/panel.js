@@ -114,8 +114,9 @@ export function roomPanel({
   }
   function prune() {
     const now = Date.now()
+    // The room withdraws a draft when the hosting moves.
     questions = questions.filter(
-      (q) => q.expires > now && member(q.id) && !member(q.id).quiet && !member(q.id).away,
+      (q) => host() && q.expires > now && member(q.id) && !member(q.id).quiet && !member(q.id).away,
     )
     chat = chat.filter((row) => row.expires > now).slice(-12)
     badge()

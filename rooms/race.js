@@ -70,7 +70,12 @@ const actions = {
     const r = s.race
     if (!r || r.ended || !racing(r, p.id)) return false
     if (r.go === null) s.race = withdraw(r, [p.id])
-    else r.out[p.id] = 'quit'
+    else {
+      r.out[p.id] = 'quit'
+      // Others are waiting for the one station of a shoot-out.
+      if (courses[r.course].mode === 'hoops' && s.world.activities.hoops?.id === p.id)
+        s.world.activities.hoops = null
+    }
     return true
   },
   start(s, p, msg, now) {
