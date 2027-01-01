@@ -240,13 +240,18 @@ export function photographicLight(renderer) {
       }
     }
     const background = scene.background, autoClear = renderer.autoClear
+    let done
     try {
       backdrop(renderer)
+      // A mirror clears to the scene's background. Draw the floor while the
+      // room still has its sky, before the campus pass is protected below.
+      done = reflectAhead(renderer, scene, cam, true)
       renderer.clearDepth()
       renderer.autoClear = false
       scene.background = null
       renderer.render(scene, cam)
     } finally {
+      done?.()
       renderer.autoClear = autoClear
       scene.background = background
     }
