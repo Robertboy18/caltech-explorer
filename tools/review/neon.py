@@ -43,7 +43,7 @@ def clips(base, videos):
                 subprocess.run(['nice', '-n', '10', 'ffmpeg', '-nostdin', '-v', 'error', '-y', '-hwaccel', 'videotoolbox',
                                 '-ss', str(k * CLIP * SPEED), '-t', str(CLIP * SPEED), '-i', str(src),
                                 '-vf', f'setpts=PTS/{SPEED},scale=-2:720', '-r', str(SPEED), '-an',
-                                '-c:v', 'h264_videotoolbox', '-b:v', '1500k', str(part)], check=False)
+                                '-c:v', 'h264_videotoolbox', '-b:v', '1000k', str(part)], check=False)
                 if part.exists() and part.stat().st_size > 1000:
                     part.rename(dst)
                 else:
@@ -171,7 +171,9 @@ def run(base, workers):
             r = json.load(open(d / 'out.json'))
         except Exception:
             r = {'status': 'NOOUTPUT'}
-        good = r.get('status') == 'SUCCESS' and bool(r.get('structured_output'))
+        result = r.get('structured_output') or {}
+        # A session that never saw its clip still reports success.
+        good = r.get('status') == 'SUCCESS' and bool(result) and result.get('could_see_video', True)
         if good:
             (d / 'ok').touch()
         print(d.name, r.get('status'), 'ok' if good else 'NOT-OK', int(time.time() - start), 's',
