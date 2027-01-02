@@ -27,6 +27,7 @@ import { catsNumber } from '../../map/housing'
 import { wingPlan, deck as apartmentDeck, eave, fall, rim } from '../catalina/catalinaPlan'
 import { bounds } from '../../gameplay/geo'
 import { connectorPeak } from '../houses/blackerRoof'
+import { fitzhughMain } from '../wilson/fitzhughGables'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -197,7 +198,10 @@ export function placeBuilding(o, ground) {
   if (o.code === '071A') o.h = 3.35
   if (o.code === '063') o.h = 6.2
   if (o.code === '064') o.h = 6.48
-  if (o.code === '065' && l > -300) o.h = 7.34
+  if (o.code === '065' && l > -300) {
+    o.h = 7.34
+    o.fitzhugh = fitzhughMain(o)
+  }
   if (o.code === '135' && l < -300) o.h = 2.9
   if (o.code === '220' && t > -74 && r < 310) o.h = 2.6
   if (o.code === '304' && l < 60) o.h = 3

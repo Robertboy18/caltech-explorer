@@ -269,6 +269,7 @@ export function gableReturn(b, start, end, planes, y, wall, trim) {
     const l = [a[0], y + 0.16 + height(plane, a), a[1]],
       r = [c[0], y + 0.16 + height(plane, c), c[1]]
     b.quad([a[0], y, a[1]], [c[0], y, c[1]], r, l, wall, 0.85)
+    if (!trim) continue
     const w = Math.hypot(a[0] - c[0], a[1] - c[1])
     b.box(
       (a[0] + c[0]) / 2,

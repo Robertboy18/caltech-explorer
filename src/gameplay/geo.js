@@ -58,6 +58,7 @@ import { capRect, hasNorthEnd, northLedge, northRoofHeight } from '../world/hous
 import { houseRoofHeight, houseRoofLines } from '../world/houses/tileRoofs'
 import { blackerLip, crossesLip } from '../world/houses/blackerRoof'
 import { galleryOpen } from '../world/other/labCourt'
+import { fitzhughHeight } from '../world/wilson/fitzhughGables'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
 }
@@ -97,6 +98,7 @@ export function roofAt(b, x, z, eye) {
   if (hasNorthEnd(b.code) && b.base !== undefined) return northRoofHeight(b,x,z)
   if (b.code === '060' && b.base !== undefined)
     return Math.max(b.base+b.h, houseRoofHeight(b,x,z) ?? -Infinity)
+  if (b.fitzhugh) return fitzhughHeight(b.fitzhugh,x,z) ?? b.top
   if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
@@ -597,6 +599,7 @@ export function obscured(lookup, camera, target) {
       for (const {ring} of o.lab.plant) cuts(ring,camera,dx,dz,start,end,times)
     }
     if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
+    if (o.fitzhugh) cuts(o.fitzhugh.west.p,camera,dx,dz,start,end,times)
     // Blacker's lips hang outside its footprint.
     if (o.code === '060' && crossesLip(camera,dx,dy,dz,start,end)) return true
     if (hasNorthEnd(o.code) || o.code === '060') {

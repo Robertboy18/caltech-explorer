@@ -143,6 +143,7 @@ import { gableReturn, hipPlanes, houseRoofs, pitchTriangle } from '../world/hous
 import {
   hasNorthEnd, northFeatures, stepEaves, stepRoof, stepWalls, wallSpans,
 } from '../world/houses/northHouseRoofs'
+import { fitzhughCasements, fitzhughGables } from '../world/wilson/fitzhughGables'
 import { fairchild, kellogg } from '../world/other/quads'
 import { jorgensen } from '../world/jorgensen/jorgensen'
 import { resnick } from '../world/resnick/resnick'
@@ -535,6 +536,13 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '049') o = synchrotron(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
   if (o.code === '019') return resnick(b, glass, o, ground)
+  // Fitzhugh's rear wing is one storey under two gables. The main house
+  // stops where it begins.
+  if (o.fitzhugh) {
+    fitzhughGables(b, o.fitzhugh)
+    fitzhughCasements(b, o, ground)
+    o = { ...o, p: o.fitzhugh.p }
+  }
   const {
     p,
     holes,
@@ -672,7 +680,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       const [X, Z] = east && i===5 ? p[10] : ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
-      if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,trim)
+      // Where the low wing joins, the house wall is blank and untrimmed.
+      const joined = o.fitzhugh && ring === p && o.fitzhugh.edges[i] === null
+      if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,joined ? undefined : trim)
       const a = (X - x) / len,
         c = (Z - z) / len,
         ang = Math.atan2(-c, a)
@@ -759,6 +769,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
       const spans = hasNorthEnd(o.code) && wallSpans(o, [x,z], [X,Z], len)
       if (spans) stepWalls(b, o, spans, skirt, plane, wall)
       else plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      if (joined) return
       if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
       if (o.code === '001' && ring === p && i === 9)
