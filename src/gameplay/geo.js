@@ -8,7 +8,7 @@ import { schlingerAwning } from '../world/chemistry/schlingerEntry'
 import { labOverhang } from '../world/kit/labOverhangs'
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from '../world/beckman/auditoriumPlan'
 import { northHeight } from '../world/north/northRoofs'
-import { loungeWest, loungeEast, loungeHeight } from '../world/dabney/dabneyPlan'
+import { loungeWest, loungeEast, loungeHeight, hallHeight, inset, plant } from '../world/dabney/dabneyPlan'
 import { westPlan } from './northLevels'
 import { centerRoof, centerTower } from '../world/hameetman/hameetmanRoof'
 import { eastContact, eastHeight } from '../world/bechtel/mooreLinkPlan'
@@ -105,6 +105,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '040') {
     if (x>loungeEast) return b.base + 4.8
     if (x>=loungeWest && z>=46.51 && z<=56.63) return loungeHeight(z)
+    if (x<loungeWest) return hallHeight(b.p,x,z)
   }
   if (b.code === '049') return synchrotronHeight(x,z)
   if (b.code === '093') return mooreHeight(x,z)
@@ -600,6 +601,9 @@ export function obscured(lookup, camera, target) {
     }
     if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
     if (o.fitzhugh) cuts(o.fitzhugh.west.p,camera,dx,dz,start,end,times)
+    if (o.code === '040')
+      for (const [l,t,r,d] of [...plant, [inset.west,inset.north,loungeWest,inset.south]])
+        cuts([[l,t],[l,d],[r,d],[r,t]],camera,dx,dz,start,end,times)
     // Blacker's lips hang outside its footprint.
     if (o.code === '060' && crossesLip(camera,dx,dy,dz,start,end)) return true
     if (hasNorthEnd(o.code) || o.code === '060') {

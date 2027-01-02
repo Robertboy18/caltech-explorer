@@ -28,6 +28,7 @@ import { wingPlan, deck as apartmentDeck, eave, fall, rim } from '../catalina/ca
 import { bounds } from '../../gameplay/geo'
 import { connectorPeak } from '../houses/blackerRoof'
 import { fitzhughMain } from '../wilson/fitzhughGables'
+import { hallDeck, hallPeak } from '../dabney/dabneyPlan'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -278,6 +279,12 @@ export function placeBuilding(o, ground) {
     o.top = armsPeak
   }
   if (o.code === '060') o.top = connectorPeak
+  // Dabney's upper hall stands well above its mapped eaves. Walls and the
+  // parapet follow the survey.
+  if (o.code === '040') {
+    o.h = hallDeck - o.base
+    o.top = hallPeak
+  }
   if (o.code === '021') o.top = muddPeak
   if (o.code === '033E') o.top = towerTop
   if (o.code === '049') o.top = northScreen
