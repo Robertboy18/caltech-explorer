@@ -279,3 +279,11 @@ test('the porch and court doors keep their clear landings', () => {
     expect(obstruction(buildingIndex(placed), dry, grid.elevation, x, z)).toBeFalsy()
   }
 })
+
+test("Lloyd's ledge hides a label beneath it", () => {
+  const ray = (from, to) => obscured(index,
+    { x: 204, y: from, z: 47 }, { x: 212.7, y: to, z: 47 })
+  expect(ray(14, 1.5)).toBe(true)
+  expect(ray(3.6, 3.6)).toBe(false)
+  expect(ray(4.8, 4.8)).toBe(false)
+})

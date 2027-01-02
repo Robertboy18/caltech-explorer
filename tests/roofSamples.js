@@ -71,3 +71,18 @@ export function topSurface({ wall, glass, extras }) {
     return y
   }
 }
+
+// Poses the room server's thin panels would reject although the browser
+// allows them. The server tests eye-1..eye+.25 against each panel.
+export function rejected(panels, blocked, xs, zs, [low, high]) {
+  const found = []
+  for (const x of xs)
+    for (const z of zs)
+      for (let y = low; y <= high; y += .04)
+        if (panels.some(([l, r, t, d, lo, hi]) => x >= l && x <= r && z >= t && z <= d &&
+            y - .995 < hi && y + .245 > lo) && !blocked(x, z, y)) found.push([x, z, y])
+  return found.map((p) => p.map((v) => +v.toFixed(3)).join(' ')).slice(0, 8)
+}
+
+export const steps = (from, to, by) =>
+  Array.from({ length: Math.floor((to - from) / by + 1e-6) + 1 }, (_, i) => from + i * by)

@@ -31,15 +31,19 @@ export function connectorHeight(x, z) {
 const strips = [[lipNorth, north], [south, lipSouth]]
 const nearest = (z, [t, d]) => Math.max(t, Math.min(d, z))
 
+// Underside and tile level of one strip within the camera's radius.
+export function lipSpan(z, strip, pad = .22) {
+  const ends = [slope(nearest(z - pad, strip)), slope(nearest(z + pad, strip))]
+  return [Math.min(...ends) - thick, Math.max(...ends)]
+}
+
 // The overhang met by a camera spanning bottom to top, or undefined.
 export function blackerLip(x, z, bottom, top, pad = .22) {
   if (x < left - pad || x > right + pad) return
   for (const strip of strips) {
     if (z < strip[0] - pad || z > strip[1] + pad) continue
-    // Take the highest and lowest tile within the camera's radius.
-    const ends = [slope(nearest(z - pad, strip)), slope(nearest(z + pad, strip))]
-    const level = Math.max(...ends)
-    if (top >= Math.min(...ends) - thick && bottom < level + .45) return level
+    const [under, level] = lipSpan(z, strip, pad)
+    if (top >= under && bottom < level + .45) return level
   }
 }
 

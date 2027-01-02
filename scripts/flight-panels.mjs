@@ -18,7 +18,7 @@ import { keckBeds, keckRacks } from '../src/world/keck/keckBeds.js'
 import { returnContacts } from '../src/world/browne/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShelters.js'
 import { ledge } from '../src/world/houses/northHouseRoofs.js'
-import { connector as blacker, connectorHeight } from '../src/world/houses/blackerRoof.js'
+import { connector as blacker, lipSpan } from '../src/world/houses/blackerRoof.js'
 import { services } from '../src/world/athenaeum/studentServicesPlan.js'
 import { eaves as fireEaves, fireStationContacts, soffit as fireSoffit } from '../src/world/north/fireRoof.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
@@ -200,25 +200,26 @@ export function flightPanels(buildings, ground, refine) {
   }
   if (buildings.some(o=>o.code==='060')) {
     // Thin slices follow the pitch of both overhangs, outside the walls.
-    const { left, right, north, south, lipNorth, lipSouth, thick } = blacker
+    const { left, right, north, south, lipNorth, lipSouth } = blacker
     for (const [t,d,outer] of [[lipNorth,north,0],[south,lipSouth,2]])
       for (let i=0;i<3;i++) {
-        const a=t+(d-t)*i/3, c=t+(d-t)*(i+1)/3
-        const y=[a,c].map(z=>connectorHeight((left+right)/2,z))
         const pad=i===outer ? .215 : 0
-        solid(left-.215,right+.215,a-(outer ? 0 : pad),c+(outer ? pad : 0),
-          Math.max(...y)+.45,Math.min(...y)-thick-.12)
+        const a=t+(d-t)*i/3-(outer ? 0 : pad), c=t+(d-t)*(i+1)/3+(outer ? pad : 0)
+        // Stay inside what the browser blocks all along the slice.
+        const [under,level]=[a,c].map(z=>lipSpan(z,[t,d])).reduce(
+          ([u,v],[y,w])=>[Math.max(u,y),Math.min(v,w)],[-Infinity,Infinity])
+        solid(left-.215,right+.215,a,c,level+.45,under-.12)
       }
   }
   if (buildings.some(o=>o.code==='086')) {
-    // The open canopy over the west door.
-    const { rect:[l,t,r,d], bottom, top } = services.canopy
-    solid(l-.115,r+.115,t-.115,d+.115,top,bottom-.12)
+    // The open canopy over the west door, and the thin rooftop screens.
+    for (const { rect:[l,t,r,d], bottom, top } of [services.canopy,...services.screens])
+      solid(l-.115,r+.115,t-.115,d+.115,top,bottom-.12)
   }
   if (buildings.some(o=>o.code==='290')) {
     // The fire station's eaves overhang its walls, and its canopy stands west.
     for (const { left, right, north, south, top } of fireEaves)
-      solid(left-.215,right+.215,north-.215,south+.215,top+.45,fireSoffit-.12)
+      solid(left-.115,right+.115,north-.115,south+.115,top+.45,fireSoffit-.12)
     fireStationContacts(probe.contacts,ground(279,-408))
   }
   crossingPosts(probe,ground)

@@ -8,7 +8,7 @@ import { houseRoofs } from '../src/world/houses/tileRoofs'
 import { flightPanels } from '../scripts/flight-panels.mjs'
 import data from '../public/data/campus.json'
 import { placeBuilding } from '../src/world/kit/foundations'
-import { roofSamples, topSurface } from './roofSamples'
+import { rejected, roofSamples, steps, topSurface } from './roofSamples'
 import { grid } from './terrainFixture'
 
 const site = roofSamples('060')
@@ -148,4 +148,16 @@ test('the room map gets both lips as thin sloping panels', () => {
     expect(at(217, z, connectorHeight(217, z))).toBe(true)
     expect(at(217, z, 8)).toBe(false)
   }
+})
+
+test('the room map never refuses a pose the browser allows at either lip', () => {
+  const buildings = ['014', '057', '060'].map(code => {
+    const o = structuredClone(data.buildings.find(b => b.code === code))
+    placeBuilding(o, grid.elevation)
+    return o
+  })
+  const ground = Object.assign((x, z) => grid.elevation(x, z), { terrain: grid.elevation })
+  const panels = flightPanels(buildings, ground)
+  const zs = [...steps(155.6, 157.4, .045), ...steps(165.9, 168.1, .045)]
+  expect(rejected(panels, flying, [203.3, 217, 231.25], zs, [9, 12.8])).toEqual([])
 })

@@ -58,6 +58,24 @@ export function northLedge(x, z, bottom, top, pad = .22) {
   if (top >= ledge.bottom && bottom < ledge.top + .45) return ledge.top
 }
 
+// Whether a view passes through the ledge's thin slab.
+export function crossesLedge(eye, dx, dy, dz, start, end) {
+  const [l, t, r, d] = ledge.rect
+  let from = start, to = end
+  for (const [origin, rate, low, high] of [
+    [eye.x, dx, l, r], [eye.y, dy, ledge.bottom, ledge.top], [eye.z, dz, t, d],
+  ]) {
+    if (!rate) {
+      if (origin < low || origin > high) return false
+      continue
+    }
+    const a = (low - origin) / rate, b = (high - origin) / rate
+    from = Math.max(from, Math.min(a, b))
+    to = Math.min(to, Math.max(a, b))
+  }
+  return from < to
+}
+
 // Keep the part of a convex ring where a*x + c*z + k is not negative.
 function clip(ring, [a, c, k]) {
   const level = ([x, z]) => a * x + c * z + k

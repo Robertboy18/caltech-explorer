@@ -113,8 +113,13 @@ export const solids = [
   ...services.bay,
   services.canopy,
 ]
-// Parts which hang past the walls, over open air.
-const projections = [...wings.map(({ cap, roof }) => block(cap, roof - capDepth, roof)), services.canopy]
+// Parts which hang past the walls, over open air, and the screens. A screen
+// is thinner than one flight step, so it needs the contact margin too.
+const projections = [
+  ...wings.map(({ cap, roof }) => block(cap, roof - capDepth, roof)),
+  ...screens,
+  services.canopy,
+]
 
 const within = ([l, t, r, d], x, z, pad) => x >= l - pad && x <= r + pad && z >= t - pad && z <= d + pad
 const diamond = (x, z) => Math.abs(x - lobby.x) + Math.abs(z - lobby.z)
@@ -132,7 +137,7 @@ export function servicesHeight(x, z, pad = 0) {
   return height
 }
 
-// A coping or the canopy met by a camera spanning bottom to top.
+// A coping, screen or the canopy met by a camera spanning bottom to top.
 export function servicesContact(x, z, bottom, top, pad = .12) {
   let level
   for (const o of projections)

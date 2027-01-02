@@ -54,7 +54,9 @@ import { southPassage } from '../world/houses/southHouses'
 import { hallContact } from '../world/hall/hallArcades'
 import { westGateRoof, wilsonContact } from '../world/wilson/wilsonGate'
 import { armsHeight, armsTrim } from '../world/arms/armsRoof'
-import { capRect, hasNorthEnd, northLedge, northRoofHeight } from '../world/houses/northHouseRoofs'
+import {
+  capRect, crossesLedge, hasNorthEnd, northLedge, northRoofHeight,
+} from '../world/houses/northHouseRoofs'
 import { houseRoofHeight, houseRoofLines } from '../world/houses/tileRoofs'
 import { blackerLip, crossesLip } from '../world/houses/blackerRoof'
 import { galleryOpen } from '../world/other/labCourt'
@@ -608,6 +610,8 @@ export function obscured(lookup, camera, target) {
       if (crossesServices(camera,dx,dy,dz,start,end)) return true
       continue
     }
+    // Lloyd's ledge hangs past its footprint.
+    if (o.code === '054' && crossesLedge(camera,dx,dy,dz,start,end)) return true
     // The eaves overhang the footprint, so test the drawn roof first.
     if (o.code === '290' && crossesFire(camera,dx,dy,dz,start,end)) return true
     const section=o.shop ?? o.truss

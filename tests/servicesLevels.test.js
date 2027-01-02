@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { buildingIndex, inside, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { buildingIndex, inside, move, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
 import { flightBlocked, obstruction } from '../src/gameplay/navigation'
 import { studentServices } from '../src/world/athenaeum/east'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { flightPanels } from '../scripts/flight-panels.mjs'
 import {
   crossesServices, lobby, services, servicesHeight,
 } from '../src/world/athenaeum/studentServicesPlan'
-import { roofSamples, topSurface } from './roofSamples'
+import { rejected, roofSamples, steps, topSurface } from './roofSamples'
 import { grid } from './terrainFixture'
 
 const base = .41
@@ -203,5 +205,36 @@ describe('Student Services sightlines', () => {
 
   test('the apex is a metre above the glass walls', () => {
     expect(lobby.apex - lobby.sill).toBeGreaterThan(1.5)
+  })
+})
+
+describe('Student Services thin parts', () => {
+  // A flight step reaches .38 m and a screen is only .25 m thick.
+  test.each([
+    ['north', 254.5, 257.3, 255.9, -105, 11.8],
+    ['south', 249.9, 253, 251.38, -76, 11.2],
+    ['center', 260.6, 263.8, 262.2, -93.14, 12.1],
+  ])('no flight step jumps the %s screen', (_, from, to, wall, z, eye) => {
+    for (let offset = 0; offset < .38; offset += .01) {
+      const player = { x: from + offset, z }
+      move(player, to - player.x, 0, (x, at) =>
+        flightBlocked(index, dry, grid.elevation, x, at, eye, player), true)
+      expect(player.x, `from ${from + offset}`).toBeLessThan(wall)
+    }
+  })
+
+  test('the room map holds the screens and refuses nothing the browser allows', () => {
+    const buildings = ['014', '057', '086'].map(code => {
+      const b = structuredClone(data.buildings.find(item => item.code === code))
+      placeBuilding(b, grid.elevation)
+      return b
+    })
+    const ground = Object.assign((x, z) => grid.elevation(x, z), { terrain: grid.elevation })
+    const panels = flightPanels(buildings, ground)
+    expect(panels.some(([l, r, t, d, lo, hi]) =>
+      255.9 > l && 255.9 < r && -105 > t && -105 < d && hi === 11.55 && lo < 9.37)).toBe(true)
+    expect(rejected(panels, flying, steps(255.5, 256.3, .03), [-105], [9.5, 13.2])).toEqual([])
+    expect(rejected(panels, flying, steps(250.2, 250.8, .03), [-115], [2.8, 5])).toEqual([])
+    expect(rejected(panels, flying, [251], steps(-118.6, -118, .03), [2.8, 5])).toEqual([])
   })
 })

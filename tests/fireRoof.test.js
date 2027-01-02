@@ -7,7 +7,7 @@ import { fireStation } from '../src/world/north/chester'
 import { crossesFire, fireContact, fireHeight, limits, peak, soffit } from '../src/world/north/fireRoof'
 import { flightPanels } from '../scripts/flight-panels.mjs'
 import { placeBuilding } from '../src/world/kit/foundations'
-import { roofSamples, topSurface } from './roofSamples'
+import { rejected, roofSamples, steps, topSurface } from './roofSamples'
 import { grid } from './terrainFixture'
 
 // LA-B23 survey levels, kept as literals so the plan cannot drift with them.
@@ -347,5 +347,10 @@ describe('the built station', () => {
     expect(at(292.75, -388, 11.9)).toBe(false)
     expect(at(274, -408.8, 11.7)).toBe(true)
     for (const [x, z] of [...piers, ...poles]) expect(at(x, z, 6), `${x},${z}`).toBe(true)
+    // Nor may it refuse a pose which the browser allows beside the eaves.
+    const sides = [...steps(253.2, 254.4, .03), ...steps(292.6, 293.4, .03)]
+    expect(rejected(panels, flying, sides, [-394], [9.3, 12.2])).toEqual([])
+    const ends = [...steps(-409.5, -408.2, .03), ...steps(-380.1, -378.9, .03)]
+    expect(rejected(panels, flying, [274], ends, [9.3, 12.2])).toEqual([])
   })
 })
