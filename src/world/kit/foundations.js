@@ -16,6 +16,7 @@ import { halls, mallDeck } from '../baxter/mallDecks'
 import { hall } from '../hall/hallPlan'
 import { ramoFront, ramoStart } from '../baxter/ramoPlan'
 import { institutePeak } from '../beckman/instituteRoof'
+import { powellPeak, powellRim } from '../wilson/powellPlan'
 import { libraryPeak } from '../fairchild/fairchildRoof'
 import { lowDeck, portal, porchX, signPier } from '../browne/brownePlan'
 import { cahillEntry, cahillDeck } from '../cahill/cahillPlan'
@@ -279,6 +280,11 @@ export function placeBuilding(o, ground) {
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
+  // Walls end at the raised frame around a sunken deck.
+  if (o.code === '079') {
+    o.h = powellRim - o.base
+    o.top = powellPeak
+  }
   if (o.code === '043') o.top = libraryPeak
   if (o.code === '001') o.top = o.base + 12.4
   if(o.code==='066'){

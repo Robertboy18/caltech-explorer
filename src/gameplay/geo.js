@@ -33,6 +33,7 @@ import { muddContact, muddHeight, muddSections } from '../world/mudd/muddRoof'
 import { crossesPlant, crossesSections, plantRoof } from '../world/wilson/utilityPlan'
 import { belowGallery, wingRoof } from '../world/catalina/catalinaPlan'
 import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
+import { powellHeight, powellProjection } from '../world/wilson/powellPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from '../world/baxter/mallDecks'
 import { instituteHeight, inEave } from '../world/beckman/instituteRoof'
 import { abovePorch, browneHeight } from '../world/browne/brownePlan'
@@ -137,6 +138,7 @@ export function roofAt(b, x, z, eye) {
   }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '079') return powellHeight(x,z)
   if (b.code === '080' && z> -44.22) return portalRoof
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -438,6 +440,10 @@ export function buildingIndex(buildings) {
            (top-.12>=3.34 && x<328 && occupied([o],x,z,top-.12)))) return o.top
       if(o.code==='014'){
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='079'){
+        const cap=powellProjection(o,x,z,Math.max(bottom,top-1.37),top)
         if(cap!==undefined)return cap
       }
       if(o.code==='080' && portalHit(x,z,Math.max(bottom,top-1.37),top))return portalRoof

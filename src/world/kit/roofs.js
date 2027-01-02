@@ -52,7 +52,6 @@ const runs = {
     [46, -90, 24, 4, true],
     [47, -48, 14, 4, true],
   ],
-  '079': [[102, -55, 23, 4, true]],
   '081': [
     [107, -89, 20, 4],
     [100, -114, 11, 3, true],
@@ -119,6 +118,7 @@ export function equipment(b, o) {
   } = o
   const y = base + h
   if (code === '049') return // Roof plant is on the main deck, off the lean-to.
+  if (code === '079') return // The sunken roof carries its own plant box.
   if (code === '093') {
     const { x, z, foot } = mooreReceiver
     b.box(x,(mooreDeck + foot)/2,z,2.68,foot - mooreDeck,2.68,'#afa89c')

@@ -42,6 +42,7 @@ import { flightRoofs } from '../world/galcit/flightRoofs'
 import { oliveLabFace, oliveEntries } from '../world/galcit/oliveLabs'
 import { churchTrees } from '../world/wilson/wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from '../world/wilson/wilsonLabs'
+import { powellRoof } from '../world/wilson/powellRoof'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from '../world/chemistry/chemistry'
 import { plantTennisWalk, plantBrownFront, fieldVerge } from '../world/athletics/fieldGarden'
 import { onBarn } from '../world/athletics/barnPlan'
@@ -616,7 +617,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '025') {
     armsRoof(b,o)
     armsReturn(b,o)
-  } else if(o.lab) flightRoofs(b,o)
+  } else if (o.code === '079') powellRoof(b,o)
+  else if(o.lab) flightRoofs(b,o)
   else if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>

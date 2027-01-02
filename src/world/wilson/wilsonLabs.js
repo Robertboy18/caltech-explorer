@@ -297,12 +297,14 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       const powell=code==='079'
       const pitch=powell?4.93:Math.min(4.93,L/n)
       const start=powell?2.04:pitch/2
+      // Powell's piers stop just below its surveyed frame.
+      const head=powell?h-.3:12.9
       for(let j=0;j<n;j++){
         const offset=start+j*pitch
         const u=i===26?L-offset:offset
         if(link&&Math.abs(pos(u,0,0)[0]-steeleLink.x)<steeleLink.width/2+1.06)continue
-        window(u,6.36,1.75,12.8,2,6)
-        for(const s of sides)box(u+s*.99,6.4,.14,13,.15,.39,white)
+        window(u,(head-.18)/2,1.75,head-.1,2,6)
+        for(const s of sides)box(u+s*.99,(head-.1)/2,.14,head+.1,.15,.39,white)
       }
     }
     if(code==='079'&&i===17){
@@ -312,13 +314,13 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       for(const d of sides){
         box(m+d*.13,v+1.22,.045,.74,.29,.11,metal)
         box(m+d*3.21,v+1.44,.26,3.44,1.03,2.12,white)
-        window(m+d*7.47,6.4,.67,12.63,1,7)
+        window(m+d*7.47,(h-.355)/2,.67,h-.525,1,7)
       }
       box(m,v+3.14,6.68,.22,1.04,2.14,white)
       // Recessed downlights, just proud of the soffit so their faces show.
       for(const d of [-1,0,1])b.cyl(...pos(m+d*2.1,v+3.02,1.2),.13,.03,iron)
       // Estimated reveal spacing, from the canopy to below the roof.
-      const reveal='#918370', foot=v+3.25, head=h-.3
+      const reveal='#918370', foot=v+3.25, head=h-.25
       for(let y=foot+.01;y<head;y+=1.31)box(m,y,13.7,.021,.008,.021,reveal)
       for(let j=-4;j<=4;j++){
         box(m+j*1.52,(foot+head)/2,.016,head-foot,.006,.017,reveal)
