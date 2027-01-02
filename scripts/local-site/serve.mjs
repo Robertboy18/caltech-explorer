@@ -46,7 +46,12 @@ async function file(pathname) {
 
 const server = createServer(async (req, res) => {
   if (!hosts.has(req.headers.host)) return res.writeHead(403).end()
-  const url = new URL(req.url, 'http://' + req.headers.host)
+  let url
+  try {
+    url = new URL(req.url, 'http://' + req.headers.host)
+  } catch {
+    return res.writeHead(400).end()
+  }
   if (url.pathname.startsWith('/_room/')) {
     const upstream = request(
       { port: rooms, host: '127.0.0.1', method: req.method, path: req.url, headers: forwarded(req.headers) },

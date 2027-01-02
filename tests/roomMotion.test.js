@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { acceptMove, advanceMotion, talkTo, studentPosition, walkStep } from '../rooms/motion.js'
+import { acceptMove, advanceMotion, cutsCorner, talkTo, studentPosition, walkStep } from '../rooms/motion.js'
 import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
 import { tickObjects, cannonHeight } from '../rooms/objects.js'
@@ -574,3 +574,14 @@ test.each([0, .4, .7])('a slow cart stops on its own screen before the room refu
   expect(main).toContain('if(fleet.active)return cartStopped(x,z,p)')
   expect(main).toContain('return cartCrowded(from, ')
 })
+
+// Sweeping a very long line costs far more than the message, and no ordinary
+// step is over 12 m, so it goes straight to the budgeted path instead.
+test('a merged sample too far to be a step is not swept', () => {
+  const s = { carts: [], world: createWorld(100000) }
+  const old = { room: '', mode: 0, x: -11, z: 103, y: ground(-11, 103) }
+  const p = { id: 'a', pose: old }
+  expect(cutsCorner(s, p, { ...old, z: 101 })).toBe(false)
+  expect(cutsCorner(s, p, { ...old, z: 83 })).toBe(true)
+})
+

@@ -311,7 +311,11 @@ const changed = { save: true }
 export function handle(s, p, msg, now) {
   if (!p || p.until || !s.players.includes(p) || !msg || typeof msg.type !== 'string') return
   if (msg.command !== undefined) {
-    if (!Number.isSafeInteger(msg.command) || msg.command <= (p.command ?? 0)) return
+    if (!Number.isSafeInteger(msg.command) || msg.command <= (p.command ?? 0)) {
+      // The refusal is still answered with a snapshot, so it is not free.
+      p.budget = Math.max(0, (p.budget ?? 26) - 1)
+      return
+    }
     p.command = msg.command
   }
   // A rider can always release a seat. Once empty this operation is a no-op.

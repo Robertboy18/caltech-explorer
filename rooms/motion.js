@@ -601,6 +601,8 @@ function crossesObstacle(a, b) {
 export function cutsCorner(s, p, pose) {
   const old = p.pose
   if (!old || old.room !== pose.room) return false
+  // No ordinary step is over 12 m. Leave it to the budgeted check, unswept.
+  if (distance(old, pose) > 12) return true
   if (pose.room) return crossesObstacle(old, pose)
   if (pose.mode === 2 && skids(forward(old, pose), distance(old, pose))) return true
   const driving = s.carts.some((c) => c.driver === p.id)
