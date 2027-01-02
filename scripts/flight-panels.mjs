@@ -20,6 +20,7 @@ import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShel
 import { ledge } from '../src/world/houses/northHouseRoofs.js'
 import { connector as blacker, connectorHeight } from '../src/world/houses/blackerRoof.js'
 import { services } from '../src/world/athenaeum/studentServicesPlan.js'
+import { eaves as fireEaves, fireStationContacts, soffit as fireSoffit } from '../src/world/north/fireRoof.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
 import { lindeBench } from '../src/world/linde/lindeBench.js'
 import { lindePanels } from '../src/world/linde/lindeSigns.js'
@@ -213,6 +214,12 @@ export function flightPanels(buildings, ground, refine) {
     // The open canopy over the west door.
     const { rect:[l,t,r,d], bottom, top } = services.canopy
     solid(l-.115,r+.115,t-.115,d+.115,top,bottom-.12)
+  }
+  if (buildings.some(o=>o.code==='290')) {
+    // The fire station's eaves overhang its walls, and its canopy stands west.
+    for (const { left, right, north, south, top } of fireEaves)
+      solid(left-.215,right+.215,north-.215,south+.215,top+.45,fireSoffit-.12)
+    fireStationContacts(probe.contacts,ground(279,-408))
   }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)

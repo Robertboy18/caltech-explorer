@@ -60,6 +60,9 @@ import { blackerLip, crossesLip } from '../world/houses/blackerRoof'
 import { galleryOpen } from '../world/other/labCourt'
 import { fitzhughHeight } from '../world/wilson/fitzhughGables'
 import { crossesServices, servicesContact, servicesHeight } from '../world/athenaeum/studentServicesPlan'
+import {
+  crossesFire, fireContact, fireHeight, limits as fireLimits, soffit as fireSoffit,
+} from '../world/north/fireRoof'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
 }
@@ -101,6 +104,7 @@ export function roofAt(b, x, z, eye) {
     return Math.max(b.base+b.h, houseRoofHeight(b,x,z) ?? -Infinity)
   if (b.fitzhugh) return fitzhughHeight(b.fitzhugh,x,z) ?? b.top
   if (b.code === '086') return servicesHeight(x,z) ?? b.top
+  if (b.code === '290') return fireHeight(x,z) ?? b.top
   if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
@@ -245,6 +249,8 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
     if (b.code === '006' && y>=b.base+3.8) return spaldingContact(b,x,z,y,y,0)!==undefined
     if (b.code === '091') return auditoriumSolid(x,z,y)
+    // Under the eaves the footprint still decides.
+    if (b.code === '290' && y>=fireSoffit) return fireContact(x,z,y,y,0)!==undefined
     // Retain the surveyed ground path under a projecting eave.
     if (b.northRoof && y >= b.northRoof.bottom) {
       const level = northHeight(b.northRoof,x,z,.001,y)
@@ -411,10 +417,11 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
+    const [l, t, r, d] = building.code==='091' ? drumLimits : building.code==='290' ? fireLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
     const margin = building.code==='093' ? 5.3 : building.code==='006' ? 2 : building.lab ? .16 : building.code==='021' ? 1.9 :
-      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 :
+      building.code==='290' ? .12 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
@@ -467,6 +474,10 @@ export function buildingIndex(buildings) {
       }
       if(o.code==='086'){
         const h=servicesContact(x,z,bottom,top)
+        if(h!==undefined)return h
+      }
+      if(o.code==='290'){
+        const h=fireContact(x,z,bottom,top)
         if(h!==undefined)return h
       }
       if(o.code==='025'){
@@ -597,6 +608,8 @@ export function obscured(lookup, camera, target) {
       if (crossesServices(camera,dx,dy,dz,start,end)) return true
       continue
     }
+    // The eaves overhang the footprint, so test the drawn roof first.
+    if (o.code === '290' && crossesFire(camera,dx,dy,dz,start,end)) return true
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
@@ -639,7 +652,9 @@ export function obscured(lookup, camera, target) {
     times.sort((a, b) => a - b)
     // Keep occupied's modeled openings and low wings, including passages
     // that do not have their own rings in the GIS outlines.
-    const solid = (t) => occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+    // The station's roof was tested exactly above. Only its walls remain.
+    const solid = (t) => !(o.code === '290' && camera.y + t * dy >= fireSoffit) &&
+      occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
     for (let i = 1; i < times.length; i++) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
