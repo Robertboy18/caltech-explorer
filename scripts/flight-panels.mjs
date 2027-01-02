@@ -17,6 +17,7 @@ import { hedges, tables, shadeBases, patioCanopy } from '../src/world/athenaeum/
 import { keckBeds, keckRacks } from '../src/world/keck/keckBeds.js'
 import { returnContacts } from '../src/world/browne/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShelters.js'
+import { ledge } from '../src/world/houses/northHouseRoofs.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
 import { lindeBench } from '../src/world/linde/lindeBench.js'
 import { lindePanels } from '../src/world/linde/lindeSigns.js'
@@ -188,6 +189,9 @@ export function flightPanels(buildings, ground, refine) {
     pageUnits(probe,ground.terrain)
   }
   if (buildings.some(o=>o.code==='054')) {
+    // The low roof's ledge, with the eye radius and camera margins.
+    const [l,t,r,d] = ledge.rect
+    solid(l-.215,r+.215,t-.215,d+.215,ledge.top+.45,ledge.bottom-.12)
     lloydShelter(probe,ground.terrain)
     bendSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
   }

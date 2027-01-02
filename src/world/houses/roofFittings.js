@@ -56,7 +56,7 @@ export function fittings(b, runs, eaves, rises, north) {
     const place = (draw, where) => where && draw(b, where, y + where.lift)
     if (north) {
       const side = i % 2 ? -2.3 : 2.3
-      for (const s of [[.32, .22, .12], [.68, .78, .88]]) {
+      for (const s of [[.32, .22, .12, .45], [.68, .78, .88]]) {
         const where = length >= 24 && at(s, side)
         if (where) lid(b, where, y + where.lift, 2.3, 1.5, roofFittings.skylight)
       }

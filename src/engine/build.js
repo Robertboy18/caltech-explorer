@@ -140,6 +140,9 @@ import { courtArcades, courtPlantings } from '../world/houses/residenceArcades'
 import { northWilsonWall } from '../world/wilson/northWilson'
 import { wilsonFront } from '../world/wilson/wilsonHouses'
 import { gableReturn, hipPlanes, houseRoofs, pitchTriangle } from '../world/houses/tileRoofs'
+import {
+  hasNorthEnd, northFeatures, stepEaves, stepRoof, stepWalls, wallSpans,
+} from '../world/houses/northHouseRoofs'
 import { fairchild, kellogg } from '../world/other/quads'
 import { jorgensen } from '../world/jorgensen/jorgensen'
 import { resnick } from '../world/resnick/resnick'
@@ -626,6 +629,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
     ),
   )) {
     if(hip) pitchTriangle(b,tri.map(i=>points[i]),hip,y+h,roof)
+    else if(hasNorthEnd(o.code)) stepRoof(b,o,tri.map(i=>points[i]),roof)
     else for (let i of tri) {
       let [x, z] = points[i]
       // Braun's north roof falls about 70 cm toward the service lane.
@@ -637,6 +641,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  // Page and Lloyd step down to a flat roof at their north ends.
+  if (hasNorthEnd(o.code)) northFeatures(b, o, wall, trim)
   if (o.northRoof?.bank) satelliteFans(b, o.northRoof.bank)
   // Broad draws all of its own faces. Keep the tint samples its generic windows
   // took in the sequence for the rest of campus.
@@ -750,7 +756,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       }
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
-      plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      const spans = hasNorthEnd(o.code) && wallSpans(o, [x,z], [X,Z], len)
+      if (spans) stepWalls(b, o, spans, skirt, plane, wall)
+      else plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
       if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
       if (o.code === '001' && ring === p && i === 9)
@@ -768,7 +776,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
         // Inset the rim into the same footprint as the flight surface.
         box(len / 2, h - .035, len - .012, .25, -.125, .24, '#cec7b6')
       } else if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
-        box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
+        if (spans) stepEaves(o, spans, len, box, trim)
+        else box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
       // Browne's stepped north elevation is solid stucco below the tile.

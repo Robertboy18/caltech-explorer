@@ -2,16 +2,17 @@ import { fittings } from './roofFittings'
 
 // Long, connected roof runs, in campus metres. Approximate hip intersections
 // from the Facilities outlines and aerial views. Keep the lower, separately
-// built Olive Walk galleries and covered walks out of these planes.
+// built Olive Walk galleries and covered walks out of these planes. Page and
+// Lloyd stop short of their flat north ends (northHouseRoofs.js), with the
+// tile edge about 7 cm on the high side of the step.
 export const wings = {
   '053': [
-    [182, 19, 194, 84],
+    [182, 43.775, 194, 84],
     [158, 46, 194, 59],
     [158, 39, 171, 59],
   ],
   '054': [
-    [211, 27, 223, 46],
-    [215, 35, 228, 84],
+    [215, 43.875, 228, 84],
     [215, 71, 251, 84],
   ],
   '055': [
@@ -60,10 +61,24 @@ const clay = '#b55f3e',
   edge = '#8d4933',
   cap = '#bd7566'
 
-function hip(b, y, [l, t, r, d], rise, shade) {
-  const across = r - l > d - t
+// The ridge runs along the longer side. `run` is the plan depth of the long
+// slopes and `inset` sets how far each hipped end leans in.
+function shape([l, t, r, d]) {
   const run = Math.min(d - t, r - l) / 2 + 0.31
-  const inset = Math.min(run - 0.31, 4.45)
+  return { across: r - l > d - t, run, inset: Math.min(run - 0.31, 4.45) }
+}
+
+// Height of one hip above its eaves, or undefined beyond them.
+function hipRise([l, t, r, d], rise, x, z) {
+  const { across, run, inset } = shape([l, t, r, d])
+  const dx = Math.min(x - l, r - x) + 0.31,
+    dz = Math.min(z - t, d - z) + 0.31
+  if (dx < 0 || dz < 0) return
+  return rise * Math.min(1, (across ? dz : dx) / run, (across ? dx : dz) / (inset + 0.31))
+}
+
+function hip(b, y, [l, t, r, d], rise, shade) {
+  const { across, inset } = shape([l, t, r, d])
   const start = across ? [l + inset, y + rise, (t + d) / 2] : [(l + r) / 2, y + rise, t + inset]
   const end = across ? [r - inset, y + rise, (t + d) / 2] : [(l + r) / 2, y + rise, d - inset]
   const C = [
@@ -104,18 +119,77 @@ function hip(b, y, [l, t, r, d], rise, shade) {
   roll(start, end, 0.137)
 }
 
-export function houseRoofs(b, o) {
+function plan(o) {
   const runs = wings[o.code]
-  if (!runs) return false
+  if (!runs) return
   const north = ['053', '054', '055'].includes(o.code)
-  const y = o.base + o.h + 0.185
   const rises = runs.map(([x, z, X, Z]) =>
     Math.min(north ? 1.28 : 1.69, Math.min(X - x, Z - z) * 0.17))
+  return { runs, rises, north, y: o.base + o.h + 0.185 }
+}
+
+export function houseRoofs(b, o) {
+  const roofs = plan(o)
+  if (!roofs) return false
+  const { runs, rises, north, y } = roofs
   runs.forEach((run, i) => {
     hip(b, y + 0.009 * i, run, rises[i], north ? '#a85e45' : i % 3 === 1 ? '#af593c' : clay)
   })
   fittings(b, runs, y, rises, north)
   return true
+}
+
+// The chimneys, vents and hatches as drawn: plan limits, then the height at
+// the middle of the top face and its fall toward +x and +z.
+const fixtures = new Map()
+function fixtureTops({ runs, rises, north, y }) {
+  const key = [y, north, ...runs].join()
+  if (fixtures.has(key)) return fixtures.get(key)
+  const tops = []
+  const add = (x, z, w, d, top, east = 0, south = 0) =>
+    tops.push({ l: x - w / 2, t: z - d / 2, r: x + w / 2, d: z + d / 2, x, z, top, east, south })
+  fittings({
+    box(x, Y, z, w, h, d, color, yaw, roll = 0, tip = 0) {
+      add(x, z, w, d, Y + h / 2 / Math.cos(roll) / Math.cos(tip), Math.tan(roll), -Math.tan(tip))
+    },
+    // The chimney caps are shallow pyramids. Take their middle height.
+    quad(...corners) {
+      const [xs, ys, zs] = [0, 1, 2].map((k) => corners.slice(0, 4).map((p) => p[k]))
+      const [l, t, r, d] = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]
+      add((l + r) / 2, (t + d) / 2, r - l, d - t, (Math.min(...ys) + Math.max(...ys)) / 2)
+    },
+  }, runs, y, rises, north)
+  fixtures.set(key, tops)
+  return tops
+}
+
+// The highest tile or fitting over a point, or undefined clear of the roofs.
+// Ridge rolls stay within the flight margin and are left out.
+export function houseRoofHeight(o, x, z) {
+  const roofs = plan(o)
+  if (!roofs) return
+  let top
+  roofs.runs.forEach((run, i) => {
+    const rise = hipRise(run, roofs.rises[i], x, z)
+    if (rise !== undefined) top = Math.max(top ?? -Infinity, roofs.y + 0.009 * i + rise)
+  })
+  if (top === undefined) return
+  for (const f of fixtureTops(roofs))
+    if (x >= f.l && x <= f.r && z >= f.t && z <= f.d)
+      top = Math.max(top, f.top + f.east * (x - f.x) + f.south * (z - f.z))
+  return top
+}
+
+// Plan lines where a roof changes pitch, for exact sightlines.
+export function houseRoofLines(o) {
+  return (wings[o.code] ?? []).flatMap(([l, t, r, d]) => {
+    const { across, inset } = shape([l, t, r, d])
+    const start = across ? [l + inset, (t + d) / 2] : [(l + r) / 2, t + inset]
+    const end = across ? [r - inset, (t + d) / 2] : [(l + r) / 2, d - inset]
+    const C = [[l - 0.31, t - 0.31], [r + 0.31, t - 0.31], [r + 0.31, d + 0.31], [l - 0.31, d + 0.31]]
+    const peaks = across ? [start, end, end, start] : [start, start, end, end]
+    return [C, [start, end], ...C.map((corner, i) => [corner, peaks[i]])]
+  })
 }
 
 // For smaller houses intersect each original roof triangle with the four
