@@ -19,6 +19,11 @@
   - Jorgensen lobby lettering is faint at night; one Browne north door is half lit.
   - Riders have no route from a narrow strip beside the garden hedge.
   - Frame rate was not measured on a weak machine.
+- Showcase started on the reading room (`photoreal/showcase`), behind `?ultra`; the normal view is unchanged.
+  - Bounced light is path-traced into a 0.4 m grid of ambient cubes (`tools/bake/`), 0.7 MB for the room, about 25 s on an RTX 5090.
+  - At run time: shadowed sun through the real window openings, HDR with contact shade, glow and a filmic curve, and box-projected reflections on polished wood.
+  - Still wrong against the footage: chair backs need thinner slats and an arched rail, table lamps need stacked copper shades, and there are no seated readers.
+  - The vault, end wall and lettering were already modelled. An earlier review reported them missing because its views were on other floors.
 
 ## 2027-01-01
 
@@ -36,3 +41,11 @@
 - Night and motion recheck added entries 41-51 to the fix list. Not started. Street lamps (entry 30) is the most visible gap at night.
 - The room server bundles the room surveys, so a release needs a Worker deploy.
 
+## Baking a room
+
+```
+node tools/bake/export-room.mjs <app url> '<view hash>' room.soup
+blender -b --factory-startup -P tools/bake/bake_probes.py -- room.soup public/ultra/<room>.light
+```
+
+Rebake after moving walls, windows or large furniture. The grid tolerates small changes.
