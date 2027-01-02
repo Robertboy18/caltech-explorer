@@ -35,7 +35,8 @@ export function chooser({ tracks, fallback, random, history, remember, weight })
 
   /** A track for this time of day, other than the one given if possible. */
   function pick(period, other, now = 0) {
-    const working = tracks.filter((t) => usable(t, now))
+    // Even when the entire campus library is offline, don't fall back to a match.
+    const working = tracks.filter((t) => !t.pools.includes('games') && usable(t, now))
     const pool = working.filter((t) => t.pools.includes(period))
     const from = pool.length ? pool : working
     if (!from.length) return find(fallback.id, now) ?? fallback
@@ -47,7 +48,8 @@ export function chooser({ tracks, fallback, random, history, remember, weight })
     const last = other ?? byId.get(recent.at(-1))
     const fresh = unheard(from, last)
     if (!fresh.length) return from[0]
-    const others = fresh.filter((t) => t.artist !== last?.artist)
+    // The originals share a credit but have different arrangements and tempos.
+    const others = fresh.filter((t) => t.studio || t.artist !== last?.artist)
     const list = others.length ? others : fresh
     return weighted(list, random, weight)
   }

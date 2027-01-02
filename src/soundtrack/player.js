@@ -8,30 +8,45 @@ const loudness = -35.5
 export const busGain = 0.54
 export const gainFor = (track) => 10 ** ((loudness - track.lufs) / 20) / busGain
 
-// The decks share one output. Read a bounded sample of the outgoing audio
-// only at a handoff. A quiet passage needs a gentler entrance than a chorus.
+// The decks share one output. Compare short windows on either side of a
+// handoff, after loudness matching. Never scan a whole recording or run a
+// continuous analyser. Reuse one scratch buffer for both stereo channels.
 const handoffs = new WeakMap()
+function windowRms(buffer, endTime) {
+  const end = Math.min(buffer.length, Math.round(endTime * buffer.sampleRate))
+  const start = Math.max(0, end - 2 * buffer.sampleRate)
+  if (end <= start) return 0
+  const audio = new Float32Array(end - start)
+  let power = 0, count = 0
+  for (let channel = 0; channel < Math.min(buffer.numberOfChannels ?? 1, 2); channel++) {
+    buffer.copyFromChannel(audio, channel, start)
+    for (let i = 0; i < audio.length; i += 31) {
+      power += audio[i] ** 2
+      count++
+    }
+  }
+  return Math.sqrt(power / count)
+}
+
 function handoff(output, voice, now, base) {
   const { source, startedAt, offset, level } = voice
   const buffer = source.buffer
   if (!buffer?.copyFromChannel || now < startedAt || base < 0.05) return
   const elapsed = now - startedAt + offset
   const position = source.loop ? elapsed % (source.loopEnd - source.loopStart) + source.loopStart : elapsed
-  const end = Math.min(buffer.length, Math.round(position * buffer.sampleRate))
-  const start = Math.max(0, end - 2 * buffer.sampleRate)
-  if (end <= start) return
-  // Reading getChannelData on a playing source can copy the entire piece.
-  const audio = new Float32Array(end - start)
-  buffer.copyFromChannel(audio, 0, start)
-  let power = 0, count = 0
-  for (let i = 0; i < audio.length; i += 31) {
-    power += audio[i] ** 2
-    count++
-  }
-  const rms = Math.sqrt(power / count) * level.gain.value * busGain * base
-  const scale = Math.max(0.57, Math.min(1, rms / 0.011))
-  handoffs.set(output, { now, scale })
-  return scale
+  const rms = windowRms(buffer, position) * level.gain.value * busGain * base
+  handoffs.set(output, { now, rms })
+  return rms
+}
+
+function entrance(output, at, buffer, offset, fadeIn, gain) {
+  const previous = handoffs.get(output)
+  handoffs.delete(output)
+  if (!previous || at < previous.now || at - previous.now >= 1 || !buffer.copyFromChannel) return 1
+  // Measure where the beat becomes audible, not encoder padding or the first
+  // transient. Compensate half the dB difference, never boost a quiet intro.
+  const incoming = windowRms(buffer, offset + fadeIn / 2 + 2) * gain * busGain
+  return Math.max(0.58, Math.min(1, Math.sqrt(previous.rms / Math.max(0.011, incoming))))
 }
 
 const quiet = 1e-4
@@ -164,9 +179,8 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
       rise.full = Math.max(rise.full, at + bars * bar(track))
     } else if (blend) {
       // Let the first phrase settle before bringing the beat all the way up.
-      const previous = pair && handoffs.get(output)
-      const scale = previous && at - previous.now < 1 ? previous.scale : 1
-      rise.floor = pair ? 0.86 * scale : 0.72
+      const scale = pair ? entrance(output, at, source.buffer, pad + offset, fadeIn, level.gain.value) : 1
+      rise.floor = pair ? 0.94 * scale : 0.72
       rise.full += (pair ? 2 + 2 * (1 - scale) : 1) * 240 / (track.bpm || 100)
     }
     fader.gain.setValueAtTime(0, at)
@@ -223,13 +237,19 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     voice.fade = { from: begin, to: end, base }
   }
 
-  function stay({ voice: n }) {
+  function recoverable(n) {
+    const voice = voices.get(n)
+    return !!voice?.fade?.pair && voice.startedAt <= ctx.currentTime &&
+      voice.fade.to > ctx.currentTime + timing.margin
+  }
+
+  function stay({ voice: n, fadeIn = 0.3 }) {
     const voice = voices.get(n)
     if (!voice?.fade) return
     const now = ctx.currentTime
     const base = hold(voice, now)
-    voice.rise = { at: now, fadeIn: 0.3, base, floor: 1, full: now + 0.3 }
-    voice.fader.gain.linearRampToValueAtTime(1, now + 0.3)
+    voice.rise = { at: now, fadeIn, base, floor: 1, full: now + fadeIn }
+    voice.fader.gain.linearRampToValueAtTime(1, now + fadeIn)
     // A later stop replaces the earlier one; this one is a day away.
     voice.source.stop(now + 86400)
     voice.fade = null
@@ -251,8 +271,8 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
       if (voice.fade?.to <= to) continue
       const base = hold(voice, now)
       // Keep a quiet outro from hitting its next downbeat under the new song.
-      const scale = pair && handoff(output, voice, now, base)
-      if (incomingReady && scale && scale < 0.65) to = now + Math.min(1.6, fade)
+      const rms = pair ? handoff(output, voice, now, base) : undefined
+      if (incomingReady && rms < 0.007) to = now + Math.min(1.6, fade)
       voice.fade = { from: now, to, base, linear: true, pair }
       ramp(voice.fader.gain, now, to, t => levelAt(voice, t), pair)
       voice.source.stop(to + 0.02)
@@ -263,5 +283,5 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
   }
 
   const commands = { load: ({ id }) => want(id), start, leave, stay, cancel, silence }
-  return { obey: (command) => commands[command.type]?.(command) }
+  return { obey: (command) => commands[command.type]?.(command), recoverable }
 }

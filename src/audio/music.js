@@ -5,7 +5,7 @@ import { director } from '../soundtrack/director'
 import { player, busGain } from '../soundtrack/player'
 import { loadTrack } from '../soundtrack/load'
 import { timing } from '../soundtrack/timing'
-import { tracks } from '../soundtrack/tracks'
+import { recordings } from '../soundtrack/tracks'
 import { theme } from '../soundtrack/theme'
 
 /**
@@ -31,7 +31,7 @@ export function soundtrack(button, {
   const openOutput = playbackDevice()
   const mixer = musicBus(profile, busGain)
   const selection = rotation(profile, surroundings)
-  const plan = director({ tracks, fallback: theme, history, remember, weight: selection.weight })
+  const plan = director({ tracks: recordings, fallback: theme, history, remember, weight: selection.weight })
   let ctx,
     connecting,
     deck,
@@ -115,7 +115,7 @@ export function soundtrack(button, {
       else stop()
     })
     const bus = mixer.connect(ctx)
-    deck = player(ctx, bus, { tracks: [...tracks, theme], load,
+    deck = player(ctx, bus, { tracks: [...recordings, theme], load,
       ready: report('ready'), failed: report('failed'), lost: report('lost') })
     if (games) score = games.create(ctx, {
       ...games,
@@ -123,7 +123,7 @@ export function soundtrack(button, {
       automatic: () => choice() === 'auto',
       createPlayer: (events) => player(ctx, bus, {
         tracks: games.catalog.tracks,
-        load: (track, ...args) => load({ ...track, folder: 'listen/games' }, ...args),
+        load: (track, ...args) => load({ folder: 'listen/games', ...track }, ...args),
         ...events,
       }),
       pause: (fade) => {
@@ -132,9 +132,10 @@ export function soundtrack(button, {
         obey(plan.stop(ctx.currentTime).map(command => ({ ...command, pair: true, incomingReady: true, fade })))
       },
       resume: () => {
-        returning = true
         hush()
-        obey(plan.start(ctx.currentTime, context()))
+        const commands = plan.start(ctx.currentTime, context(), deck.recoverable)
+        returning = commands[0]?.type === 'load'
+        obey(commands)
       },
     })
     ctx.onstatechange = sync

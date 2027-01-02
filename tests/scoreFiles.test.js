@@ -1,11 +1,11 @@
 import { readdirSync, statSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { tracks } from '../src/soundtrack/tracks'
+import { recordings, tracks } from '../src/soundtrack/tracks'
 
 test('the published MP3s match their cache keys and supply credits', () => {
   const folder = new URL('../public/music/', import.meta.url)
-  expect(readdirSync(folder).sort()).toEqual(tracks.map(t => t.id + '.mp3').sort())
-  for (const t of tracks) {
+  expect(readdirSync(folder).sort()).toEqual(recordings.map(t => t.id + '.mp3').sort())
+  for (const t of recordings) {
     expect(statSync(new URL(t.id + '.mp3', folder)).size).toBe(t.bytes)
     expect(t.artist).toBeTruthy()
     if (t.studio) continue

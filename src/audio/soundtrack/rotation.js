@@ -2,11 +2,11 @@
 // are saved. Neither where someone has been nor room information is stored.
 const key = 'caltech.music.profile.1'
 const affinities = {
-  social: ['beach-resort', 'jungle-jumpin', 'cozy-puzzle-stage-select', 'blueberries'],
-  athletic: ['cozy-puzzle-title', 'arcades-long', 'cozy-puzzle-in-game-2', 'late-long'],
-  quiet: ['first-light', 'cliff-road-chill', 'violet-hour', 'relaxed-village'],
-  celebration: ['summer-resort-theme', 'beach-resort', 'cozy-puzzle-in-game-3', 'blueberries'],
-  challenge: ['road-2-chill', 'cozy-puzzle-in-game-1', 'cozy-puzzle-in-game-2', 'late-long'],
+  social: ['beach-resort', 'jungle-jumpin', 'cozy-puzzle-stage-select', 'blueberries', 'off-the-clock', 'orange-court'],
+  athletic: ['cozy-puzzle-title', 'arcades-long', 'cozy-puzzle-in-game-2', 'late-long', 'blue-hour', 'slipstream'],
+  quiet: ['first-light', 'cliff-road-chill', 'violet-hour', 'relaxed-village', 'the-long-way-home', 'quiet-hours'],
+  celebration: ['summer-resort-theme', 'beach-resort', 'cozy-puzzle-in-game-3', 'blueberries', 'shift-change'],
+  challenge: ['road-2-chill', 'cozy-puzzle-in-game-1', 'cozy-puzzle-in-game-2', 'late-long', 'split-second'],
 }
 
 export function preferences(ids, read, write) {

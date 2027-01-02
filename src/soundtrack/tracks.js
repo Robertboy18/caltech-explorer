@@ -1,3 +1,10 @@
+// These masters have written endings, without the padding used on loop files.
+// Tail is the near-silent decay to allow for when lining up the next beat.
+function original(id, title, period, bpm, seconds, bytes, tail = 0) {
+  return { id, title, artist: 'Caltech World', studio: true, pools: [period],
+    bpm, seconds, bytes, tail, lufs: -19.5 }
+}
+
 // The music chosen for the campus. Tempo and bar counts were measured from the
 // files; `lufs` is each file's integrated loudness, used to match their volume.
 // Credits and licences are shown in the game and in docs/music-credits.md.
@@ -239,4 +246,24 @@ export const tracks = [
     license: 'CC BY 3.0',
     source: 'https://opengameart.org/content/snowy-village',
   },
+  original('off-the-clock', 'Off the Clock', 'morning', 101.562125, 103.93058, 2002052),
+  original('shift-change', 'Shift Change', 'day', 114, 168.385, 3586891, 1.5),
+  original('orange-court', 'Orange Court', 'day', 110, 113.473, 2399395, 1),
+  original('split-second', 'Split Second', 'day', 114, 134.8, 2953483),
+  original('blue-hour', 'Blue Hour', 'evening', 108, 124.4, 2443264),
+  original('the-long-way-home', 'The Long Way Home', 'evening', 102, 110.65, 2075304, 1.5),
+  original('slipstream', 'Slipstream', 'night', 108, 142.2, 2613593),
+  original('quiet-hours', 'Quiet Hours', 'night', 100, 122.28, 1998522),
 ]
+
+// Both decks can play these. Only the game director can select them automatically.
+const matchTracks = [
+  { ...original('after-hours', 'After Hours', 'games', 132, 116.4, 2587722, 1.5), category: 'intense' },
+  { ...original('night-lanes', 'Night Lanes', 'games', 128, 120, 2652714), category: 'competitive' },
+]
+export const recordings = [...tracks, ...matchTracks]
+
+export function withGameTracks(catalog) {
+  const added = matchTracks.filter(t => !catalog.tracks.some(other => other.id === t.id))
+  return { ...catalog, tracks: [...catalog.tracks, ...added.map(t => ({ ...t, folder: 'music' }))] }
+}
