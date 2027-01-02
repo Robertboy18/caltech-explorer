@@ -121,7 +121,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
     ardenBarrier(x,z,height,bike?bikeRadius:.22) ||
-    downsObstacle(x,z,y,height,bike?bikeRadius:.22) ||
+    downsObstacle(x,z,height,bike?bikeRadius:.22) ||
     spaldingBarrier(x,z,height,bike?bikeRadius:.22) ||
     cahillBarrier(x,z,y,bike?bikeRadius:.22) ||
     yardBarrier(x,z,height,bike?bikeRadius:.22) ||

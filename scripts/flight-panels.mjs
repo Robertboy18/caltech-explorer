@@ -53,6 +53,7 @@ import { courtSolids } from '../src/world/athletics/athleticsWalk.js'
 import { driveSolids } from '../src/world/athletics/parkingDrive.js'
 import { stairPanels } from '../src/world/athletics/fieldStairPlan.js'
 import { chenPanel } from '../src/world/wilson/wilsonMarkers.js'
+import { downsProjections } from '../src/world/other/downsLevels.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -263,6 +264,12 @@ export function flightPanels(buildings, ground, refine) {
     solid(corner.west+inset,corner.east,corner.wall,corner.wall+1,wing)
     solid(corner.east,corner.east+1,corner.north,corner.wall+1,wing)
   }
+  // Downs' upper bays and glazed link stand over ground the metre grid reads
+  // as open. Thin sills and coping stay with the browser.
+  const downs = buildings.find(b => b.code === '047')
+  if (downs?.base !== undefined)
+    for (const {west,east,north,south,bottom,top,room} of downsProjections(downs))
+      if (room) solid(west,east,north,south,top,bottom)
   const arms = buildings.find(b => b.code === '025')
   if (arms) armsPanels(solid,arms.p)
   return panels

@@ -34,6 +34,7 @@ import { crossesPlant, crossesSections, plantRoof } from '../world/wilson/utilit
 import { belowGallery, wingRoof } from '../world/catalina/catalinaPlan'
 import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
 import { powellHeight, powellProjection } from '../world/wilson/powellPlan'
+import { downsContact, downsHit, downsLimits, downsRoof, downsSections } from '../world/other/downsLevels'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from '../world/baxter/mallDecks'
 import { instituteHeight, inEave } from '../world/beckman/instituteRoof'
 import { wellContact, wellHeight, wellSections } from '../world/beckman/instituteWells'
@@ -140,6 +141,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '079') return powellHeight(x,z)
+  if (b.code === '047') return downsRoof(b,x,z)
   if (b.code === '080' && z> -44.22) return portalRoof
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -236,6 +238,8 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
     if (b.code === '006' && y>=b.base+3.8) return spaldingContact(b,x,z,y,y,0)!==undefined
     if (b.code === '091') return auditoriumSolid(x,z,y)
+    // Downs' upper bays and glazed link stand over open ground.
+    if (b.code === '047' && downsHit(b,x,z,y)) return true
     // Retain the surveyed ground path under a projecting eave.
     if (b.northRoof && y >= b.northRoof.bottom) {
       const level = northHeight(b.northRoof,x,z,.001,y)
@@ -405,7 +409,7 @@ export function buildingIndex(buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
     const margin = building.code==='093' ? 5.3 : building.code==='006' ? 2 : building.lab ? .16 : building.code==='021' ? 1.9 :
-      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+      building.code==='047' ? 11 : building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
@@ -441,6 +445,10 @@ export function buildingIndex(buildings) {
            (top-.12>=3.34 && x<328 && occupied([o],x,z,top-.12)))) return o.top
       if(o.code==='014'){
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='047'){
+        const cap=downsContact(o,x,z,Math.max(bottom,top-1.37),top)
         if(cap!==undefined)return cap
       }
       if(o.code==='074'){
@@ -578,11 +586,12 @@ export function obscured(lookup, camera, target) {
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
-    const [l, top, r, bottom] = o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
+    const [l, top, r, bottom] = o.code==='047' ? downsLimits : o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.averyWalls ?? o.p, camera, dx, dz, start, end, times)
+    if (o.code === '047') for (const ring of downsSections(o)) cuts(ring,camera,dx,dz,start,end,times)
     if (o.northRoof)
       for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {
@@ -614,7 +623,9 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!o.northRoof && !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      // Surveyed roof sets and Downs' projections reach past the mapped ring.
+      if (!o.northRoof && o.code !== '047' &&
+          !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }
