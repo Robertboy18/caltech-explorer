@@ -8,6 +8,7 @@ import { capital, gardenWall, patioLamps } from './athenaeumCourt'
 import { eastDrive, gardenRoofs, gardenRows, gardenStart, westDrive } from './athenaeumPlan'
 import { porch } from './athenaeumPorch'
 import { athenaeumGarden, ivy } from './athenaeumPlants'
+import { lobby, services } from './studentServicesPlan'
 import { chimney, gable, longBalcony, moulding, surround, westClerestory, westLoggia } from './athenaeumWings'
 const { PI, sin, cos } = Math
 const west = -PI / 2,
@@ -157,57 +158,69 @@ export function bikes(b, ground, x0=240, z0=-97.29) {
 
 export function studentServices(b, o, ground) {
   const y = o.base,
-    z = -93.14
-  function wing(l, r, t, d) {
-    const x = (l + r) / 2,
+    { center, rows, pane: H, footing, capDepth } = services,
+    z = center.z
+  const solid = ({ rect: [l, t, r, d], bottom, top, color }) =>
+    b.box((l + r) / 2, (bottom + top) / 2, (t + d) / 2, r - l, top - bottom, d - t, color)
+  function wing({ name, rect, cap, roof }) {
+    const [l, t, r, d] = rect,
+      x = (l + r) / 2,
       v = (t + d) / 2,
-      w = r - l,
-      D = d - t
-    const wall='#f6f4ec'
-    b.box(x,y+4.62,v,w,12.4,D,wall)
-    b.box(x,y+10.86,v,w+.35,.19,D+.35,wall)
-    for(const [X,Z,a,L] of [[l,v,west,D],[r,v,east,D],[x,t,north,w],[x,d,south,w]]){
-      const {box}=facade(b,X,y,Z,a)
-      const n=Math.round(L/3.83)
-      for(let i=0;i<n;i++){
-        const u=L*((i+.5)/n-.5)
-        for(let j=0;j<3;j++){
-          const h=2.28+j*3.52
-          if(!j && a===west && t===-132 && Math.abs(Z+u+111.6)<2.85)continue
-          box(u,h,.041,1.5,1.8,.12,bronze)
-          box(u,h,.12,1.39,1.68,.05,'#344454')
-          box(u,h-.03,.16,1.4,.035,.04,iron)
-          box(u,h-1.64,.098,1.53,1.44,.19,'#e5d9ca')
-          box(u,h+.96,.115,1.6,.12,.28,wall)
+      wall = '#f6f4ec'
+    solid({ rect, bottom: footing, top: roof - .1, color: wall })
+    solid({ rect: cap, bottom: roof - capDepth, top: roof, color: wall })
+    const tiers = name === 'north' ? rows.north : rows.other
+    for (const [X, Z, a, L] of [[l, v, west, d - t], [r, v, east, d - t], [x, t, north, r - l], [x, d, south, r - l]]) {
+      const { box } = facade(b, X, y, Z, a)
+      // Ten narrower bays run down the entrance wall, numbered from the north.
+      const entrance = name === 'north' && a === west
+      const n = entrance ? 10 : Math.round(L / 3.83)
+      for (let i = 0; i < n; i++) {
+        const u = entrance ? -130.275 + 3.45 * i - Z : L * ((i + .5) / n - .5)
+        for (const [j, h] of tiers.entries()) {
+          // The door takes the two lowest bays under its canopy.
+          if (!j && entrance && (i === 4 || i === 5)) continue
+          box(u, h, .041, 1.5, H, .12, bronze)
+          box(u, h, .12, 1.39, H - .12, .05, '#344454')
+          box(u, h - .03, .16, 1.4, .035, .04, iron)
+          box(u, h - H / 2 - .51, .098, 1.53, .98, .19, '#e5d9ca')
+          box(u, h + H / 2 + .06, .115, 1.6, .12, .28, wall)
         }
       }
-      if(a===west && t===-132){
-        const u=-111.6-Z
-        box(u,1.57,.08,6.64,3.45,.18,bronze)
-        for(let k=-2;k<=2;k++){
-          box(u+k*1.32,1.53,.2,1.23,3.18,.09,'#243440')
-          box(u+k*1.32,2.61,.27,1.24,.06,.07,iron)
+      if (entrance) {
+        // Two glazed bays under one canopy, divided by a pale pier. The
+        // northern pair of leaves opens onto the path.
+        const u = -114.87 - Z
+        box(u, 1.52, .08, 6.64, 3.08, .18, bronze)
+        for (const s of [-1, 1]) {
+          box(u - 1.69 + s * .62, 1.46, .2, 1.2, 2.9, .09, '#243440')
+          box(u - 1.69 + s * .08, 1.4, .27, .05, .6, .07, '#c7b08a')
+          box(u + 1.69 + s * .52, 1.5, .25, .06, 2.96, .07, iron)
         }
-        box(u,3.39,.94,6.87,.18,2.04,wall)
-        for(const side of [-1,1])box(u+side*3.26,1.58,1.72,.26,3.52,.3,wall)
+        box(u + 1.69, 1.5, .2, 3.1, 2.96, .08, '#243440')
+        box(u - 1.69, 2.61, .27, 2.5, .06, .07, iron)
+        box(u + 1.69, 2.61, .27, 3.1, .06, .07, iron)
+        box(u, 1.54, .25, .3, 3.08, .14, wall)
+        box(u, 3.16, .965, 6.74, .16, 2.09, wall)
       }
-    }
-    b.box(x, y + 11.41, v, 5.1, 1.15, D * 0.59, '#b1ada0')
-    b.box(x, y + 12.03, v, 5.32, 0.16, D * 0.59 + 0.19, '#d6d2c6')
-    for (let i = -1; i <= 1; i++) {
-      b.box(x, y + 12.37, v + i * 5, 2.5, 0.7, 2.7, '#e1e0d8')
-      b.cyl(x, y + 12.73, v + i * 5, 0.81, 0.06, '#757776')
     }
   }
-  wing(252.52, 265.08, -132, -97.5)
-  wing(249.49, 264.85, -78.46, -53.88)
-  wing(249.49, 260.36, -88.83, -78.46)
-  b.box(261.2, y + 5.35, -133.29, 4.9, 12, 2.62, '#e3d9bf')
-  b.box(252.04,y+4.65,-53.25,5.05,12.32,2.05,'#f6f4ec')
-  for(let j=1;j<=2;j++)b.box(251.17,y+j*3.62+1.19,-52.19,3.32,2.38,.13,'#344454')
-  b.box(259.79, y + 5.66, z, 24.09, 12.78, 8.62, '#eadbc2')
-  parapet(b, 259.79, y + 12.05, z, 26.99, 8.8, stone)
-  // The original residences are linked by a taller, glazed portal.
+  for (const part of services.wings) wing(part)
+  for (const part of services.screens) solid(part)
+  solid(services.stair)
+  solid(services.neck)
+  for (const part of services.bay) solid(part)
+  for (const h of rows.other.slice(1)) {
+    b.box(250.48, y + h, -52.67, 1.5, 1.7, .13, '#344454')
+    b.box(253.03, y + h, -51.66, 2.8, 1.7, .13, '#344454')
+  }
+  b.box(center.x, (y - 0.73 + center.slab) / 2, z, 24.09, center.slab - y + 0.73, 8.62, '#eadbc2')
+  parapet(b, center.x, center.slab, z, center.w, center.d, stone)
+  // The original residences are linked by a taller, glazed portal. Its upper
+  // sill lines up with the windows beside it and the frieze meets the parapet.
+  const head = center.slab - y,
+    lower = [3.14, 5.56],
+    upper = [(head + 5.495) / 2, head - 7.145]
   for (const [x, a, depth] of [
     [246.36, west, 5.93],
     [273.21, east, 7.86],
@@ -215,29 +228,33 @@ export function studentServices(b, o, ground) {
     const f = facade(b, x, y, z, a),
       { box } = f
     for (let s of [-1, 1]) {
-      box(s * 4.045, 5.88, -0.67, 0.59, 12.39, 1.55, stone)
-      box(s * 2.13, 5.53, -0.28, 0.42, 11.21, 0.61, '#e6cdaf')
-      for (let j = 0; j < 2; j++) {
-        const H = j ? 3.48 : 6.24,
-          h = j ? 9.6 : 3.48
-        pane(b, f, s * 3.05, h, 1.61, H, -0.34, 1, '#243440')
+      box(s * 4.045, (head - 0.315) / 2, -0.67, 0.59, head + 0.315, 1.55, stone)
+      box(s * 2.13, (head - 0.89) / 2, -0.28, 0.42, head - 0.74, 0.61, '#e6cdaf')
+      // The link covers the rest of the southwest return.
+      const short = a === west && s > 0
+      for (const [j, [h, tall]] of [lower, upper].entries()) {
+        pane(b, f, s * 3.05, h, 1.61, tall, -0.34, 1, '#243440')
         const g = facade(
           b,
-          x + (a === west ? 1 : -1) * depth * 0.51,
+          short ? 248.1 : x + (a === west ? 1 : -1) * depth * 0.51,
           y,
           z + s * 4.32,
           s < 0 ? north : south,
         )
-        pane(b, g, 0, h, depth - 0.97, H, 0.039, j ? 3 : 2, '#344454')
+        pane(b, g, 0, h, short ? 2.3 : depth - 0.97, tall, 0.039, short ? 1 : j ? 3 : 2, '#344454')
       }
     }
-    pane(b, f, 0, 9.6, 3.96, 3.48, -0.34, 4, '#28424b')
-    pane(b, f, 0, 5.79, 3.96, 2.1, -0.32, 3, '#344454')
-    box(0, 7.21, -0.12, 8.28, 1.01, 0.53, stone)
-    box(0, 11.73, -0.11, 8.75, 0.85, 0.52, stone)
-    for (let k of [-1, 1])
+    pane(b, f, 0, upper[0], 3.96, upper[1], -0.34, 4, '#28424b')
+    pane(b, f, 0, 5.395, 3.96, 1.05, -0.32, 3, '#344454')
+    box(0, 6.12, -0.12, 8.28, 0.48, 0.53, stone)
+    box(0, head - 0.4325, -0.11, 8.75, 0.865, 0.52, stone)
+    for (let k of [-1, 1]) {
       box(k * 1.76, 1.86, -0.18, 0.38, 4.12, 0.6, '#e5d6c1')
+      // Carry the arch wall across to the posts, above each pier.
+      box(k * 1.755, 4.41, -0.21, 0.33, 1.04, 0.4, stone)
+    }
     arch(b, f, 0, 3.71, 0.55, 1.59, 4.93, 1.27, stone, trim)
+    box(0, 4.93, -0.17, 3.84, 0.14, 0.42, trim)
     box(0, 2.16, -1.22, 3.4, 4.57, 0.23, '#392e24')
     for (let s of [-1, 1]) {
       pane(b, f, s * 0.72, 1.66, 1.4, 3.18, -1.05, 0, '#243440')
@@ -245,10 +262,24 @@ export function studentServices(b, o, ground) {
     }
     box(0, 0.025, -0.24, 3.32, 0.15, 2.24, '#c0b49c')
   }
-  b.box(266.37, y + 1.9, -84.9, 3.84, 4.55, 3.84, '#415c6b', PI / 4)
-  b.box(266.37, y + 4.24, -84.9, 4.38, 0.27, 4.38, trim, PI / 4)
+  glassLobby(b)
 
   bikes(b, ground)
+}
+
+// The pointed, glazed lobby at 45 degrees. Floor bands are estimates.
+function glassLobby(b) {
+  const { x, z, reach, band, sill, eave, apex } = lobby
+  const square = (radius, low, high, color) =>
+    b.box(x, (low + high) / 2, z, radius * Math.SQRT2, high - low, radius * Math.SQRT2, color, PI / 4)
+  square(reach, services.footing, sill, '#415c6b')
+  for (const level of [3.5, 6.1]) square(reach + .05, level - .09, level + .09, trim)
+  square(band, sill, eave, trim)
+  const points = [[x + band, z], [x, z + band], [x - band, z], [x, z - band]]
+  points.forEach(([u, v], i) => {
+    const [U, V] = points[(i + 1) % 4]
+    b.quad([u, eave, v], [U, eave, V], [x, apex, z], [x, apex, z], '#cfd3cf', .9)
+  })
 }
 
 // Straight ridges and four separate pitches instead of a fan across the courtyard.

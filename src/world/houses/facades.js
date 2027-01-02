@@ -8,6 +8,7 @@ import { gymSide } from '../braun/braunPlaza'
 import { southWindow } from './southHouses'
 import { pageCenter } from '../page/pageAwning'
 import { pageWestWall, pageWestWindow, pageScreen } from '../page/pageScreen'
+import { hasNorthEnd, northLedge, overLow, wallSpans } from './northHouseRoofs'
 import { profiles } from '../kit/profiles'
 
 const dark = '#292e31',
@@ -104,6 +105,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     w = len / n
   const floors = o.code==='031' ? 2 : o.code==='030' ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
+  // Page and Lloyd drop to one storey at the north end of these walls.
+  const corner = (u) => [pos(u, 0, 0)[0], pos(u, 0, 0)[2]]
+  const spans = hasNorthEnd(o.code) ? wallSpans(o, corner(0), corner(len), len) : []
   const panel = (u, y, width, height, depth, color) =>
     plane(u - width / 2, y, width, height, depth, color)
   const glazing = (
@@ -468,8 +472,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         box((side+len)/2,.32,len-side,.5,.1125,.25,trim)
       } else stripe(0.32, 0.5, 0.25, trim)
     }
-    stripe(h - 0.43, 0.15, 0.6, trim)
-    stripe(h - 0.7, 0.1, 0.34, '#aa9581')
+    // The cornice belongs to the two-storey part only.
+    const tall = spans.some((s) => s.low) ? spans.filter((s) => !s.low) : [{ start: 0, end: len }]
+    for (const { start, end } of tall) {
+      const u = (start + end) / 2, width = end - start + 0.025
+      box(u, h - 0.43, width, 0.15, 0.6 * 0.45, 0.6, trim)
+      box(u, h - 0.7, width, 0.1, 0.34 * 0.45, 0.34, '#aa9581')
+    }
   }
   const pageWest = !houseCourt && pageWestWall(o,edge,len,pos)
   if (pageWest) pageScreen(o,panel,box,pos,ground,b)
@@ -786,12 +795,17 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         continue
       }
       if (northHouse) {
+        // No upper sash above the low roof or across the step beside it.
+        if (j && overLow(spans, u, Math.min(2.26, w * .68) / 2 + .2)) continue
         if (pageWest) {
           const sash = pageWestWindow(k,j>0)
           if (sash) northWindow(box,u,Y+height/2,w,height,sash)
           continue
         }
-        northWindow(box,u,Y+height/2,pageRow && k===n-1 ? 2.78 : w,height)
+        // Lloyd's ledge passes where the cooler would hang under this sill.
+        const [wx,,wz] = pos(u,0,.4)
+        const cooler = !(o.code==='054' && j && northLedge(wx,wz,-Infinity,Infinity,0))
+        northWindow(box,u,Y+height/2,pageRow && k===n-1 ? 2.78 : w,height,{ cooler })
         continue
       }
       if (southHouse) {

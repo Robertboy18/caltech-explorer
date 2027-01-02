@@ -44,7 +44,8 @@ function front(edge) {
 
 const covers = (x, y) => (a) => a.west < x && a.east > x && a.foot < y && a.head > y
 const inGap = (a) => a.x > gap[0] && a.x < gap[1]
-const doorParts = (boxes) => boxes.filter((a) => inGap(a) && a.foot > sill - slack)
+// The hall's coping spans the whole wall, and its middle falls in the gap.
+const doorParts = (boxes) => boxes.filter((a) => inGap(a) && a.foot > sill - slack && a.w < 3)
 
 describe('Dabney south door', () => {
   it('shows a glazed door at eye level at the mapped entry', () => {

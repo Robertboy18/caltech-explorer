@@ -29,6 +29,11 @@ import { openAvery } from '../avery/avery'
 import { catsNumber } from '../../map/housing'
 import { wingPlan, deck as apartmentDeck, eave, fall, rim } from '../catalina/catalinaPlan'
 import { bounds } from '../../gameplay/geo'
+import { connectorPeak } from '../houses/blackerRoof'
+import { fitzhughMain } from '../wilson/fitzhughGables'
+import { hallDeck, hallPeak } from '../dabney/dabneyPlan'
+import { services } from '../athenaeum/studentServicesPlan'
+import { peak as firePeak } from '../north/fireRoof'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -206,7 +211,10 @@ export function placeBuilding(o, ground) {
   if (o.code === '071A') o.h = 3.35
   if (o.code === '063') o.h = 6.2
   if (o.code === '064') o.h = 6.48
-  if (o.code === '065' && l > -300) o.h = 7.34
+  if (o.code === '065' && l > -300) {
+    o.h = 7.34
+    o.fitzhugh = fitzhughMain(o)
+  }
   if (o.code === '135' && l < -300) o.h = 2.9
   if (o.code === '220' && t > -74 && r < 310) o.h = 2.6
   if (o.code === '304' && l < 60) o.h = 3
@@ -281,6 +289,15 @@ export function placeBuilding(o, ground) {
   if (o.code === '025') {
     o.h = armsDeck - o.base
     o.top = armsPeak
+  }
+  if (o.code === '060') o.top = connectorPeak
+  if (o.code === '086') o.top = services.peak
+  if (o.code === '290') o.top = firePeak
+  // Dabney's upper hall stands well above its mapped eaves. Walls and the
+  // parapet follow the survey.
+  if (o.code === '040') {
+    o.h = hallDeck - o.base
+    o.top = hallPeak
   }
   if (o.code === '021') o.top = muddPeak
   if (o.code === '033E') o.top = towerTop

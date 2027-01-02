@@ -14,7 +14,8 @@ const white = '#f3eddd',
   dark = '#29292a',
   reveal = '#b59e7f'
 export function wilsonFront(b, o, ground) {
-  const edges = faces[o.code]
+  // Fitzhugh's outline stops at its low wing, which renumbers the face.
+  const edges = o.fitzhugh ? [o.fitzhugh.front] : faces[o.code]
   if (!edges || o.bounds[2] < -300) return
   const top = o.base + o.h
   const box = (x, y, z, w, h, d, c) => b.box(x, y, z, d, h, w, c)
