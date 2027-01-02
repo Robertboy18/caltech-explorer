@@ -19,6 +19,25 @@ When time passes naturally, the current selection reaches its ending. The next p
 
 Recordings load on demand. When a recording is unavailable, the player tries another selection or plays the synthesized Olive Walk theme. The offline installer excludes the MP3 files.
 
+## Campus and game originals
+
+The suite still opens each period. Eight more original AI-assisted Caltech World recordings rotate with the earlier selections. Two faster pieces appear under **Games** in the same music menu. You can select either one directly. Automatic game selection requires the game music library on the unified simulator. Both recordings join soccer and hoops. After Hours also joins the cannon and rocket games. The timed sprint keeps its measured 120 BPM cues.
+
+| Selection | Recording | Length | BPM |
+| --- | --- | --- | --- |
+| Morning | Off the Clock | 1:44 | 101.56 |
+| Day | Shift Change | 2:48 | 114 |
+| Day | Orange Court | 1:53 | 110 |
+| Day | Split Second | 2:15 | 114 |
+| Evening | Blue Hour | 2:04 | 108 |
+| Evening | The Long Way Home | 1:51 | 102 |
+| Night | Slipstream | 2:22 | 108 |
+| Night | Quiet Hours | 2:02 | 100 |
+| Games | After Hours | 1:56 | 132 |
+| Games | Night Lanes | 2:00 | 128 |
+
+These recordings have written endings and a measured loudness of −19.5 LUFS. When the next piece is ready, the campus player lines up the new entrance with the outgoing beat. It uses a bar for close tempos and two beats for larger tempo changes. It accounts for quiet tails and eases louder openings up over the following bars. It leaves the tempo of each recording intact. A late transfer or a repeat of the same written piece can still have a short pause.
+
 ## Other recordings
 
 These recordings are credited under the licences listed on their source pages, checked in December 2026. All were converted to MP3. Loops include half a second of padding at each end for playback.

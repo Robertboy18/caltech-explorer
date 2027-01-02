@@ -4,8 +4,8 @@ import { timing } from './timing'
 // These are soft preferences within the existing shared pools. New catalogue
 // entries participate without needing to be named here.
 const signatures = {
-  soccer: ['press', 'drive'],
-  hoops: ['skyscraper', 'long-distance-runner'],
+  soccer: ['press', 'drive', 'night-lanes'],
+  hoops: ['skyscraper', 'long-distance-runner', 'after-hours'],
   sprint: ['stride'],
   cannon: ['vault', 'relay'],
   rocket: ['ride-that-train', 'parallel'],
@@ -52,8 +52,9 @@ export function gameScore(ctx, {
     const width = time == null ? timing.game.enter : timing.game.sprint
     const fadeIn = correcting ? 0.055 : current ? Math.min(width, Math.max(0.5, current.end - at)) : width
     if (!current) pause(fadeIn)
-    else deck.obey({ type: 'leave', voice: current.voice, from: now, to: at + fadeIn, pair: !correcting })
-    current = { track, voice: ++serial, lastCorrection: null, end: at + track.seconds - offset, go: time == null ? null : now - time }
+    else deck.obey({ type: 'leave', voice: current.voice, from: at, to: at + fadeIn, pair: !correcting })
+    current = { track, voice: ++serial, lastCorrection: null,
+      end: at + track.seconds - offset - (track.tail ?? 0), go: time == null ? null : now - time }
     deck.obey({ type: 'start', voice: serial, id: track.id, at, offset, fadeIn, blend: !correcting, pair: !correcting })
     if (correcting) return
     const index = history.indexOf(track.id)
