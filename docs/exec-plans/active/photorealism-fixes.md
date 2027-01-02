@@ -520,7 +520,7 @@ LEFT OUT:
 - Minor: window light spilling onto paving.
 - Owner's call: the late-dusk night sky, and the Browne porch panels glowing at night.
 
-LIMITS: The renders are from ccfa87d. I assumed later commits (file moves and bug fixes) did not change appearance. Source paths and line numbers are from the current worktree. Nothing was run or rendered, so the proposed values are untested. Evidence lines say where I relied on another review's source reading. Scratch images are in /Users/omsanan/.claude/jobs/6f8ce5f7/tmp/synth/scratch/merge.
+LIMITS: The renders are from ccfa87d. I assumed later commits (file moves and bug fixes) did not change appearance. Source paths and line numbers are from the current worktree. Nothing was run or rendered, so the proposed values are untested. Evidence lines say where I relied on another review's source reading. Scratch images were kept outside the repository.
 
 ## Claims checked and rejected
 
