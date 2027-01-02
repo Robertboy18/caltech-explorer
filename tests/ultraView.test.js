@@ -70,8 +70,8 @@ async function shown() {
   vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => bakedRoom() }))
   const view = ultraView(''), renderer = fakeRenderer(), room = readingRoom()
   expect(view.present(renderer, room, null, afternoon, 1, false)).toBe(false)
-  await settle()
-  expect(view.present(renderer, room, null, afternoon, 1, false)).toBe(true)
+  // The light file is decoded off the main thread, so wait for it by outcome.
+  await vi.waitFor(() => expect(view.present(renderer, room, null, afternoon, 1, false)).toBe(true), { timeout: 4000, interval: 10 })
   return { view, renderer, room }
 }
 
