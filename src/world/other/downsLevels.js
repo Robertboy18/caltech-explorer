@@ -142,3 +142,5 @@ const ring = ({ west, east, north, south }) => [[west, north], [west, south], [e
 export const downsSections = o =>
   [...downsProjections(o), riser, ...solarFields, court].map(ring)
 export const downsLimits = [bridge.west - .1, 157.4, 116.25, 180.2]
+// Heights a sloping sightline has to split at, so it cannot step over a band.
+export const downsHeights = o => downsProjections(o).flatMap(s => [s.bottom, s.top])

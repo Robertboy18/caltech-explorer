@@ -34,7 +34,9 @@ import { crossesPlant, crossesSections, plantRoof } from '../world/wilson/utilit
 import { belowGallery, wingRoof } from '../world/catalina/catalinaPlan'
 import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
 import { powellHeight, powellProjection } from '../world/wilson/powellPlan'
-import { downsContact, downsHit, downsLimits, downsRoof, downsSections } from '../world/other/downsLevels'
+import {
+  downsContact, downsHeights, downsHit, downsLimits, downsRoof, downsSections,
+} from '../world/other/downsLevels'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from '../world/baxter/mallDecks'
 import { instituteHeight, inEave } from '../world/beckman/instituteRoof'
 import { wellContact, wellHeight, wellSections } from '../world/beckman/instituteWells'
@@ -609,6 +611,10 @@ export function obscured(lookup, camera, target) {
     if (dy) {
       const roof = (o.top + 0.45 - camera.y) / dy
       if (roof > start && roof < end) times.push(roof)
+      for (const level of o.code === '047' ? downsHeights(o) : []) {
+        const t = (level - camera.y) / dy
+        if (t > start && t < end) times.push(t)
+      }
     }
     times.sort((a, b) => a - b)
     // Keep occupied's modeled openings and low wings, including passages

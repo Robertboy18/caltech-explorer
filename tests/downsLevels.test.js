@@ -209,6 +209,8 @@ describe('Downs flight, rain and sight', () => {
       expect(obscured(at, from, { ...to, z: to.z + 30 })).toBe(true)
       expect(obscured(at, { ...from, y: 30 }, { ...to, y: 30, z: to.z + 30 })).toBe(false)
     }
+    // A steep view crosses the link between two of its edges.
+    expect(obscured(at, { x: 37, y: -2, z: 168 }, { x: 37, y: 24, z: 180 })).toBe(true)
   })
 
   it('keeps the room server no stricter than the browser', () => {
