@@ -41,3 +41,39 @@ export function powellProjection(o, x, z, bottom, top) {
   if (bottom >= level || top <= slabTop(x + margin) - slab.depth || inside(o.p, x, z)) return
   return level
 }
+
+// The slab beyond the wall, for shelter and point probes.
+export function powellSolid(o, x, z, y) {
+  if (x < slab.left || x > slab.right || z < slab.north || z > slab.south) return false
+  const level = slabTop(x)
+  return y >= level - slab.depth && y < level && !inside(o.p, x, z)
+}
+
+const ring = ({ left, right, north, south }) => [[left, north], [left, south], [right, south], [right, north]]
+// Outlines a sightline has to split at, and the limits that take in the slab.
+export const powellSections = [ring(plantBox), powellInner, ring(slab)]
+export const powellLimits = ({ bounds: [, north, east, south] }) => [slab.left, north, east, south]
+
+// A thin sloping slab can fall between the samples of a sightline. Measured
+// from its top face it is a plain box, so clip the segment against that.
+export function crossesSlab(camera, dx, dy, dz, start, end) {
+  const fall = (slab.low - slab.high) / (slab.right - slab.left)
+  const drop = camera.y - slab.high - fall * (camera.x - slab.left)
+  const axes = [
+    [camera.x, dx, slab.left, slab.right],
+    [camera.z, dz, slab.north, slab.south],
+    [drop, dy - fall * dx, -slab.depth, 0],
+  ]
+  let enter = start, exit = end
+  for (const [origin, delta, low, high] of axes) {
+    if (!delta) {
+      if (origin < low || origin > high) return false
+      continue
+    }
+    const a = (low - origin) / delta, b = (high - origin) / delta
+    enter = Math.max(enter, Math.min(a, b))
+    exit = Math.min(exit, Math.max(a, b))
+    if (enter > exit) return false
+  }
+  return true
+}

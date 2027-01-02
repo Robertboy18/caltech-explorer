@@ -33,7 +33,9 @@ import { muddContact, muddHeight, muddSections } from '../world/mudd/muddRoof'
 import { crossesPlant, crossesSections, plantRoof } from '../world/wilson/utilityPlan'
 import { belowGallery, wingRoof } from '../world/catalina/catalinaPlan'
 import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
-import { powellHeight, powellProjection } from '../world/wilson/powellPlan'
+import {
+  crossesSlab, powellHeight, powellLimits, powellProjection, powellSections, powellSolid,
+} from '../world/wilson/powellPlan'
 import {
   downsContact, downsHeights, downsHit, downsLimits, downsRoof, downsSections,
 } from '../world/other/downsLevels'
@@ -246,6 +248,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '091') return auditoriumSolid(x,z,y)
     // Downs' upper bays and glazed link stand over open ground.
     if (b.code === '047' && downsHit(b,x,z,y)) return true
+    if (b.code === '079' && powellSolid(b,x,z,y)) return true
     // Noyes' crown and entrance slab reach past the mapped walls.
     if (b.code === '072' && noyesSolid(b.base,x,z,y)) return true
     // Retain the surveyed ground path under a projecting eave.
@@ -598,14 +601,16 @@ export function obscured(lookup, camera, target) {
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
+    if (o.code==='079' && crossesSlab(camera,dx,dy,dz,start,end)) return true
     const [l, top, r, bottom] = o.code==='047' ? downsLimits : o.code==='072' ? noyesLimits :
-      o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
+      o.code==='079' ? powellLimits(o) : o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.averyWalls ?? o.p, camera, dx, dz, start, end, times)
     if (o.code === '047') for (const ring of downsSections(o)) cuts(ring,camera,dx,dz,start,end,times)
     if (o.code === '072') for (const ring of noyesSections) cuts(ring,camera,dx,dz,start,end,times)
+    if (o.code === '079') for (const ring of powellSections) cuts(ring,camera,dx,dz,start,end,times)
     if (o.northRoof)
       for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {

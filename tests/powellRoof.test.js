@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import campus from '../public/data/campus.json'
 import { placeBuilding } from '../src/world/kit/foundations'
-import { buildingIndex, inside, roofAt, settledAltitude } from '../src/gameplay/geo'
+import { buildingIndex, inside, obscured, roofAt, settledAltitude } from '../src/gameplay/geo'
 import { flightBlocked } from '../src/gameplay/navigation'
 import {
   powellDeck, powellInner, powellPeak, powellProjection, powellRim,
@@ -203,4 +203,24 @@ test('the whole building draws nothing above the levels flight uses', () => {
       if (Math.abs(drawnTop - roofAt(powell, x, z)) > .2) high.push([x.toFixed(2), z.toFixed(2), drawnTop.toFixed(2)])
     }
   expect(high).toEqual([])
+})
+
+test('a low view cannot pass through the plant box or the slab', () => {
+  const along = (x, y, from, to) => obscured(at, { x, y, z: from }, { x, y, z: to })
+  expect(along(105, 12.5, -90, -20)).toBe(true)
+  expect(along(94, 12.1, -82, -25)).toBe(true)
+  // West of the wall only the thin slab is there.
+  expect(along(91.7, 12.2, -70, -45)).toBe(true)
+  expect(along(91.7, 11.5, -70, -45)).toBe(false)
+  expect(along(91.7, 13.2, -70, -45)).toBe(false)
+  expect(along(105, 14.5, -90, -20)).toBe(false)
+  // A steep line from below still meets it between its two faces.
+  expect(obscured(at, { x: 91.7, y: 2, z: -70 }, { x: 91.7, y: 22, z: -46 })).toBe(true)
+})
+
+test('the slab shelters the ground under it without closing the path', () => {
+  const ground = grid.elevation(91.7, -58)
+  expect(at.shelter(91.7, -58, ground)).toBeCloseTo(roofAt(powell, 91.7, -58))
+  expect(at(91.7, -58, ground + 1.8)).toBeUndefined()
+  expect(at(91.7, -58, 12.2)).toBe(powell)
 })
