@@ -10,7 +10,7 @@ import { powellRoof } from '../src/world/wilson/powellRoof'
 import { streetFace } from '../src/world/wilson/wilsonLabs'
 import { equipment } from '../src/world/kit/roofs'
 import { grid } from './terrainFixture'
-import { drawnRoof } from './drawnRoof'
+import { batchTop, drawnRoof } from './drawnRoof'
 import { roofSamples } from './roofSamples'
 
 const powell = structuredClone(campus.buildings.find(o => o.code === '079'))
@@ -192,7 +192,8 @@ test('the slab caps an enclosure on the deck, so no part of it floats inside the
 })
 
 test('the whole building draws nothing above the levels flight uses', () => {
-  const { top } = roofSamples('079')
+  const { wall, glass, extras } = roofSamples('079')
+  const top = batchTop(wall, glass, extras)
   const [l, t, r, d] = powell.bounds
   const high = []
   for (let x = l + .463; x < r; x += 1.13)

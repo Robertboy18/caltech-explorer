@@ -50,3 +50,29 @@ export function drawnRoof(draw) {
   }
   return { points, quads, boxes, triangles, top, flat }
 }
+
+// Highest triangle of finished batches over a point, bucketed in two metre
+// plan cells so a whole building can be sampled.
+export function batchTop(...batches) {
+  const cells = new Map()
+  const cell = v => Math.floor(v / 2)
+  for (const { p, count } of batches)
+    for (let n = 0; n < count * 3; n += 9) {
+      const t = [0, 3, 6].map(k => [p[n + k], p[n + k + 1], p[n + k + 2]])
+      const xs = t.map(v => v[0]), zs = t.map(v => v[2])
+      for (let i = cell(Math.min(...xs)); i <= cell(Math.max(...xs)); i++)
+        for (let j = cell(Math.min(...zs)); j <= cell(Math.max(...zs)); j++) {
+          const key = i * 4096 + j
+          if (!cells.has(key)) cells.set(key, [])
+          cells.get(key).push(t)
+        }
+    }
+  return (x, z) => {
+    let highest = -Infinity
+    for (const t of cells.get(cell(x) * 4096 + cell(z)) ?? []) {
+      const y = height(t, x, z)
+      if (y > highest) highest = y
+    }
+    return highest
+  }
+}

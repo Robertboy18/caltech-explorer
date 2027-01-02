@@ -102,6 +102,7 @@ import { galleryEdge } from '../world/houses/houseGalleries'
 import { southFront, southLawn } from '../world/houses/southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, northWell, bracedWell, courtPlanting } from '../world/other/labCourt'
 import { galleryOutline } from '../world/beckman/instituteRoof'
+import { roofCuts, roofWells } from '../world/beckman/instituteWells'
 import { instituteEnd, lawnFront, instituteSigns } from '../world/beckman/institute'
 import { promenade, poolTrees } from '../world/grounds/genePool'
 import { placeBuilding } from '../world/kit/foundations'
@@ -610,8 +611,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
          [160.04,-216.82],[160.04,-218.93],[156.53,-218.93],[156.53,-237.03],
          [160.04,-237.03],[160.04,-243.05],[137.21,-243.05],[137.21,-244.74]]
       : outline
+  // Openings in the roof sheet alone. Only the mapped courts have walls below.
+  const cutouts = o.code === '074' ? roofCuts(holes) : holes
   const rings = [outline, ...holes],
-    points = [roofEdge, ...holes].flat()
+    points = [roofEdge, ...cutouts].flat()
   const wilsonEdges = wilsonFront(b,o,ground)
   const hip = terra && !o.lab && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
   if (o.code === '025') {
@@ -621,7 +624,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   else if(o.lab) flightRoofs(b,o)
   else if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
-    ...[roofEdge, holes].map((s, i) =>
+    ...[roofEdge, cutouts].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
         : s.map((a) => new T.Vector2(...a)),
@@ -639,6 +642,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  if (o.code === '074') roofWells(b, y + h, roof)
   if (o.northRoof?.bank) satelliteFans(b, o.northRoof.bank)
   // Broad draws all of its own faces. Keep the tint samples its generic windows
   // took in the sequence for the rest of campus.

@@ -1,5 +1,6 @@
 import { guide, tourKey, tourStops, recordVisit } from './tourProgress'
 import { obscured } from '../gameplay/geo'
+import { pinHeight } from '../world/beckman/instituteRoof'
 import { genePool } from '../world/grounds/genePool'
 import { gymDoor } from '../world/braun/braunPlan'
 import { broadDoor } from '../world/broad/broadCafe'
@@ -289,7 +290,7 @@ export function tour(
         d < (retained ? 20 : 22)
       )
         return
-      dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
+      dest.set(l.x, pinHeight(l, ground, mode === 1), l.z).project(cam)
       const key = title + (mode === 1 ? ' · 888 m' : '')
       if (!widths.has(key)) widths.set(key, Math.ceil(measure.measureText(key).width + padding))
       const x = ((1 + dest.x) * viewWidth) / 2,
@@ -324,7 +325,7 @@ export function tour(
       const { l, el, title, x, y, w, d, margin } = candidate
       if (next.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 8 + margin &&
           Math.abs(b.y - y) < 72 + margin)) continue
-      dest.set(l.x, ground(l.x, l.z) + l.h, l.z)
+      dest.set(l.x, pinHeight(l, ground, mode === 1), l.z)
       if (ground.solids.blocksView(cam.position, dest) ||
           ground.contacts.blocksView(cam.position, dest) ||
           obscured(buildingAt, cam.position, dest)) continue

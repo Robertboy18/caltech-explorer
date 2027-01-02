@@ -36,6 +36,7 @@ import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
 import { powellHeight, powellProjection } from '../world/wilson/powellPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from '../world/baxter/mallDecks'
 import { instituteHeight, inEave } from '../world/beckman/instituteRoof'
+import { wellContact, wellHeight, wellSections } from '../world/beckman/instituteWells'
 import { abovePorch, browneHeight } from '../world/browne/brownePlan'
 import { hoodHeight, broadContact } from '../world/broad/broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from '../world/broad/broadCenter'
@@ -442,6 +443,10 @@ export function buildingIndex(buildings) {
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
         if(cap!==undefined)return cap
       }
+      if(o.code==='074'){
+        const cap=wellContact(x,z,Math.max(bottom,top-1.37),top,o.base+o.h+1.06)
+        if(cap!==undefined)return cap
+      }
       if(o.code==='079'){
         const cap=powellProjection(o,x,z,Math.max(bottom,top-1.37),top)
         if(cap!==undefined)return cap
@@ -590,6 +595,7 @@ export function obscured(lookup, camera, target) {
       cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
       if (o.catalina.stack) cuts(o.catalina.stack.ring,camera,dx,dz,start,end,times)
     }
+    if (o.code === '074') for (const ring of wellSections) cuts(ring,camera,dx,dz,start,end,times)
     for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
     if (dy) {
       const roof = (o.top + 0.45 - camera.y) / dy
@@ -598,7 +604,12 @@ export function obscured(lookup, camera, target) {
     times.sort((a, b) => a - b)
     // Keep occupied's modeled openings and low wings, including passages
     // that do not have their own rings in the GIS outlines.
-    const solid = (t) => occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+    const solid = (t) => {
+      const x = camera.x + t * dx, z = camera.z + t * dz, y = camera.y + t * dy
+      // Inside the Institute's roof wells a view meets the drawn height.
+      const deck = o.code === '074' ? wellHeight(x, z) : undefined
+      return deck === undefined ? occupied([o], x, z, y) : y < deck
+    }
     for (let i = 1; i < times.length; i++) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
