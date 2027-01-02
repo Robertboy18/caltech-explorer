@@ -33,8 +33,18 @@ import { muddContact, muddHeight, muddSections } from '../world/mudd/muddRoof'
 import { crossesPlant, crossesSections, plantRoof } from '../world/wilson/utilityPlan'
 import { belowGallery, wingRoof } from '../world/catalina/catalinaPlan'
 import { cahillRoof, cahillBase } from '../world/cahill/cahillPlan'
+import {
+  crossesSlab, powellHeight, powellLimits, powellProjection, powellSections, powellSolid,
+} from '../world/wilson/powellPlan'
+import {
+  downsContact, downsHeights, downsHit, downsLimits, downsRoof, downsSections,
+} from '../world/other/downsLevels'
+import {
+  noyesContact, noyesHeight, noyesHeights, noyesLimits, noyesSections, noyesSolid,
+} from '../world/chemistry/noyesLevels'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from '../world/baxter/mallDecks'
 import { instituteHeight, inEave } from '../world/beckman/instituteRoof'
+import { wellContact, wellHeight, wellSections } from '../world/beckman/instituteWells'
 import { abovePorch, browneHeight } from '../world/browne/brownePlan'
 import { hoodHeight, broadContact } from '../world/broad/broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from '../world/broad/broadCenter'
@@ -137,6 +147,9 @@ export function roofAt(b, x, z, eye) {
   }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '079') return powellHeight(x,z)
+  if (b.code === '047') return downsRoof(b,x,z)
+  if (b.code === '072') return noyesHeight(b.base,x,z)
   if (b.code === '080' && z> -44.22) return portalRoof
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -233,6 +246,11 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
     if (b.code === '006' && y>=b.base+3.8) return spaldingContact(b,x,z,y,y,0)!==undefined
     if (b.code === '091') return auditoriumSolid(x,z,y)
+    // Downs' upper bays and glazed link stand over open ground.
+    if (b.code === '047' && downsHit(b,x,z,y)) return true
+    if (b.code === '079' && powellSolid(b,x,z,y)) return true
+    // Noyes' crown and entrance slab reach past the mapped walls.
+    if (b.code === '072' && noyesSolid(b.base,x,z,y)) return true
     // Retain the surveyed ground path under a projecting eave.
     if (b.northRoof && y >= b.northRoof.bottom) {
       const level = northHeight(b.northRoof,x,z,.001,y)
@@ -402,7 +420,7 @@ export function buildingIndex(buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
     const margin = building.code==='093' ? 5.3 : building.code==='006' ? 2 : building.lab ? .16 : building.code==='021' ? 1.9 :
-      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+      building.code==='047' ? 11 : building.code==='072' ? 2 : building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
@@ -438,6 +456,22 @@ export function buildingIndex(buildings) {
            (top-.12>=3.34 && x<328 && occupied([o],x,z,top-.12)))) return o.top
       if(o.code==='014'){
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='047'){
+        const cap=downsContact(o,x,z,Math.max(bottom,top-1.37),top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='072'){
+        const cap=noyesContact(o.base,x,z,Math.max(bottom,top-1.37),top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='074'){
+        const cap=wellContact(x,z,Math.max(bottom,top-1.37),top,o.base+o.h+1.06)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='079'){
+        const cap=powellProjection(o,x,z,Math.max(bottom,top-1.37),top)
         if(cap!==undefined)return cap
       }
       if(o.code==='080' && portalHit(x,z,Math.max(bottom,top-1.37),top))return portalRoof
@@ -567,11 +601,16 @@ export function obscured(lookup, camera, target) {
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
-    const [l, top, r, bottom] = o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
+    if (o.code==='079' && crossesSlab(camera,dx,dy,dz,start,end)) return true
+    const [l, top, r, bottom] = o.code==='047' ? downsLimits : o.code==='072' ? noyesLimits :
+      o.code==='079' ? powellLimits(o) : o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.averyWalls ?? o.p, camera, dx, dz, start, end, times)
+    if (o.code === '047') for (const ring of downsSections(o)) cuts(ring,camera,dx,dz,start,end,times)
+    if (o.code === '072') for (const ring of noyesSections) cuts(ring,camera,dx,dz,start,end,times)
+    if (o.code === '079') for (const ring of powellSections) cuts(ring,camera,dx,dz,start,end,times)
     if (o.northRoof)
       for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {
@@ -584,20 +623,33 @@ export function obscured(lookup, camera, target) {
       cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
       if (o.catalina.stack) cuts(o.catalina.stack.ring,camera,dx,dz,start,end,times)
     }
+    if (o.code === '074') for (const ring of wellSections) cuts(ring,camera,dx,dz,start,end,times)
     for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
     if (dy) {
       const roof = (o.top + 0.45 - camera.y) / dy
       if (roof > start && roof < end) times.push(roof)
+      const levels = o.code === '047' ? downsHeights(o) : o.code === '072' ? noyesHeights(o.base) : []
+      for (const level of levels) {
+        const t = (level - camera.y) / dy
+        if (t > start && t < end) times.push(t)
+      }
     }
     times.sort((a, b) => a - b)
     // Keep occupied's modeled openings and low wings, including passages
     // that do not have their own rings in the GIS outlines.
-    const solid = (t) => occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+    const solid = (t) => {
+      const x = camera.x + t * dx, z = camera.z + t * dz, y = camera.y + t * dy
+      // Inside the Institute's roof wells a view meets the drawn height.
+      const deck = o.code === '074' ? wellHeight(x, z) : undefined
+      return deck === undefined ? occupied([o], x, z, y) : y < deck
+    }
     for (let i = 1; i < times.length; i++) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!o.northRoof && !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      // Surveyed roof sets, Downs and Noyes reach past the mapped ring.
+      if (!o.northRoof && o.code !== '047' && o.code !== '072' &&
+          !inside(o.catalina?.edge ?? o.averyWalls ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }

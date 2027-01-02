@@ -53,6 +53,8 @@ import { courtSolids } from '../src/world/athletics/athleticsWalk.js'
 import { driveSolids } from '../src/world/athletics/parkingDrive.js'
 import { stairPanels } from '../src/world/athletics/fieldStairPlan.js'
 import { chenPanel } from '../src/world/wilson/wilsonMarkers.js'
+import { downsProjections } from '../src/world/other/downsLevels.js'
+import * as noyesRoofs from '../src/world/chemistry/noyesLevels.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -262,6 +264,21 @@ export function flightPanels(buildings, ground, refine) {
     const inset=(corner.depth+1)*.03/26.92 // west wall taper across this strip
     solid(corner.west+inset,corner.east,corner.wall,corner.wall+1,wing)
     solid(corner.east,corner.east+1,corner.north,corner.wall+1,wing)
+  }
+  // Downs' upper bays and glazed link stand over ground the metre grid reads
+  // as open. Thin sills and coping stay with the browser.
+  const downs = buildings.find(b => b.code === '047')
+  if (downs?.base !== undefined)
+    for (const {west,east,north,south,bottom,top,room} of downsProjections(downs))
+      if (room) solid(west,east,north,south,top,bottom)
+  // Noyes' entrance slab and the crown over its court sit above open ground.
+  const noyes = buildings.find(b => b.code === '072')
+  if (noyes?.base !== undefined) {
+    const { west, east, lowLevel, slab, step, flare, archSpring, flareTop } = noyesRoofs
+    const level = noyes.base + lowLevel
+    solid(west,east,-113.25,step,level,level-slab)
+    solid(flare.wall,east,step,-77.35,level,level-slab)
+    solid(flare.wall,flare.east,step,flare.south,flareTop(flare.wall),noyes.base+archSpring)
   }
   const arms = buildings.find(b => b.code === '025')
   if (arms) armsPanels(solid,arms.p)

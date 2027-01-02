@@ -1,18 +1,14 @@
 import { hedge } from '../grounds/walkDetails'
-// Downs–Lauritsen. Plan extents and paths from Facilities. Bay depths,
-// window spacing and bridge levels estimated from October 2026 street views.
+import {
+  bays, border, bridge, cap, flushRuns, grow, lowDeck, pitch, plan, rim, riser, soffit, stubBlock,
+  windowRows,
+} from './downsLevels'
+// Downs–Lauritsen. Plan extents and paths from Facilities. Window spacing
+// estimated from October 2026 street views. Surveyed levels are in downsLevels.js.
 const stone = '#e6d4ae',
   panel = '#e7ddcc',
   bronze = '#8b775d',
   glass = '#223353'
-const bridge = {
-  west: 31.8,
-  east: 43.1,
-  z: 173.7,
-  half: 1.94,
-  bottom: 6.54,
-  top: 11.36,
-}
 export const labTrees = [
   [55.5, 185, 3, 7.2],
   [69, 184, 3, 6.3],
@@ -22,17 +18,9 @@ export const labTrees = [
   [109, 183, 3, 7.6],
 ]
 
-export function downsObstacle(x, z, y, height, pad) {
-  const { west, east, z: center, half, bottom, top } = bridge
-  if (
-    y !== undefined &&
-    x > west &&
-    x < east &&
-    Math.abs(z - center) < half + pad &&
-    y > bottom - 0.35 &&
-    y < top + 0.25
-  )
-    return true
+// Ground obstacles along the south front. The link overhead meets flight
+// through the building index.
+export function downsObstacle(x, z, height, pad) {
   if (x < 50 || x > 114 || z < 178 || z > 188 || height > 1.2) return false
   return (
     (x > 51.35 - pad &&
@@ -110,18 +98,54 @@ export function downsSteps(b, ground) {
   }
 }
 
-export function downs(b, { base, h }, ground) {
-  const center = 169.65
-  b.box(79.28, base + h / 2 - 1, center, 72.56, h + 2, 15.1, stone)
-  b.box(79.28, base + h, center, 72.64, 0.14, 15.19, panel)
+function span(b, { west, east, north, south }, bottom, top, color) {
+  b.box((west + east) / 2, (bottom + top) / 2, (north + south) / 2,
+    east - west, top - bottom, south - north, color)
+}
+
+// The main block, its sunken decks, the higher centre and the centre shaft.
+function roofLevels(b, { base, h, p }) {
+  const top = base + h, bed = lowDeck - .08, head = riser.top - rim.thick
+  span(b, plan, base - 2, bed, stone)
+  for (const side of border(plan, rim.width)) span(b, side, bed, top, stone)
+  for (const side of border(grow(plan, rim.over), rim.width + 2 * rim.over))
+    span(b, side, top - rim.thick / 2, top + rim.thick / 2, panel)
+  // Sink the membrane into the block so that only its top shows.
+  span(b, grow(plan, -rim.width), bed - .02, lowDeck, panel)
+  span(b, riser, bed, head, stone)
+  span(b, riser, head, riser.top, panel)
+  const stub = stubBlock(p)
+  if (!stub) return
+  span(b, stub, base - 2, base + soffit, stone)
+  // Above the soffit line the shaft meets the sides of the two upper bays.
+  span(b, { ...stub, west: cap.west, east: cap.east }, base + soffit, cap.bottom, stone)
+  span(b, cap, cap.bottom, cap.top, panel)
+}
+
+// Narrow raised ribs in the textured concrete, staggered up the wall.
+function ribs(box, start, end, depth, limit = Infinity) {
+  for (let i = 0; start + i * .24 < end - .09; i++) {
+    for (let j = 0; j < 9; j++) {
+      const t = (i * 7 + j * 13) % 11
+      const y = .4 + j * 1.96 + t * .075, H = .62 + .104 * t
+      if (y + H / 2 <= limit)
+        box(start + .1 + i * .24, y, depth + .043, .105, H, .093, stone)
+    }
+  }
+}
+
+export function downs(b, o, ground) {
+  const { base, p } = o, center = (plan.north + plan.south) / 2, half = (plan.south - plan.north) / 2
+  const rows = windowRows(o).map(y => y - base)
+  roofLevels(b, o)
   function ribbons(box, left, n, depth) {
-    const width = n * 1.75, x = left + width / 2
-    for (const y of [6.83, 11.2, 15.57]) {
+    const width = n * pitch, x = left + width / 2
+    for (const y of rows) {
       box(x, y, depth, width, 1.21, 0.07, bronze)
       for (const sign of [-1, 1])
         box(x, y + sign * 0.61, depth + .24, width + 0.23, 0.105, 0.66, stone)
       for (let i = 0; i < n; i++) {
-        const u = left + i * 1.75
+        const u = left + i * pitch
         box(u + 0.875, y, depth + .06, 1.52, 0.98, 0.1, glass)
         box(u + 0.875, y, depth + .12, 0.05, 0.98, 0.05, '#bbb6a7')
         box(u, y, depth + .23, 0.11, 1.18, 0.61, stone)
@@ -130,60 +154,33 @@ export function downs(b, { base, h }, ground) {
     }
   }
   // Estimate end runs from the long-side module, clear of the west link.
-  for (const side of [-1, 1]) {
-    const end = side < 0 ? 43 : 115.56
-    const box = (u, y, d, w, H, D, c) =>
-      b.box(end + side * d, base + y, center + u, D, H, w, c)
-    ribbons(box, -6.125, side < 0 ? 4 : 7, .045)
+  for (const { axis, wall, out, from, n, depth } of flushRuns) {
+    const box = (u, y, d, w, H, D, c) => axis === 'z'
+      ? b.box(wall + out * d, base + y, center + u, D, H, w, c)
+      : b.box(u, base + y, wall + out * d, w, H, D, c)
+    ribbons(box, axis === 'z' ? from - center : from, n, depth)
   }
   for (const s of [-1, 1]) {
     const box = (x, y, d, w, H, D, c) =>
-      b.box(x, base + y, center + s * (7.55 + d), w, H, D, c)
+      b.box(x, base + y, center + s * (half + d), w, H, D, c)
     for (const y of [4.5, 8.87, 13.24, 17.61])
       box(79.28, y, 0.025, 72.56, 0.095, 0.09, '#b1a185')
-    // Stagger the narrow raised ribs in the textured concrete piers.
-    for (const [start, end] of [
-      [43, 49],
-      [70, 76],
-      [106, 115.56],
-    ]) {
-      for (let i = 0; start + i * 0.24 < end - 0.09; i++) {
-        for (let j = 0; j < 9; j++) {
-          const t = (i * 7 + j * 13) % 11
-          box(
-            start + 0.1 + i * 0.24,
-            0.4 + j * 1.96 + t * 0.075,
-            0.043,
-            0.105,
-            0.62 + 0.104 * t,
-            0.093,
-            stone,
-          )
-        }
-      }
-    }
-    for (const [left, n] of [
-      [49, 12],
-      [76, 17],
-    ]) {
-      const width = n * 1.75,
-        x = left + width / 2
-      box(x, (4.5 + h) / 2, 0.69, width, h - 4.5, 1.42, panel)
-      box(x, 4.48, 0.76, width + 0.19, 0.23, 1.56, '#c2b599')
-      for (let i = 1; i < n; i++)
-        box(
-          left + i * 1.75,
-          (h + 4.5) / 2,
-          1.406,
-          0.018,
-          h - 4.5,
-          0.02,
-          '#b4aa9a',
-        )
-      ribbons(box, left, n, 1.44)
+    for (const [start, end] of s < 0
+      ? [[43, 49.5], [106, 115.56]]
+      : [[43, 49.5], [cap.west, cap.east], [106.25, 115.56]])
+      ribs(box, start, end, 0)
+    const stub = s < 0 && stubBlock(p)
+    if (stub) ribs(box, stub.west, stub.east, plan.north - stub.north, cap.bottom - base)
+    for (const { west, east, face, wall, n } of bays) {
+      if (Math.sign(face - wall) !== s) continue
+      const x = (west + east) / 2, width = east - west, D = Math.abs(face - wall)
+      const top = cap.top - base
+      box(x, (4.5 + top) / 2, D / 2, width, top - 4.5, D, panel)
+      box(x, soffit + .115, (D + .14) / 2, width + 0.19, 0.23, D + .14, '#c2b599')
+      ribbons(box, x - n * pitch / 2, n, D + .04)
     }
     for (const x of [49.35, 100.3]) {
-      const floor = ground(x, center + s * 7.55) - base
+      const floor = ground(x, center + s * half) - base
       box(x, floor + 1.38, 0.065, 3.29, 2.76, 0.12, '#e3e0d7')
       for (const k of [-1, 1]) {
         box(x + k * 0.54, floor + 1.4, 0.14, 0.99, 2.49, 0.08, '#253039')

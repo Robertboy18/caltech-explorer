@@ -16,6 +16,9 @@ import { halls, mallDeck } from '../baxter/mallDecks'
 import { hall } from '../hall/hallPlan'
 import { ramoFront, ramoStart } from '../baxter/ramoPlan'
 import { institutePeak } from '../beckman/instituteRoof'
+import { powellPeak, powellRim } from '../wilson/powellPlan'
+import { downsPeak, surveyRows } from '../other/downsLevels'
+import { highDeck, servicePeak } from '../chemistry/noyesLevels'
 import { libraryPeak } from '../fairchild/fairchildRoof'
 import { lowDeck, portal, porchX, signPier } from '../browne/brownePlan'
 import { cahillEntry, cahillDeck } from '../cahill/cahillPlan'
@@ -110,7 +113,10 @@ export function placeBuilding(o, ground) {
   // Keep the historic shared datum for the two buildings. The drawing
   // and flight code resolve the individual decks and parapets from survey.
   const downsHeight = 18.4
-  if (o.code === '047') o.h = downsHeight
+  if (o.code === '047') {
+    o.h = downsHeight
+    o.windowRows = surveyRows
+  }
   if (o.code === '049') {
     o.serviceDoors = serviceDoors(ground)
     const downsBase = ground(78.82, 167.935) // centre of the 047 bounds
@@ -279,6 +285,17 @@ export function placeBuilding(o, ground) {
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
+  if (o.code === '047') o.top = downsPeak
+  // The tall block carries its surveyed deck on the same entrance datum.
+  if (o.code === '072') {
+    o.h = highDeck - o.base
+    o.top = servicePeak
+  }
+  // Walls end at the raised frame around a sunken deck.
+  if (o.code === '079') {
+    o.h = powellRim - o.base
+    o.top = powellPeak
+  }
   if (o.code === '043') o.top = libraryPeak
   if (o.code === '001') o.top = o.base + 12.4
   if(o.code==='066'){

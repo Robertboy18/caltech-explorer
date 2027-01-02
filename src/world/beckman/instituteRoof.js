@@ -1,3 +1,5 @@
+import { wellHeight } from './instituteWells'
+
 // LA B23 cross sections give a pair of ridges at about 22.5 m relative
 // to the campus datum. The outer few bays step down by roughly 40 cm.
 const center = 13.86,
@@ -22,7 +24,13 @@ export function instituteHeight(o, x, z) {
   const along = Math.abs(z + 166.11)
   const across = Math.abs(x + 131) - 25.605
   if (along < half && across >= -12.58) return ridge(along > center) - rise(across)
-  return o.base + o.h + 1.06
+  return wellHeight(x, z) ?? o.base + o.h + 1.06
+}
+
+// The Institute pin stands inside its east tile roof. From the air, lift
+// the label above the ridge.
+export function pinHeight(l, ground, flying) {
+  return flying && l.name === 'Beckman Institute' ? institutePeak + .75 : ground(l.x, l.z) + l.h
 }
 
 // The flat roof must stop behind the upper windows. Cutting only the wall

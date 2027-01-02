@@ -3,6 +3,8 @@ import { mooreReceiver, mooreDeck } from '../moore/mooreRoof'
 import { hollistonSolar } from '../holliston/hollistonGarage'
 import { occupied } from '../../gameplay/geo'
 import { broadPlant } from '../broad/broadCenter'
+import { wellHousings } from '../beckman/instituteWells'
+import { noyesWorks } from '../chemistry/noyesLevels'
 
 // The large mechanical runs, glazed monitors and terraces are expressed in
 // campus metres. The intervals within each run are artistic estimates.
@@ -38,21 +40,10 @@ const runs = {
     [68, 59, 38, 4],
     [94, 66, 9, 3, true],
   ],
-  '047': [
-    [110, 170, 10, 4, true],
-  ],
-  '072': [
-    [-148, -93, 20, 4, true],
-  ],
-  '074': [
-    [-131, -190, 29, 3],
-    [-131, -140, 30, 3],
-  ],
   '078': [
     [46, -90, 24, 4, true],
     [47, -48, 14, 4, true],
   ],
-  '079': [[102, -55, 23, 4, true]],
   '081': [
     [107, -89, 20, 4],
     [100, -114, 11, 3, true],
@@ -119,6 +110,9 @@ export function equipment(b, o) {
   } = o
   const y = base + h
   if (code === '049') return // Roof plant is on the main deck, off the lean-to.
+  if (code === '079') return // The sunken roof carries its own plant box.
+  if (code === '074') return wellHousings(b)
+  if (code === '072') return noyesWorks(b, base)
   if (code === '093') {
     const { x, z, foot } = mooreReceiver
     b.box(x,(mooreDeck + foot)/2,z,2.68,foot - mooreDeck,2.68,'#afa89c')
