@@ -18,6 +18,7 @@ import { ramoFront, ramoStart } from '../baxter/ramoPlan'
 import { institutePeak } from '../beckman/instituteRoof'
 import { powellPeak, powellRim } from '../wilson/powellPlan'
 import { downsPeak, surveyRows } from '../other/downsLevels'
+import { highDeck, servicePeak } from '../chemistry/noyesLevels'
 import { libraryPeak } from '../fairchild/fairchildRoof'
 import { lowDeck, portal, porchX, signPier } from '../browne/brownePlan'
 import { cahillEntry, cahillDeck } from '../cahill/cahillPlan'
@@ -285,6 +286,11 @@ export function placeBuilding(o, ground) {
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
   if (o.code === '047') o.top = downsPeak
+  // The tall block carries its surveyed deck on the same entrance datum.
+  if (o.code === '072') {
+    o.h = highDeck - o.base
+    o.top = servicePeak
+  }
   // Walls end at the raised frame around a sunken deck.
   if (o.code === '079') {
     o.h = powellRim - o.base

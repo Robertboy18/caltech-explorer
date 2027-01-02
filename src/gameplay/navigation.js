@@ -161,7 +161,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     courtBarrier(x, z, height, bike ? bikeRadius : 0.22, top - floor) ||
     fieldBarrier(x, z, height, bike ? bikeRadius : 0.24) ||
     chemistryObstacle(x,z,height,bike?bikeRadius:.22) ||
-    canopyBarrier(x,z,height,bike?bikeRadius:.22) ||
+    // Above the ground Noyes' slab and fittings are absolute solids.
+    (y === undefined && canopyBarrier(x,z,height,bike?bikeRadius:.22)) ||
     streetBarrier(x,z,height,bike?bikeRadius:.22) ||
     gardenBarrier(x,z,height,bike?bikeRadius:.23) ||
     // Anyone on the ground stays out of the leaves. Views have their own

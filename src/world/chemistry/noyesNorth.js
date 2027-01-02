@@ -1,18 +1,19 @@
 // Keep the tall west stair tower. The lower laboratory and entrance canopy
-// heights are estimated from the doors in the service-drive views.
+// heights are estimated from the doors in the service-drive views. The tall
+// deck, rims and crown follow the survey levels in noyesLevels.js.
 import { hedge } from '../grounds/walkDetails'
-const west=-138, east=-114, height=4.65
-const posts=[-79.5,-84,-88.5].flatMap(z=>[[-123,z],[-120.36,z]])
+import {
+  west, east, lowLevel as height, canopyHeight, columns, posts, archSpring, flare, flareTop,
+} from './noyesLevels'
+export { canopyHeight }
 const stone='#efece2', metal='#342d2a', pane='#333842'
-const columns=Array.from({length:8},(_,j)=>-137.53+3.03*j)
+// The glazed slots and wall courses keep their heights under the raised deck.
+export const openingHead=11.55
 export function noyesRoof(p){
   return [...p.slice(0,11),[west,p[10][1]],...p.slice(36)]
 }
 export function aboveNoyesWing(o,x,z,y){
   return x>(z<o.p[10][1]?west:o.p[10][0]) && z< -77.35 && y>o.base+height+.15
-}
-export function canopyHeight(x,z,pad=0){
-  if(x>=(z< -89.34?west:-139.37)-pad && x<=east+pad && z<=-77.35+pad && z>=-113.25-pad)return height
 }
 export function canopyBarrier(x,z,h,pad){
   if(!canopyHeight(x,z,pad))return false
@@ -67,6 +68,47 @@ function pavilion(b,base,h,ground){
   hedge(b,ground,-113.1,-104,0,14,.85)
 }
 
+// The white wall leans out over the east court in a scallop above each arch.
+export function crownHoods(b,len,w,radius,base,pos){
+  const lip=flare.lip-base, top=flare.top-base, face=.45, white='#eeeae2'
+  const rise=du=>archSpring+Math.sqrt(Math.max(0,radius*radius-du*du))
+  // Depth of the lip from the wall, which is slightly skew to the grid.
+  const reach=u=>flare.east-pos(u,0,0)[0]
+  // Each niche is hollowed back from the pier faces over its window.
+  const hollow=du=>face-.4*Math.sqrt(Math.max(0,1-(du/radius)**2))
+  const point=(u,from,t,back=face)=>
+    pos(u,from+(lip-from)*Math.sin(t),back+(reach(u)-back)*(1-Math.cos(t)))
+  const steps=6, angle=n=>n*Math.PI/2/steps
+  for(let j=0;j<13;j++){
+    const c=w*(j+.5)
+    const across=[c-w/2,...Array.from({length:17},(_,k)=>c-radius*Math.cos(k*Math.PI/16)),c+w/2]
+    for(let k=1;k<across.length;k++){
+      const u=across[k-1], U=across[k], v=rise(u-c), V=rise(U-c)
+      const s=hollow(u-c), S=hollow(U-c)
+      // Reveal of the arched head, from the glass into its niche.
+      if(v>archSpring || V>archSpring)
+        b.quad(pos(u,v,.03),pos(U,V,.03),pos(U,V,S),pos(u,v,s),white,.86)
+      for(let n=0;n<steps;n++)
+        b.quad(point(u,v,angle(n),s),point(U,V,angle(n),S),point(U,V,angle(n+1),S),
+          point(u,v,angle(n+1),s),white,.9)
+    }
+  }
+  // Close the south end, then the north, each facing away from the crown.
+  for(const [u,south] of [[0,true],[13*w,false]]){
+    const edge=[
+      pos(u,archSpring,face),
+      ...Array.from({length:steps},(_,n)=>point(u,archSpring,angle(n+1))),
+      pos(u,top,reach(u)),
+      pos(u,flareTop(pos(u,0,0)[0])-base,0),
+    ]
+    const foot=pos(u,archSpring,0)
+    for(let i=1;i<edge.length;i++){
+      const pair=south?[edge[i-1],edge[i]]:[edge[i],edge[i-1]]
+      b.quad(foot,...pair,foot,white,.85)
+    }
+  }
+}
+
 export function noyesNorth(b,o,i,len,plane,box,pos,ground){
   const {base,h}=o
   if(i>=10&&i<=27){
@@ -119,9 +161,10 @@ export function noyesNorth(b,o,i,len,plane,box,pos,ground){
     return true
   }
   if(i===38){
-    plane(0,-4,len,h+4,0,'#1e2428')
-    for(let k=1;k<9;k++)box(len/2,h*k/9,len,.055,.055,.11,metal)
-    box(len/2,h/2,.064,h,.06,.12,metal)
+    plane(0,-4,len,openingHead+4,0,'#1e2428')
+    plane(0,openingHead,len,h-openingHead,0,stone)
+    for(let k=1;k<9;k++)box(len/2,openingHead*k/9,len,.055,.055,.11,metal)
+    box(len/2,openingHead/2,.064,openingHead,.06,.12,metal)
     return true
   }
   if(i===42||i===44){
