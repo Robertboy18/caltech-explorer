@@ -2,10 +2,11 @@ import { synchrotronPanels, moduleWidth, rowDepth, solarDeck } from '../other/sy
 import { mooreTiles, moorePlant } from '../moore/mooreRoof'
 import { firestoneBanks } from '../galcit/flightLabPlan'
 import { inside } from '../../gameplay/geo'
+import { solarFields } from '../other/downsLevels'
 
 // Low solar arrays visible in the campus aerial. Bounds in campus metres
-// are estimates, not panel inventories. The last field is the deck offset
-// where a roof changes level. See docs/exteriors.md for the comparisons.
+// are estimates, not panel inventories. A fifth field is the deck offset where
+// a roof changes level, and a sixth a surveyed deck height that replaces it. See docs/exteriors.md for the comparisons.
 export const arrays = {
   '016': [
     [110, -243, 154, -239],
@@ -38,11 +39,7 @@ export const arrays = {
     [-99, 145, -94, 149],
   ],
   '034': [[-87, 129, -69, 136]],
-  '047': [
-    [46, 165, 64, 175],
-    [66, 165, 83, 175],
-    [86, 165, 106, 175],
-  ],
+  '047': solarFields.map(f => [f.west, f.north, f.east, f.south, 0, f.deck]),
   '049': synchrotronPanels,
   '050': firestoneBanks,
   '095': [
@@ -56,7 +53,7 @@ export function panelBanks(o) {
   const rows = []
   const sync = o.code === '049'
   const deck = sync ? solarDeck : (o.lab?.fields[0].deck ?? o.base + o.h)
-  for (const [l, t, r, d, dz = 0] of arrays[o.code] || []) {
+  for (const [l, t, r, d, dz = 0, level = deck + dz] of arrays[o.code] || []) {
     const n = Math.max(1, Math.round((d - t) / (sync ? rowDepth : 1.24))),
       m = Math.max(1, Math.round((r - l) / (sync ? moduleWidth : 1.73)))
     const w = (r - l) / m,
@@ -74,7 +71,7 @@ export function panelBanks(o) {
             }),
           )
         )
-          rows.push({ x, z, w, h, y: deck + dz, i, j })
+          rows.push({ x, z, w, h, y: level, i, j })
       }
     }
   }

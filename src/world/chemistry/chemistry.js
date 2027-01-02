@@ -1,4 +1,5 @@
-import { noyesNorth } from './noyesNorth'
+import { crownHoods, noyesNorth, openingHead } from './noyesNorth'
+import { archSpring } from './noyesLevels'
 import { schlingerEntry, bridgeHeight } from './schlingerEntry'
 // Edge numbers follow the Facilities footprints. Bay spacing, reveals and
 // stair heights are visual estimates from the supplied street-level views.
@@ -39,8 +40,8 @@ export function noyes(b,o,i,len,plane,box,pos,ground){
   if(noyesNorth(b,o,i,len,plane,box,pos,ground))return
   const h=o.h
   if(i===9){
-    // The east court arches span the full elevation.
-    const w=len/13, r=w*.36, spring=h-r-1.45, stone='#eeeae2'
+    // The east court arches reach up into the flared crown.
+    const w=len/13, r=w*.36, spring=archSpring, stone='#eeeae2'
     plane(0,-4,len,h+4,0,stone)
     for(let j=0;j<13;j++){
       const u=w*(j+.5)
@@ -52,13 +53,16 @@ export function noyes(b,o,i,len,plane,box,pos,ground){
       }
       for(const s of [-1,1])box(u+s*r/3,spring/2,.046,spring,.07,.08,frame)
       for(let k=1;k<=8;k++)box(u,k*spring/8,r*2,.046,.07,.08,frame)
-      box(j*w,h/2,w-2*r,h,.22,.45,stone)
+      box(j*w,spring/2,w-2*r,spring,.22,.45,stone)
     }
+    crownHoods(b,len,w,r,o.base,pos)
     return
   }
+  const head=Math.min(h,openingHead)
   if(i===2){
-    plane(0,-4,len,h+4,0,glass)
-    for(let k=1;k<9;k++)box(len/2,h*k/9,len,.07,.04,.1,frame)
+    plane(0,-4,len,head+4,0,glass)
+    if(h>head) plane(0,head,len,h-head,0,'#ceba94')
+    for(let k=1;k<9;k++)box(len/2,head*k/9,len,.07,.04,.1,frame)
     noyesEntry(b,o,ground,len,box)
     return
   }
@@ -66,7 +70,7 @@ export function noyes(b,o,i,len,plane,box,pos,ground){
   const start=i===45?43:0
   for(let u=start+.08;u<len;u+=.155)
     plane(u,-1,.03,h+1,.009,'#968365')
-  for(const v of [.32,.61,.91])plane(start,h*v,len-start,.04,.016,'#87745e')
+  for(const v of [.32,.61,.91])plane(start,head*v,len-start,.04,.016,'#87745e')
   if(i===45)for(let u=start+2;u<len;u+=8){
     plane(u,0,.35,h,.02,'#242523')
     for(let v=.1;v<h;v+=.135)plane(u,v,.35,.035,.03,'#655b51')

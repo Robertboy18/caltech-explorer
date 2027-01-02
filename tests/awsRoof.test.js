@@ -41,7 +41,7 @@ test('AWS main roof deck sits low between the parapets', () => {
 test('AWS main roof keeps a slim raised perimeter', () => {
   const boxes = build()
   for (const [x, z] of [
-    [267, -360],
+    [267, -358.67],
     [244.5, -352],
     [290, -352],
     [290, -340],

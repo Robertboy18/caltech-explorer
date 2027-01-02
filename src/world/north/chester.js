@@ -1,5 +1,6 @@
 import { membranes, tileLift } from './northRoofs'
 import { hedge } from '../grounds/walkDetails'
+import { fireStationContacts, raiseFireRoof } from './fireRoof'
 
 const trim = '#fff7e8',
   plaster = '#f8e9cf',
@@ -396,7 +397,8 @@ export function fireStation(b, g) {
   box(-13.7, 2, 16.35, 20.46, 6.67, 2.58, trim)
   box(-13.6, 5.77, -0.72, 29.94, 0.28, 39.4, '#564234')
   box(-13.6, 5.99, -0.72, 28.51, 0.19, 38.06, '#acada8')
-  box(-4.23, 7.02, -2.78, 4.72, 2.64, 3.98, trim)
+  raiseFireRoof(b)
+  if (b.contacts?.box) fireStationContacts(b.contacts, y)
   box(0.03, 4.53, -7.81, 0.13, 2.12, 10.91, '#64717f')
   for (const u of [-11, -6, -3.86]) {
     face(b, 274, y, -407.86, half).opening(

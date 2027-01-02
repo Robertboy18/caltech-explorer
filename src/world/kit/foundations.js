@@ -6,7 +6,7 @@ import { towerTop } from '../bridge/bridgePlan'
 import { residencePeak, residenceEquipment } from '../bechtel/bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from '../engineering/engineeringPlan'
 import { flightLabPlan } from '../galcit/flightLabPlan'
-import { northRoof } from '../north/northRoofs'
+import { labNorth, northRoof } from '../north/northRoofs'
 import { northWilsonPlan } from '../wilson/northWilson'
 import { truss, westDeck, solarTop, panels } from '../holliston/hollistonDeck'
 import { shopPlan } from '../shops/shopPlan'
@@ -16,6 +16,9 @@ import { halls, mallDeck } from '../baxter/mallDecks'
 import { hall } from '../hall/hallPlan'
 import { ramoFront, ramoStart } from '../baxter/ramoPlan'
 import { institutePeak } from '../beckman/instituteRoof'
+import { powellPeak, powellRim } from '../wilson/powellPlan'
+import { downsPeak, surveyRows } from '../other/downsLevels'
+import { highDeck, servicePeak } from '../chemistry/noyesLevels'
 import { libraryPeak } from '../fairchild/fairchildRoof'
 import { lowDeck, portal, porchX, signPier } from '../browne/brownePlan'
 import { cahillEntry, cahillDeck } from '../cahill/cahillPlan'
@@ -26,6 +29,11 @@ import { openAvery } from '../avery/avery'
 import { catsNumber } from '../../map/housing'
 import { wingPlan, deck as apartmentDeck, eave, fall, rim } from '../catalina/catalinaPlan'
 import { bounds } from '../../gameplay/geo'
+import { connectorPeak } from '../houses/blackerRoof'
+import { fitzhughMain } from '../wilson/fitzhughGables'
+import { hallDeck, hallPeak } from '../dabney/dabneyPlan'
+import { services } from '../athenaeum/studentServicesPlan'
+import { peak as firePeak } from '../north/fireRoof'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -89,6 +97,10 @@ export function placeBuilding(o, ground) {
   // occupied footprint at the door so the four treads and landing work.
   if (o.code === '122' && o.p.length === 10)
     o.p = [...o.p.slice(2, 9), [-275.24, -290.69]]
+  // The AWS rear wall stands short of the mapped outline. Move both rear
+  // corners onto it, so the strip behind is open to walkers and flight.
+  if (o.code === '143' && o.p.length === 10)
+    o.p = [...o.p.slice(0, 4), [290.11, labNorth], [244.4, labNorth], ...o.p.slice(6)]
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2
@@ -110,7 +122,10 @@ export function placeBuilding(o, ground) {
   // Keep the historic shared datum for the two buildings. The drawing
   // and flight code resolve the individual decks and parapets from survey.
   const downsHeight = 18.4
-  if (o.code === '047') o.h = downsHeight
+  if (o.code === '047') {
+    o.h = downsHeight
+    o.windowRows = surveyRows
+  }
   if (o.code === '049') {
     o.serviceDoors = serviceDoors(ground)
     const downsBase = ground(78.82, 167.935) // centre of the 047 bounds
@@ -196,7 +211,10 @@ export function placeBuilding(o, ground) {
   if (o.code === '071A') o.h = 3.35
   if (o.code === '063') o.h = 6.2
   if (o.code === '064') o.h = 6.48
-  if (o.code === '065' && l > -300) o.h = 7.34
+  if (o.code === '065' && l > -300) {
+    o.h = 7.34
+    o.fitzhugh = fitzhughMain(o)
+  }
   if (o.code === '135' && l < -300) o.h = 2.9
   if (o.code === '220' && t > -74 && r < 310) o.h = 2.6
   if (o.code === '304' && l < 60) o.h = 3
@@ -272,6 +290,15 @@ export function placeBuilding(o, ground) {
     o.h = armsDeck - o.base
     o.top = armsPeak
   }
+  if (o.code === '060') o.top = connectorPeak
+  if (o.code === '086') o.top = services.peak
+  if (o.code === '290') o.top = firePeak
+  // Dabney's upper hall stands well above its mapped eaves. Walls and the
+  // parapet follow the survey.
+  if (o.code === '040') {
+    o.h = hallDeck - o.base
+    o.top = hallPeak
+  }
   if (o.code === '021') o.top = muddPeak
   if (o.code === '033E') o.top = towerTop
   if (o.code === '049') o.top = northScreen
@@ -279,6 +306,17 @@ export function placeBuilding(o, ground) {
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
+  if (o.code === '047') o.top = downsPeak
+  // The tall block carries its surveyed deck on the same entrance datum.
+  if (o.code === '072') {
+    o.h = highDeck - o.base
+    o.top = servicePeak
+  }
+  // Walls end at the raised frame around a sunken deck.
+  if (o.code === '079') {
+    o.h = powellRim - o.base
+    o.top = powellPeak
+  }
   if (o.code === '043') o.top = libraryPeak
   if (o.code === '001') o.top = o.base + 12.4
   if(o.code==='066'){

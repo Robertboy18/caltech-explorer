@@ -42,6 +42,7 @@ import { flightRoofs } from '../world/galcit/flightRoofs'
 import { oliveLabFace, oliveEntries } from '../world/galcit/oliveLabs'
 import { churchTrees } from '../world/wilson/wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from '../world/wilson/wilsonLabs'
+import { powellRoof } from '../world/wilson/powellRoof'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from '../world/chemistry/chemistry'
 import { plantTennisWalk, plantBrownFront, fieldVerge } from '../world/athletics/fieldGarden'
 import { onBarn } from '../world/athletics/barnPlan'
@@ -101,6 +102,7 @@ import { galleryEdge } from '../world/houses/houseGalleries'
 import { southFront, southLawn } from '../world/houses/southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, northWell, bracedWell, courtPlanting } from '../world/other/labCourt'
 import { galleryOutline } from '../world/beckman/instituteRoof'
+import { roofCuts, roofWells } from '../world/beckman/instituteWells'
 import { instituteEnd, lawnFront, instituteSigns } from '../world/beckman/institute'
 import { promenade, poolTrees } from '../world/grounds/genePool'
 import { placeBuilding } from '../world/kit/foundations'
@@ -140,6 +142,10 @@ import { courtArcades, courtPlantings } from '../world/houses/residenceArcades'
 import { northWilsonWall } from '../world/wilson/northWilson'
 import { wilsonFront } from '../world/wilson/wilsonHouses'
 import { gableReturn, hipPlanes, houseRoofs, pitchTriangle } from '../world/houses/tileRoofs'
+import {
+  hasNorthEnd, northFeatures, stepEaves, stepRoof, stepWalls, wallSpans,
+} from '../world/houses/northHouseRoofs'
+import { fitzhughCasements, fitzhughGables } from '../world/wilson/fitzhughGables'
 import { fairchild, kellogg } from '../world/other/quads'
 import { jorgensen } from '../world/jorgensen/jorgensen'
 import { resnick } from '../world/resnick/resnick'
@@ -485,10 +491,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') return eastFront(b,o,glass)
-  if(o.code==='047'){
-    downs(b,o,ground)
-    return equipment(b,o)
-  }
+  if(o.code==='047') return downs(b,o,ground)
   if (o.code === '017') return cahill(b,o)
   if (o.code === '143') return quantumLab(b,ground)
   if (o.code === '290') return fireStation(b,ground)
@@ -532,6 +535,13 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '049') o = synchrotron(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
   if (o.code === '019') return resnick(b, glass, o, ground)
+  // Fitzhugh's rear wing is one storey under two gables. The main house
+  // stops where it begins.
+  if (o.fitzhugh) {
+    fitzhughGables(b, o.fitzhugh)
+    fitzhughCasements(b, o, ground)
+    o = { ...o, p: o.fitzhugh.p }
+  }
   const {
     p,
     holes,
@@ -609,23 +619,27 @@ export function structure(b, o, ground, glass, scene, approaches) {
          [160.04,-216.82],[160.04,-218.93],[156.53,-218.93],[156.53,-237.03],
          [160.04,-237.03],[160.04,-243.05],[137.21,-243.05],[137.21,-244.74]]
       : outline
+  // Openings in the roof sheet alone. Only the mapped courts have walls below.
+  const cutouts = o.code === '074' ? roofCuts(holes) : holes
   const rings = [outline, ...holes],
-    points = [roofEdge, ...holes].flat()
+    points = [roofEdge, ...cutouts].flat()
   const wilsonEdges = wilsonFront(b,o,ground)
   const hip = terra && !o.lab && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
   if (o.code === '025') {
     armsRoof(b,o)
     armsReturn(b,o)
-  } else if(o.lab) flightRoofs(b,o)
+  } else if (o.code === '079') powellRoof(b,o)
+  else if(o.lab) flightRoofs(b,o)
   else if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
-    ...[roofEdge, holes].map((s, i) =>
+    ...[roofEdge, cutouts].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
         : s.map((a) => new T.Vector2(...a)),
     ),
   )) {
     if(hip) pitchTriangle(b,tri.map(i=>points[i]),hip,y+h,roof)
+    else if(hasNorthEnd(o.code)) stepRoof(b,o,tri.map(i=>points[i]),roof)
     else for (let i of tri) {
       let [x, z] = points[i]
       // Braun's north roof falls about 70 cm toward the service lane.
@@ -637,6 +651,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  if (o.code === '074') roofWells(b, y + h, roof)
+  // Page and Lloyd step down to a flat roof at their north ends.
+  if (hasNorthEnd(o.code)) northFeatures(b, o, wall, trim)
   if (o.northRoof?.bank) satelliteFans(b, o.northRoof.bank)
   // Broad draws all of its own faces. Keep the tint samples its generic windows
   // took in the sequence for the rest of campus.
@@ -666,7 +683,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       const [X, Z] = east && i===5 ? p[10] : ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
-      if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,trim)
+      // Where the low wing joins, the house wall is blank and untrimmed.
+      const joined = o.fitzhugh && ring === p && o.fitzhugh.edges[i] === null
+      if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,joined ? undefined : trim)
       const a = (X - x) / len,
         c = (Z - z) / len,
         ang = Math.atan2(-c, a)
@@ -750,7 +769,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
       }
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
-      plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      const spans = hasNorthEnd(o.code) && wallSpans(o, [x,z], [X,Z], len)
+      if (spans) stepWalls(b, o, spans, skirt, plane, wall)
+      else plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      if (joined) return
       if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
       if (o.code === '001' && ring === p && i === 9)
@@ -768,7 +790,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
         // Inset the rim into the same footprint as the flight surface.
         box(len / 2, h - .035, len - .012, .25, -.125, .24, '#cec7b6')
       } else if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
-        box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
+        if (spans) stepEaves(o, spans, len, box, trim)
+        else box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
       // Browne's stepped north elevation is solid stucco below the tile.
@@ -794,7 +817,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['025','069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['025','040','069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)

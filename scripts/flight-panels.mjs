@@ -17,6 +17,10 @@ import { hedges, tables, shadeBases, patioCanopy } from '../src/world/athenaeum/
 import { keckBeds, keckRacks } from '../src/world/keck/keckBeds.js'
 import { returnContacts } from '../src/world/browne/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShelters.js'
+import { ledge } from '../src/world/houses/northHouseRoofs.js'
+import { connector as blacker, lipSpan } from '../src/world/houses/blackerRoof.js'
+import { services } from '../src/world/athenaeum/studentServicesPlan.js'
+import { eaves as fireEaves, fireStationContacts, soffit as fireSoffit } from '../src/world/north/fireRoof.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
 import { lindeBench } from '../src/world/linde/lindeBench.js'
 import { lindePanels } from '../src/world/linde/lindeSigns.js'
@@ -53,6 +57,8 @@ import { courtSolids } from '../src/world/athletics/athleticsWalk.js'
 import { driveSolids } from '../src/world/athletics/parkingDrive.js'
 import { stairPanels } from '../src/world/athletics/fieldStairPlan.js'
 import { chenPanel } from '../src/world/wilson/wilsonMarkers.js'
+import { downsProjections } from '../src/world/other/downsLevels.js'
+import * as noyesRoofs from '../src/world/chemistry/noyesLevels.js'
 
 // The four metre-grid corners see the adjoining lab and the equipment
 // box but miss the lower strip between them. Sample that strip once per
@@ -188,8 +194,35 @@ export function flightPanels(buildings, ground, refine) {
     pageUnits(probe,ground.terrain)
   }
   if (buildings.some(o=>o.code==='054')) {
+    // The low roof's ledge, with the eye radius and camera margins.
+    const [l,t,r,d] = ledge.rect
+    solid(l-.215,r+.215,t-.215,d+.215,ledge.top+.45,ledge.bottom-.12)
     lloydShelter(probe,ground.terrain)
     bendSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
+  }
+  if (buildings.some(o=>o.code==='060')) {
+    // Thin slices follow the pitch of both overhangs, outside the walls.
+    const { left, right, north, south, lipNorth, lipSouth } = blacker
+    for (const [t,d,outer] of [[lipNorth,north,0],[south,lipSouth,2]])
+      for (let i=0;i<3;i++) {
+        const pad=i===outer ? .215 : 0
+        const a=t+(d-t)*i/3-(outer ? 0 : pad), c=t+(d-t)*(i+1)/3+(outer ? pad : 0)
+        // Stay inside what the browser blocks all along the slice.
+        const [under,level]=[a,c].map(z=>lipSpan(z,[t,d])).reduce(
+          ([u,v],[y,w])=>[Math.max(u,y),Math.min(v,w)],[-Infinity,Infinity])
+        solid(left-.215,right+.215,a,c,level+.45,under-.12)
+      }
+  }
+  if (buildings.some(o=>o.code==='086')) {
+    // The open canopy over the west door, and the thin rooftop screens.
+    for (const { rect:[l,t,r,d], bottom, top } of [services.canopy,...services.screens])
+      solid(l-.115,r+.115,t-.115,d+.115,top,bottom-.12)
+  }
+  if (buildings.some(o=>o.code==='290')) {
+    // The fire station's eaves overhang its walls, and its canopy stands west.
+    for (const { left, right, north, south, top } of fireEaves)
+      solid(left-.115,right+.115,north-.115,south+.115,top+.45,fireSoffit-.12)
+    fireStationContacts(probe.contacts,ground(279,-408))
   }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)
@@ -262,6 +295,21 @@ export function flightPanels(buildings, ground, refine) {
     const inset=(corner.depth+1)*.03/26.92 // west wall taper across this strip
     solid(corner.west+inset,corner.east,corner.wall,corner.wall+1,wing)
     solid(corner.east,corner.east+1,corner.north,corner.wall+1,wing)
+  }
+  // Downs' upper bays and glazed link stand over ground the metre grid reads
+  // as open. Thin sills and coping stay with the browser.
+  const downs = buildings.find(b => b.code === '047')
+  if (downs?.base !== undefined)
+    for (const {west,east,north,south,bottom,top,room} of downsProjections(downs))
+      if (room) solid(west,east,north,south,top,bottom)
+  // Noyes' entrance slab and the crown over its court sit above open ground.
+  const noyes = buildings.find(b => b.code === '072')
+  if (noyes?.base !== undefined) {
+    const { west, east, lowLevel, slab, step, flare, archSpring, flareTop } = noyesRoofs
+    const level = noyes.base + lowLevel
+    solid(west,east,-113.25,step,level,level-slab)
+    solid(flare.wall,east,step,-77.35,level,level-slab)
+    solid(flare.wall,flare.east,step,flare.south,flareTop(flare.wall),noyes.base+archSpring)
   }
   const arms = buildings.find(b => b.code === '025')
   if (arms) armsPanels(solid,arms.p)
