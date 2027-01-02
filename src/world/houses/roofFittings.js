@@ -27,17 +27,18 @@ function spot(runs, i, rise, tries, off) {
   }
 }
 
-function chimney(b, { x, z }, y) {
-  const white = roofFittings.chimney, peak = [x, y + 1.62, z]
-  b.box(x, y + .5, z, .66, 1.3, .66, white)
-  for (const [w, d] of [[.7, .22], [.22, .7]]) b.box(x, y + .84, z, w, .28, d, '#4a423d')
-  b.box(x, y + 1.19, z, .84, .09, .84, '#ded5c3')
+// `stretch` lengthens the shaft of one standing low on a hip.
+export function chimney(b, { x, z }, y, stretch = 0) {
+  const white = roofFittings.chimney, peak = [x, y + 1.62 + stretch, z]
+  b.box(x, y + .5 + stretch / 2, z, .66, 1.3 + stretch, .66, white)
+  for (const [w, d] of [[.7, .22], [.22, .7]]) b.box(x, y + .84 + stretch, z, w, .28, d, '#4a423d')
+  b.box(x, y + 1.19 + stretch, z, .84, .09, .84, '#ded5c3')
   const corner = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-    .map(([u, v]) => [x + .37 * u, y + 1.23, z + .37 * v])
+    .map(([u, v]) => [x + .37 * u, y + 1.23 + stretch, z + .37 * v])
   corner.forEach((from, k) => b.quad(from, corner[(k + 1) % 4], peak, peak, white, .93))
 }
 
-function vent(b, { x, z }, y) {
+export function vent(b, { x, z }, y) {
   b.box(x, y + .2, z, .22, .52, .22, roofFittings.vent)
   b.box(x, y + .49, z + .11, .3, .17, .42, '#b1aca2')
 }

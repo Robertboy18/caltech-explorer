@@ -26,6 +26,7 @@ import { openAvery } from '../avery/avery'
 import { catsNumber } from '../../map/housing'
 import { wingPlan, deck as apartmentDeck, eave, fall, rim } from '../catalina/catalinaPlan'
 import { bounds } from '../../gameplay/geo'
+import { connectorPeak } from '../houses/blackerRoof'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -272,6 +273,7 @@ export function placeBuilding(o, ground) {
     o.h = armsDeck - o.base
     o.top = armsPeak
   }
+  if (o.code === '060') o.top = connectorPeak
   if (o.code === '021') o.top = muddPeak
   if (o.code === '033E') o.top = towerTop
   if (o.code === '049') o.top = northScreen

@@ -55,7 +55,8 @@ import { hallContact } from '../world/hall/hallArcades'
 import { westGateRoof, wilsonContact } from '../world/wilson/wilsonGate'
 import { armsHeight, armsTrim } from '../world/arms/armsRoof'
 import { capRect, hasNorthEnd, northLedge, northRoofHeight } from '../world/houses/northHouseRoofs'
-import { houseRoofLines } from '../world/houses/tileRoofs'
+import { houseRoofHeight, houseRoofLines } from '../world/houses/tileRoofs'
+import { blackerLip, crossesLip } from '../world/houses/blackerRoof'
 import { galleryOpen } from '../world/other/labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -94,6 +95,8 @@ function westResidence(x,z) {
 export function roofAt(b, x, z, eye) {
   // Unplaced survey records have no datum to measure the tiles from.
   if (hasNorthEnd(b.code) && b.base !== undefined) return northRoofHeight(b,x,z)
+  if (b.code === '060' && b.base !== undefined)
+    return Math.max(b.base+b.h, houseRoofHeight(b,x,z) ?? -Infinity)
   if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
@@ -453,6 +456,10 @@ export function buildingIndex(buildings) {
         const h=northLedge(x,z,bottom,top)
         if(h!==undefined)return h
       }
+      if(o.code==='060'){
+        const h=blackerLip(x,z,bottom,top)
+        if(h!==undefined)return h
+      }
       if(o.code==='025'){
         const h=armsTrim(x,z,bottom,top)
         if(h!==undefined)return h
@@ -510,6 +517,7 @@ export function buildingIndex(buildings) {
       if (b.code === '096') height=Math.max(height,hoodHeight(x,z) ?? ground)
       // Lloyd's ledge covers the walk beside the footprint.
       if (b.code === '054') height=Math.max(height,northLedge(x,z,-Infinity,Infinity,0) ?? ground)
+      if (b.code === '060') height=Math.max(height,blackerLip(x,z,-Infinity,Infinity,0) ?? ground)
       if (b.code === '072') {
         const canopy = canopyHeight(x, z)
         if (canopy) height = Math.max(height, b.base + canopy)
@@ -589,9 +597,13 @@ export function obscured(lookup, camera, target) {
       for (const {ring} of o.lab.plant) cuts(ring,camera,dx,dz,start,end,times)
     }
     if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
-    if (hasNorthEnd(o.code)) {
+    // Blacker's lips hang outside its footprint.
+    if (o.code === '060' && crossesLip(camera,dx,dy,dz,start,end)) return true
+    if (hasNorthEnd(o.code) || o.code === '060') {
       // The roof is sloped, so split the view at each change of pitch.
       for (const ring of houseRoofLines(o)) cuts(ring,camera,dx,dz,start,end,times)
+    }
+    if (hasNorthEnd(o.code)) {
       const [L,T,R,D] = capRect(o.code)
       cuts([[L,T],[L,D],[R,D],[R,T]],camera,dx,dz,start,end,times)
     }

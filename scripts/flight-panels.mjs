@@ -18,6 +18,7 @@ import { keckBeds, keckRacks } from '../src/world/keck/keckBeds.js'
 import { returnContacts } from '../src/world/browne/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShelters.js'
 import { ledge } from '../src/world/houses/northHouseRoofs.js'
+import { connector as blacker, connectorHeight } from '../src/world/houses/blackerRoof.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
 import { lindeBench } from '../src/world/linde/lindeBench.js'
 import { lindePanels } from '../src/world/linde/lindeSigns.js'
@@ -194,6 +195,18 @@ export function flightPanels(buildings, ground, refine) {
     solid(l-.215,r+.215,t-.215,d+.215,ledge.top+.45,ledge.bottom-.12)
     lloydShelter(probe,ground.terrain)
     bendSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
+  }
+  if (buildings.some(o=>o.code==='060')) {
+    // Thin slices follow the pitch of both overhangs, outside the walls.
+    const { left, right, north, south, lipNorth, lipSouth, thick } = blacker
+    for (const [t,d,outer] of [[lipNorth,north,0],[south,lipSouth,2]])
+      for (let i=0;i<3;i++) {
+        const a=t+(d-t)*i/3, c=t+(d-t)*(i+1)/3
+        const y=[a,c].map(z=>connectorHeight((left+right)/2,z))
+        const pad=i===outer ? .215 : 0
+        solid(left-.215,right+.215,a-(outer ? 0 : pad),c+(outer ? pad : 0),
+          Math.max(...y)+.45,Math.min(...y)-thick-.12)
+      }
   }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)
