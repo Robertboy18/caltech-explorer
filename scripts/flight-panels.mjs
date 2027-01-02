@@ -19,6 +19,7 @@ import { returnContacts } from '../src/world/browne/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/world/houses/northShelters.js'
 import { ledge } from '../src/world/houses/northHouseRoofs.js'
 import { connector as blacker, connectorHeight } from '../src/world/houses/blackerRoof.js'
+import { services } from '../src/world/athenaeum/studentServicesPlan.js'
 import { oak, lindeCourtGarden } from '../src/world/linde/lindeOak.js'
 import { lindeBench } from '../src/world/linde/lindeBench.js'
 import { lindePanels } from '../src/world/linde/lindeSigns.js'
@@ -207,6 +208,11 @@ export function flightPanels(buildings, ground, refine) {
         solid(left-.215,right+.215,a-(outer ? 0 : pad),c+(outer ? pad : 0),
           Math.max(...y)+.45,Math.min(...y)-thick-.12)
       }
+  }
+  if (buildings.some(o=>o.code==='086')) {
+    // The open canopy over the west door.
+    const { rect:[l,t,r,d], bottom, top } = services.canopy
+    solid(l-.115,r+.115,t-.115,d+.115,top,bottom-.12)
   }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)

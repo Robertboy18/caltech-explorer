@@ -29,6 +29,7 @@ import { bounds } from '../../gameplay/geo'
 import { connectorPeak } from '../houses/blackerRoof'
 import { fitzhughMain } from '../wilson/fitzhughGables'
 import { hallDeck, hallPeak } from '../dabney/dabneyPlan'
+import { services } from '../athenaeum/studentServicesPlan'
 import contextRoofs from '../city/contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -279,6 +280,7 @@ export function placeBuilding(o, ground) {
     o.top = armsPeak
   }
   if (o.code === '060') o.top = connectorPeak
+  if (o.code === '086') o.top = services.peak
   // Dabney's upper hall stands well above its mapped eaves. Walls and the
   // parapet follow the survey.
   if (o.code === '040') {

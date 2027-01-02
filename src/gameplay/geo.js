@@ -59,6 +59,7 @@ import { houseRoofHeight, houseRoofLines } from '../world/houses/tileRoofs'
 import { blackerLip, crossesLip } from '../world/houses/blackerRoof'
 import { galleryOpen } from '../world/other/labCourt'
 import { fitzhughHeight } from '../world/wilson/fitzhughGables'
+import { crossesServices, servicesContact, servicesHeight } from '../world/athenaeum/studentServicesPlan'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
 }
@@ -99,6 +100,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '060' && b.base !== undefined)
     return Math.max(b.base+b.h, houseRoofHeight(b,x,z) ?? -Infinity)
   if (b.fitzhugh) return fitzhughHeight(b.fitzhugh,x,z) ?? b.top
+  if (b.code === '086') return servicesHeight(x,z) ?? b.top
   if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
@@ -463,6 +465,10 @@ export function buildingIndex(buildings) {
         const h=blackerLip(x,z,bottom,top)
         if(h!==undefined)return h
       }
+      if(o.code==='086'){
+        const h=servicesContact(x,z,bottom,top)
+        if(h!==undefined)return h
+      }
       if(o.code==='025'){
         const h=armsTrim(x,z,bottom,top)
         if(h!==undefined)return h
@@ -521,6 +527,7 @@ export function buildingIndex(buildings) {
       // Lloyd's ledge covers the walk beside the footprint.
       if (b.code === '054') height=Math.max(height,northLedge(x,z,-Infinity,Infinity,0) ?? ground)
       if (b.code === '060') height=Math.max(height,blackerLip(x,z,-Infinity,Infinity,0) ?? ground)
+      if (b.code === '086') height=Math.max(height,servicesContact(x,z,-Infinity,Infinity,0) ?? ground)
       if (b.code === '072') {
         const canopy = canopyHeight(x, z)
         if (canopy) height = Math.max(height, b.base + canopy)
@@ -585,6 +592,11 @@ export function obscured(lookup, camera, target) {
       continue
     }
     if (o.code==='021' && crossesSections(muddSections,camera,dx,dy,dz,start,end)) return true
+    // Thin screens and a pointed roof. Test the drawn parts themselves.
+    if (o.code === '086') {
+      if (crossesServices(camera,dx,dy,dz,start,end)) return true
+      continue
+    }
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
