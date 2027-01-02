@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import campus from '../public/data/campus.json'
 import { downs } from '../src/world/other/downs'
 import {
-  bays, downsPeak, downsRoof, lowDeck, mappedStub, panelLift, plan, rim, riser, solarFields,
-  surveyRows,
+  bays, downsHeights, downsPeak, downsRoof, downsSections, lowDeck, mappedStub, panelLift, plan, rim,
+  riser, solarFields, surveyRows,
 } from '../src/world/other/downsLevels'
 import { placeBuilding } from '../src/world/kit/foundations'
 import { arrays, panelBanks } from '../src/world/kit/roofDetails'
@@ -211,6 +211,11 @@ describe('Downs flight, rain and sight', () => {
     }
     // A steep view crosses the link between two of its edges.
     expect(obscured(at, { x: 37, y: -2, z: 168 }, { x: 37, y: 24, z: 180 })).toBe(true)
+  })
+
+  it('reuses the outlines that every sightline splits at', () => {
+    expect(downsSections(lab)).toBe(downsSections(lab))
+    expect(downsHeights(lab)).toBe(downsHeights(lab))
   })
 
   it('keeps the room server no stricter than the browser', () => {

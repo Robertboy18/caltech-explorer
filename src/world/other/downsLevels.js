@@ -106,15 +106,24 @@ function projections(o) {
   })
   return list
 }
+// Built once per placed building, since flight and labels ask every frame.
 const cache = new WeakMap()
-export function downsProjections(o) {
-  if (!cache.has(o)) cache.set(o, projections(o))
-  return cache.get(o)
+function shapes(o) {
+  let made = cache.get(o)
+  if (!made) {
+    const boxes = projections(o)
+    cache.set(o, made = {
+      boxes,
+      sections: [...boxes, riser, ...solarFields, court].map(ring),
+      heights: [...new Set(boxes.flatMap(s => [s.bottom, s.top]))],
+    })
+  }
+  return made
 }
+export const downsProjections = o => shapes(o).boxes
 
 const within = (r, x, z, pad = 0) =>
   x >= r.west - pad && x <= r.east + pad && z >= r.north - pad && z <= r.south + pad
-const highest = list => list.length ? Math.max(...list.map(s => s.top)) : undefined
 const court = grow(plan, -rim.width - rim.over)
 
 // Roof surface at a point. Mapped offsets that carry no roof of their own
@@ -126,21 +135,33 @@ export function downsRoof(o, x, z) {
   if (within(court, x, z)) return lowDeck
   const coping = o.base + o.h + rim.thick / 2
   if (within(grow(plan, rim.over), x, z) || within(offset, x, z)) return coping
-  return highest(downsProjections(o).filter(s => within(s, x, z))) ?? coping
+  return downsContact(o, x, z, -Infinity, Infinity, 0) ?? coping
 }
 
 // Is this point inside a projection or just over one of its roofs?
-export const downsHit = (o, x, z, y) => downsProjections(o)
-  .some(s => y >= s.bottom && y < s.top + (s.clearance ?? 0) && within(s, x, z))
+export function downsHit(o, x, z, y) {
+  const boxes = downsProjections(o)
+  for (let i = 0; i < boxes.length; i++) {
+    const s = boxes[i]
+    if (y >= s.bottom && y < s.top + (s.clearance ?? 0) && within(s, x, z)) return true
+  }
+  return false
+}
 
 // Top of the highest projection crossed by a vertical interval.
-export const downsContact = (o, x, z, bottom, top, pad = .12) =>
-  highest(downsProjections(o).filter(s => top > s.bottom && bottom < s.top && within(s, x, z, pad)))
+export function downsContact(o, x, z, bottom, top, pad = .12) {
+  const boxes = downsProjections(o)
+  let cap
+  for (let i = 0; i < boxes.length; i++) {
+    const s = boxes[i]
+    if (top > s.bottom && bottom < s.top && within(s, x, z, pad) && !(cap >= s.top)) cap = s.top
+  }
+  return cap
+}
 
 const ring = ({ west, east, north, south }) => [[west, north], [west, south], [east, south], [east, north]]
 // Outlines a sightline has to split at, and the limits that hold them all.
-export const downsSections = o =>
-  [...downsProjections(o), riser, ...solarFields, court].map(ring)
+export const downsSections = o => shapes(o).sections
 export const downsLimits = [bridge.west - .1, 157.4, 116.25, 180.2]
 // Heights a sloping sightline has to split at, so it cannot step over a band.
-export const downsHeights = o => downsProjections(o).flatMap(s => [s.bottom, s.top])
+export const downsHeights = o => shapes(o).heights
