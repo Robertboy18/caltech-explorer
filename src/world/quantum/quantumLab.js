@@ -1,6 +1,6 @@
 import { CylinderGeometry } from 'three'
 import {
-  labDatum, labDeck, labCoping, labEdges, labScreens, labPlant,
+  labDatum, labDeck, labCoping, labNorth, labEdges, labScreens, labPlant,
   terraceFloor, terraceWall, terraceRim, terraceTables, planting,
 } from '../north/northRoofs'
 import { quantumSunshade } from '../other/southBlades'
@@ -28,7 +28,7 @@ export function quantumLab(b, g) {
   const deck = above(labDeck),
     wallTop = above(labCoping - .1),
     coping = above(labCoping)
-  mass(244.4, 290.11, -360.11, -345.18, deck - 0.0475)
+  mass(244.4, 290.11, labNorth, -345.18, deck - 0.0475)
   // Its cap starts where the north cap ends, so the two never overlap.
   mass(251.56, 290.15, -345.18, -337.22, deck - 0.0475, -2, -345.14)
   function block(x0, x1, z0, z1, base, top, color) {
@@ -66,12 +66,12 @@ export function quantumLab(b, g) {
   for (const [runs, color] of [[labScreens, '#c6c9c9'], [labPlant, '#d3d6d4']])
     for (const [l,r,t,d,h] of runs) block(l,r,t,d,deck,above(h),color)
   for (const h of [2.83, 5.66, 8.49]) {
-    box(244.39, h, -352.65, 0.033, 0.03, 14.93, joint)
-    box(267.25, h, -360.12, 45.72, 0.03, 0.03, joint)
+    box(244.39, h, (labNorth - 345.18) / 2, 0.033, 0.03, -345.18 - labNorth, joint)
+    box(267.25, h, labNorth - 0.01, 45.72, 0.03, 0.03, joint)
     if (h < floor) box(290.24, h, -334.06, 0.03, 0.03, 6.31, joint)
   }
   for (let i = 1; i <= 3; i++)
-    box(244.39, wallTop / 2, -360.11 + i * 3.73, 0.03, wallTop, 0.027, joint)
+    box(244.39, wallTop / 2, labNorth + i * 3.42, 0.03, wallTop, 0.027, joint)
   // The projecting upper block has a staggered, undulating brick face.
   mass(248.44, 254.4, -344.29, -338.05, 11.92, 5.86)
   for (let j = 0; j < 46; j++) {

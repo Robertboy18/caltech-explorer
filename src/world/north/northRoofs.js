@@ -41,13 +41,16 @@ export function tileLift({ deck, height }, base) {
 export const labDatum = 4.14
 export const labDeck = 13.5
 export const labCoping = 14.75
+// Opaque rear wall from LA B23 and the 2026 campus aerial, within .2 m.
+// The mapped outline reaches about 1.4 m further north.
+export const labNorth = -358.86
 export const labEdges = [
-  [244.4, 290.11, -360.11, -359.87],
-  [289.87, 290.11, -359.87, -345.18],
+  [244.4, 290.11, -358.79, -358.55],
+  [289.87, 290.11, -358.55, -345.18],
   [289.91, 290.15, -345.18, -337.46],
   [251.56, 290.15, -337.46, -337.22],
   [244.4, 251.56, -345.42, -345.18],
-  [244.4, 244.64, -359.87, -345.42],
+  [244.4, 244.64, -358.55, -345.42],
   [251.56, 251.8, -345.42, -344.29],
   [251.56, 251.8, -338.05, -337.46],
 ]
@@ -96,7 +99,7 @@ function labPlan(ground) {
     ...terraceTables.map(([x,z])=>[x-1.14,x+1.14,z-1.14,z+1.14,10.9]),
     planting,
     [275.36,290.23,-337.22,-330.91,terraceFloor],
-    [244.36, 290.15, -360.15, -345.14, labDeck],
+    [244.36, 290.15, labNorth - .04, -345.14, labDeck],
     [251.52, 290.19, -345.14, -337.18, labDeck],
   ]
   return {

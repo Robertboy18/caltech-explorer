@@ -6,7 +6,7 @@ import { towerTop } from '../bridge/bridgePlan'
 import { residencePeak, residenceEquipment } from '../bechtel/bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from '../engineering/engineeringPlan'
 import { flightLabPlan } from '../galcit/flightLabPlan'
-import { northRoof } from '../north/northRoofs'
+import { labNorth, northRoof } from '../north/northRoofs'
 import { northWilsonPlan } from '../wilson/northWilson'
 import { truss, westDeck, solarTop, panels } from '../holliston/hollistonDeck'
 import { shopPlan } from '../shops/shopPlan'
@@ -92,6 +92,10 @@ export function placeBuilding(o, ground) {
   // occupied footprint at the door so the four treads and landing work.
   if (o.code === '122' && o.p.length === 10)
     o.p = [...o.p.slice(2, 9), [-275.24, -290.69]]
+  // The AWS rear wall stands short of the mapped outline. Move both rear
+  // corners onto it, so the strip behind is open to walkers and flight.
+  if (o.code === '143' && o.p.length === 10)
+    o.p = [...o.p.slice(0, 4), [290.11, labNorth], [244.4, labNorth], ...o.p.slice(6)]
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2

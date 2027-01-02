@@ -74,7 +74,7 @@ test('the AWS screen allows access from the east', () => {
   expectRoof('143',279,-348,16.37)
   expectRoof('143',275,-354,15.39)
   expectRoof('143',272,-344,14.66)
-  expectRoof('143',255,-360,14.75)
+  expectRoof('143',255,-358.67,14.75)
   expect(at(286,-348,15.7)).toBeUndefined()
   expect(at(263.4,-348,15.7)?.code).toBe('143')
 })
