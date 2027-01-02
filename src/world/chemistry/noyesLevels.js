@@ -45,8 +45,8 @@ const inFlare = (x, z, pad = 0) =>
   x >= flare.west - pad && x <= flare.east + pad && z >= flare.north - pad && z <= flare.south + pad
 // Only south of the step does the crown hang over open air.
 const overhang = (x, z) => x > flare.wall && z > step
-const inside = ([left, north, right, south], x, z, pad = 0) =>
-  x >= left - pad && x <= right + pad && z >= north - pad && z <= south + pad
+const inside = (box, x, z, pad = 0) =>
+  x >= box[0] - pad && x <= box[2] + pad && z >= box[1] - pad && z <= box[3] + pad
 
 // Posts, beams, lights and fascia under and around the slab:
 // left, north, right, south, bottom, top above the base, then the margin.
@@ -72,29 +72,33 @@ fitting((west + east) / 2, -113.23, east - west + .12, .2, 4.565, 4.685)
 
 // Drawn roof height for a point already known to be on the building or canopy.
 export function noyesHeight(base, x, z) {
-  const tops = raised.filter(s => inside(s, x, z)).map(s => s[5])
-  if (inFlare(x, z)) tops.push(flareTop(x))
-  if (tops.length) return Math.max(...tops)
-  return canopyHeight(x, z) === undefined ? highDeck : base + lowLevel
+  let top = inFlare(x, z) ? flareTop(x) : undefined
+  for (let i = 0; i < raised.length; i++)
+    if (inside(raised[i], x, z) && !(top >= raised[i][5])) top = raised[i][5]
+  return top ?? (canopyHeight(x, z) === undefined ? highDeck : base + lowLevel)
 }
 
 // Top of whatever a vertical interval crosses. Touching a face is clear, so a
 // flyer can rest on a roof or pass just beneath one.
 export function noyesContact(base, x, z, bottom, top, pad = .12) {
-  let cap
-  const meet = (low, high, level) => {
-    if (top > low && bottom < high) cap = Math.max(cap ?? -Infinity, level)
+  let cap = -Infinity
+  for (let i = 0; i < raised.length; i++) {
+    const s = raised[i]
+    if (top > s[4] && bottom < s[5] && inside(s, x, z, pad)) cap = Math.max(cap, s[5])
   }
-  for (const s of raised) if (inside(s, x, z, pad)) meet(s[4], s[5], s[5])
   if (inFlare(x, z, pad)) {
     const high = flareTop(x + pad)
-    meet(overhang(x, z) ? base + archSpring : highDeck, high, high)
+    if (top > (overhang(x, z) ? base + archSpring : highDeck) && bottom < high) cap = Math.max(cap, high)
   }
   const level = base + lowLevel
-  if (canopyHeight(x, z, pad) !== undefined) meet(level - slab, level, level)
-  for (const f of fittings)
-    if (inside(f, x, z, pad && f[6])) meet(base + f[4], base + f[5], level)
-  return cap
+  if (top > level - slab && bottom < level && canopyHeight(x, z, pad) !== undefined)
+    cap = Math.max(cap, level)
+  for (let i = 0; i < fittings.length; i++) {
+    const f = fittings[i]
+    if (top > base + f[4] && bottom < base + f[5] && inside(f, x, z, pad && f[6]))
+      cap = Math.max(cap, level)
+  }
+  return cap === -Infinity ? undefined : cap
 }
 
 // The slab and the overhanging crown, for points outside the mapped walls.

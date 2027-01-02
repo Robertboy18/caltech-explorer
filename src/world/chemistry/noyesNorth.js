@@ -95,16 +95,19 @@ export function crownHoods(b,len,w,radius,base,pos){
   }
   // Close the south end, then the north, each facing away from the crown.
   for(const [u,south] of [[0,true],[13*w,false]]){
-    const edge=[
-      pos(u,archSpring,face),
-      ...Array.from({length:steps},(_,n)=>point(u,archSpring,angle(n+1))),
-      pos(u,top,reach(u)),
-      pos(u,flareTop(pos(u,0,0)[0])-base,0),
+    const run=reach(u), back=flareTop(pos(u,0,0)[0])-base
+    const cover=s=>back+(top-back)*s/run
+    // The scallop at the pier, as depth from the wall and height above base.
+    const arc=Array.from({length:steps+1},(_,n)=>
+      [face+(run-face)*(1-Math.cos(angle(n))), archSpring+(lip-archSpring)*Math.sin(angle(n))])
+    // Strips from the scallop up to the sloping top cannot fold over it.
+    const strips=[
+      [[0,archSpring],[face,archSpring],[face,cover(face)],[0,back]],
+      ...arc.slice(1).map((p,n)=>[arc[n],p,[p[0],cover(p[0])],[arc[n][0],cover(arc[n][0])]]),
     ]
-    const foot=pos(u,archSpring,0)
-    for(let i=1;i<edge.length;i++){
-      const pair=south?[edge[i-1],edge[i]]:[edge[i],edge[i-1]]
-      b.quad(foot,...pair,foot,white,.85)
+    for(const strip of strips){
+      const corners=strip.map(([s,v])=>pos(u,v,s))
+      b.quad(...(south?corners:corners.reverse()),white,.85)
     }
   }
 }

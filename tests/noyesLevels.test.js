@@ -198,6 +198,23 @@ describe('Noyes tall walls', () => {
     expect(Math.max(...points.map(p => p[0]))).toBeCloseTo(flare.east)
   })
 
+  it('closes both ends of the crown with faces that all look outward', () => {
+    const { len, quads } = edge(9)
+    const [x0, z0] = lab.p[9], [x1, z1] = lab.p[10]
+    const a = (x1 - x0) / len, c = (z1 - z0) / len
+    for (const [u, sign] of [[0, -1], [len, 1]]) {
+      const onEnd = ([x, , z]) => Math.abs((x - x0) * a + (z - z0) * c - u) < 1e-6
+      const faces = quads.flatMap(([A, B, C, D]) => [[A, B, C], [A, C, D]]).filter(t => t.every(onEnd))
+      expect(faces.length).toBeGreaterThan(6)
+      for (const [p, q, r] of faces) {
+        const e = q.map((v, i) => v - p[i]), f = r.map((v, i) => v - p[i])
+        const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]
+        // Degenerate halves of three-cornered faces have no direction.
+        if (Math.hypot(...n) > 1e-6) expect((n[0] * a + n[2] * c) * sign).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('keeps the glazed slots at their former head with stone above', () => {
     for (const [i, colour] of [[2, '#243440'], [38, '#1e2428']]) {
       const { planes } = edge(i)
