@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { roll, stopRolling } from '../src/momentum'
+import { roll, stopRolling } from '../src/gameplay/momentum'
 
 for (const cart of [false, true]) {
   const vehicle = cart ? 'cart' : 'bike'

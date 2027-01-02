@@ -1,4 +1,4 @@
-import { $, modal } from '../ui'
+import { $, modal } from '../app/ui'
 import { bench, checkpoint, wavelengths, wave } from '../rules/optics'
 import './optics.css'
 

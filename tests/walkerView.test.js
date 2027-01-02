@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3 } from 'three'
-import { walkers } from '../src/walkers'
-import { walkerView } from '../src/walkerView'
-import { ranges } from '../src/distance'
+import { walkers } from '../src/gameplay/walkers'
+import { walkerView } from '../src/gameplay/walkerView'
+import { ranges } from '../src/engine/distance'
 
 const student = {
   X: 0,

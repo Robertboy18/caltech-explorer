@@ -200,3 +200,110 @@ test('a rejoin that fails once keeps trying', async () => {
   sockets[4].joined()
   expect(ended).toEqual([])
 })
+
+test('every feature the room announces reaches the screens', async () => {
+  const { connect } = await import('../src/together/connection.js')
+  const messages = []
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  // The features rooms/worker.js names when it admits a visitor.
+  const features = {football:1, tours:1, phones:1, headings:1, races:1, hideseek:1}
+  sockets[0].joined(features)
+  expect(messages.at(-1)).toMatchObject(features)
+})
+
+test.each([true,false])('extra rooms require a matching server announcement (%s)',async supported=>{
+  const { connect } = await import('../src/together/connection.js')
+  const messages = []
+  const wire = connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(supported ? {buildingSpaces:true} : {})
+  expect(messages.at(-1).buildingSpaces).toBe(supported)
+  expect(messages.at(-1)).not.toHaveProperty('token')
+})
+
+test.each([
+  [{}, false],
+  [{buildingSpaces:true}, false],
+  [{librarySpaces:true}, false],
+  [{buildingSpaces:true,librarySpaces:'true'}, false],
+  [{buildingSpaces:true,librarySpaces:true}, true],
+])('new libraries require an explicit survey capability alongside the original spaces (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).librarySpaces).toBe(supported)
+  expect(messages.at(-1)).not.toHaveProperty('token')
+})
+
+test.each([
+  [{buildingSpaces:true, librarySpaces:true}, false],
+  [{buildingSpaces:true, extendedVisits:1}, false],
+  [{extendedVisits:true}, false],
+  [{buildingSpaces:true, extendedVisits:true}, true],
+])('the matching survey is required for extended visits (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).extendedVisits).toBe(supported)
+})
+
+test.each([
+  [{buildingSpaces:true,techHub:true,librarySpaces:true,castGallery:true},false],
+  [{lloydDining:true},false],
+  [{buildingSpaces:true,lloydDining:1},false],
+  [{buildingSpaces:true,lloydDining:true},true],
+])('a separate dining survey is required at Lloyd (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).lloydDining).toBe(supported)
+})
+
+test.each([
+  [{buildingSpaces:true, techHub:true, librarySpaces:true},false],
+  [{castGallery:true},false],
+  [{buildingSpaces:true,castGallery:'true'},false],
+  [{buildingSpaces:true,castGallery:true},true],
+])('only a matching space survey enables CAST (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).castGallery).toBe(supported)
+})
+
+test.each([
+  [{buildingSpaces:true, librarySpaces:true, extendedVisits:true}, false],
+  [{buildingSpaces:true, techHub:'yes'}, false],
+  [{techHub:true}, false],
+  [{buildingSpaces:true, techHub:true}, true],
+])('the TechHub needs its own shared survey (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).techHub).toBe(supported)
+})
+
+test.each([
+  [{buildingSpaces:true,techHub:true}, false],
+  [{buildingSpaces:true,eastBridge:'yes'}, false],
+  [{eastBridge:true}, false],
+  [{buildingSpaces:true,eastBridge:true}, true],
+])('East Bridge needs an explicit survey for its main room (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).eastBridge).toBe(supported)
+})

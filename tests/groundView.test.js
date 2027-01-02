@@ -1,9 +1,11 @@
 import { test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { ridingPitch } from '../src/gameplay/bike'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { driverZ } from '../src/cartStops'
-import { renderBikeShadow } from '../src/bikeShadow'
-import { parseView, viewLink } from '../src/viewPose'
+import { avatars } from '../src/gameplay/avatar'
+import { driverZ } from '../src/gameplay/cartStops'
+import { renderBikeShadow } from '../src/engine/bikeShadow'
+import { parseView, viewLink } from '../src/app/viewPose'
 
 beforeEach(() => {
   vi.stubGlobal('innerHeight', 780)
@@ -222,4 +224,23 @@ test('a side glance on a bike is independent of steering and bounded to one turn
   ]) {
     expect(parseView('#at=-32.5,98,0,-0.05,1.8,' + fields)).toBeUndefined()
   }
+})
+
+test('a cyclist in first person can look up at the sky without tipping over backwards', () => {
+  const { cam, p, draw } = visitor()
+  const ride = (ground) => draw(2, 0, 0, cam.aspect, p, ground, 0.01, () => false)
+  p.pitch = ridingPitch(1.2, true)
+  ride(() => 3)
+  expect(cam.rotation.x).toBeGreaterThan(0.9)
+  // The steepest stairs tilt the view further back. It stops short of vertical.
+  p.pitch = ridingPitch(2, true)
+  p.saddleGrade = undefined
+  ride((x, z) => 3 + 0.88 * (5 - z))
+  expect(cam.rotation.x).toBeLessThanOrEqual(1.46)
+  // The follow camera and a cart's roof keep the lower limit.
+  expect(ridingPitch(1.2, false)).toBe(0.3)
+  expect(ridingPitch(1.2, true, true)).toBe(0.3)
+  expect(ridingPitch(-1.2, true)).toBe(-0.72)
+  expect(readFileSync('src/main.js', 'utf8'))
+    .toContain('p.pitch = ridingPitch(p.pitch, p.firstPerson, !!fleet.active)')
 })

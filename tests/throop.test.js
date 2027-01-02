@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { Scene, Vector3 } from 'three'
-import { gardenCanopy, gardenDetails } from '../src/throopGarden'
-import { kelloggClock, kelloggFace } from '../src/throopClock'
-import { porchClock } from '../src/sharedEntry'
-import { inside } from '../src/polygons'
-import { createContacts } from '../src/contacts'
+import { gardenCanopy, gardenDetails } from '../src/world/throop/throopGarden'
+import { kelloggClock, kelloggFace } from '../src/world/throop/throopClock'
+import { porchClock } from '../src/world/houses/sharedEntry'
+import { inside } from '../src/engine/polygons'
+import { createContacts } from '../src/gameplay/contacts'
 import campus from '../public/data/campus.json'
 
 test('the Kellogg face points north and ticks clockwise when approached from the pond', () => {

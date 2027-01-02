@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { Matrix4, Scene, Vector3 } from 'three'
-import { diningCrowd } from '../src/diningCrowd'
-import { diningFurniture } from '../src/diningFurniture'
-import { roomKit } from '../src/roomKit'
+import { diningCrowd } from '../src/gameplay/diningCrowd'
+import { diningFurniture } from '../src/world/browne/diningFurniture'
+import { roomKit } from '../src/interiors/roomKit'
 
 function lunch() {
   const kit = roomKit(52)

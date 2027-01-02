@@ -1,12 +1,28 @@
-import { createWorld, releaseWorld, worldCommand } from './world.js'
+import { newMatch } from '../src/gameplay/soccer.js'
+import { createWorld, releaseWorld, worldCommand, disembark } from './world.js'
 import { releaseBuddy } from './buddies.js'
 import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
+import { diningLimit } from '../src/world/fleming/flemingPlan.js'
 import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
-import { parkingSpots } from '../src/cartStops.js'
+import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
+import { tourCommand, keepTour, passTour } from './tours.js'
+import { phoneCommand, keepPhone } from './phone.js'
+import { headingCommand } from './heading.js'
+import { raceCommand, raceMoved, raceBoarded, keepRace, passRace } from './race.js'
+import { parkingSpots } from '../src/gameplay/cartStops.js'
+import {
+  publicRound,
+  forbidden,
+  hideCommand,
+  roundStep,
+  keepHide,
+} from './hide.js'
+import { secretRound, playing, shows, blank } from './hideView.js'
 import {
   course,
+  surveyFor,
   nicknames,
   roomAlias,
   colors,
@@ -15,6 +31,7 @@ import {
   reactions,
   packPose,
   validID,
+  cleanText,
 } from '../src/together/protocol.js'
 import { puzzles, press, solved } from '../src/rules/stack.js'
 
@@ -45,7 +62,10 @@ function member(p) {
   return { id: p.id, slot: p.slot, look: p.look, quiet: p.quiet }
 }
 // No resume tickets, room key, review queue or private text on the wire.
-export function snapshot(s, wall = Date.now()) {
+// While a round hides people, `viewer` says whose snapshot this is; without
+// one, nobody's hiding place is in it.
+export function snapshot(s, wall = Date.now(), viewer) {
+  const secret = secretRound(s)
   return {
     type: 'state',
     revision: s.revision,
@@ -56,12 +76,16 @@ export function snapshot(s, wall = Date.now()) {
     meeting: s.meeting ?? null,
     carts: s.carts,
     game: s.game,
-    players: s.players.map((p) => ({
-      ...member(p),
-      alias: p.alias,
-      away: !!p.until,
-      pose: p.until ? null : p.pose,
-    })),
+    tour: s.tour ?? null,
+    race: s.race ?? null,
+    hide: publicRound(s.hide),
+    players: s.players.map((p) => {
+      const known = { ...member(p), alias: p.alias, away: !!p.until, pose: p.until ? null : p.pose }
+      // Screens that know nothing of the game show a hidden player as away.
+      return !secret || shows(s, viewer, p)
+        ? known
+        : { ...known, away: true, pose: null, hidden: true }
+    }),
   }
 }
 // Save only lifecycle changes, parked carts and game progress. Latest
@@ -79,6 +103,8 @@ export function persist(s, wall = Date.now()) {
       token: p.token,
       owner: p.owner,
       arrived: p.arrived,
+      // A round's player keeps their spot, so a return is not a way to jump.
+      ...(playing(s, p.id) && { pose: p.pose }),
     })),
   }
 }
@@ -95,10 +121,14 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   } = p
   return {
+    tagAt: p.tagAt,
+    hidAt: p.hidAt,
     frames: p.frames,
+    watch: p.watch,
     command: p.command,
     exiting: p.exiting,
     alias: p.alias,
@@ -114,6 +144,7 @@ export function attachment(p) {
     seq,
     lastMove,
     credit,
+    owed,
     recovered,
   }
 }
@@ -130,6 +161,9 @@ export function restore(s, active, now) {
   s.world ??= createWorld(now)
   // A saved world takes on the collision rules of the room now serving it.
   s.world.motion.rules = rules
+  // A world saved before there was soccer still shares its balls.
+  s.world.soccer ??= newMatch()
+  s.world.football ??= null
   s.revision ??= 0
   s.elapsed ??= 0
   if (active.length) wake(s, now)
@@ -145,6 +179,8 @@ export function restore(s, active, now) {
   }
   for (const p of s.players) if (!p.until && !active.some((v) => v?.id === p.id)) leave(s, p, now)
   for (const c of s.carts) if (c.passenger) copyDriver(s, c)
+  // After the dropped have given up their slots, so none is asked to take.
+  resumeMatch(s, roomNow(s, now))
   prune(s, now)
   if (!s.players.some((p) => !p.until)) s.expiresAt ??= checkpoint + retention
   return s
@@ -164,6 +200,14 @@ export function prune(s, now) {
     if (lapsed(p, now)) releaseBuddy(s.world.motion, p.id, roomNow(s, now))
   }
   designate(s, now)
+  settle(s, now)
+}
+// Drop what a tour or phone kept about anyone who has lost their place.
+function forget(s) {
+  keepTour(s)
+  keepPhone(s)
+  keepRace(s)
+  keepHide(s)
 }
 // A full room takes the seat of whoever has been away the longest.
 function reclaim(s, now) {
@@ -172,6 +216,7 @@ function reclaim(s, now) {
   releaseWorld(s, gone, roomNow(s, now), true)
   s.players = s.players.filter((p) => p !== gone)
   designate(s, now)
+  forget(s)
 }
 export function enter(s, key, token, now, owner = false) {
   if (!validID(key) || key !== s.key) return
@@ -180,9 +225,15 @@ export function enter(s, key, token, now, owner = false) {
     const p = s.players.find((p) => p.token === token)
     if (!p?.until) return
     p.until = 0
+    // The new link holds nothing of who was where.
+    blank(s, p.id)
     wake(s, now)
-    if (p.owner) s.host = p.id
-    else designate(s, now)
+    if (p.owner) {
+      // A private draft goes only to the host it was submitted to.
+      if (s.host !== p.id) for (const other of s.players) other.pending = null
+      s.host = p.id
+    } else designate(s, now)
+    settle(s, now)
     return p
   }
   if (owner && s.players.some((a) => a.owner && !a.until)) return
@@ -205,7 +256,14 @@ export function enter(s, key, token, now, owner = false) {
     s.host ??= p.id
     designate(s, now)
   }
+  settle(s, now)
   return p
+}
+// Whoever came or went, tours and phones must not keep a place that is gone.
+function settle(s, now) {
+  forget(s)
+  passTour(s, (leader) => lapsed(leader, now))
+  passRace(s, (opener) => lapsed(opener, now))
 }
 function park(cart, pose) {
   cart.x = pose.x
@@ -217,17 +275,12 @@ function copyDriver(s, c) {
   const guest = s.players.find((p) => p.id === c.passenger)
   if (driver?.pose && guest) guest.pose = { ...driver.pose }
 }
-function disembark(s, id) {
-  const cart = s.carts.find((c) => c.driver === id || c.passenger === id)
-  if (!cart) return false
-  for (const p of s.players) if (p.id === id || p.id === cart.passenger) p.exiting = true
-  if (cart.driver === id) cart.driver = null
-  cart.passenger = null
-  return true
-}
 export function leave(s, p, now, explicit = false) {
   disembark(s, p.id)
   releaseWorld(s, p, roomNow(s, now), explicit)
+  // A new link says again whether it shows matches.
+  delete p.watch
+  blank(s, p.id)
   // A private draft goes only to the host it was submitted to.
   const withdrawn = []
   if (s.host === p.id)
@@ -239,25 +292,37 @@ export function leave(s, p, now, explicit = false) {
   if (explicit) {
     s.players = s.players.filter((x) => x.id !== p.id)
     designate(s, now)
+    forget(s)
   } else p.until = now + hold
   if (!s.players.some((a) => !a.until)) sleep(s, now)
   return withdrawn
 }
 
+// Who hears a line or sees an emote. A round's players hear nothing: it could
+// say where someone is.
+const audience = (s, p) =>
+  s.players.filter((v) => !v.until && !playing(s, v.id) && nearby(p.pose, v.pose)).map((v) => v.id)
+
 function publish(s, p, text) {
-  const to = s.players.filter((v) => !v.until && nearby(p.pose, v.pose)).map((v) => v.id)
-  return { event: { type: 'message', id: p.id, text }, to }
+  return { event: { type: 'message', id: p.id, text }, to: audience(s, p) }
 }
 
 const changed = { save: true }
 export function handle(s, p, msg, now) {
   if (!p || p.until || !s.players.includes(p) || !msg || typeof msg.type !== 'string') return
   if (msg.command !== undefined) {
-    if (!Number.isSafeInteger(msg.command) || msg.command <= (p.command ?? 0)) return
+    if (!Number.isSafeInteger(msg.command) || msg.command <= (p.command ?? 0)) {
+      // The refusal is still answered with a snapshot, so it is not free.
+      p.budget = Math.max(0, (p.budget ?? 26) - 1)
+      return
+    }
     p.command = msg.command
   }
   // A rider can always release a seat. Once empty this operation is a no-op.
   if (msg.type === 'park') return disembark(s, p.id) ? changed : undefined
+  // Kicks and tackles in a match have their own allowance.
+  if (msg.type === 'match' && msg.action === 'act')
+    return playing(s, p.id) ? undefined : actCommand(s, p, msg, now, roomNow(s, now))
   // Count other commands, including messages rejected below.
   p.budget = Math.min(26, (p.budget ?? 26) + Math.max(0, now - (p.refill ?? now)) * 0.018)
   p.refill = now
@@ -271,7 +336,26 @@ export function handle(s, p, msg, now) {
     ['object', 'buddy', 'talk', 'board', 'check', 'activity', 'press', 'next', 'ball'].includes(msg.type)
   )
     return
+  const answer = forbidden(s, p, msg)
+  if (answer !== false) return answer
   switch (msg.type) {
+    case 'hide':
+      return hideCommand(s, p, msg, t)
+    case 'match':
+      return matchCommand(s, p, msg, t)
+    case 'tour':
+      if (!tourCommand(s, p, msg)) return
+      // Someone joining may be the first here since the guide lapsed.
+      settle(s, now)
+      return changed
+    case 'phone':
+      return phoneCommand(s, p, msg, now)
+    case 'race':
+      if (!raceCommand(s, p, msg, t)) return
+      settle(s, now)
+      return changed
+    case 'heading':
+      return headingCommand(s, p, msg) ? changed : undefined
     case 'buddy':
     case 'talk':
     case 'environment':
@@ -293,10 +377,20 @@ export function handle(s, p, msg, now) {
     case 'teleport': {
       if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
       p.seq = msg.seq
-      const pose = teammateLanding(s, p, target, t)
+      // An older visitor may have selected this teammate before they
+      // entered a floor that the visitor's copy of campus cannot load.
+      const room = target?.pose?.room
+      const flag = surveyFor(room)
+      const unavailable = (flag && msg[flag] !== true) ||
+        (room === '057' && target.pose.z > diningLimit && msg.extendedVisits !== true)
+      // A round's players neither jump nor are jumped to.
+      const pose =
+        unavailable || playing(s, p.id) || playing(s, target?.id) ? null : teammateLanding(s, p, target, t)
       if (!pose) return { event: { type: 'teleportError', seq: msg.seq }, to: [p.id] }
       p.pose = pose
       p.arrived = undefined
+      noteJump(s, p, t)
+      raceMoved(s, p, { jumped: true })
       return {
         event: { type: 'move', id: p.id, pose, jump: true, teleport: msg.seq },
         world: activityJump(s, p, t),
@@ -305,6 +399,14 @@ export function handle(s, p, msg, now) {
     case 'move': {
       let pose = packPose(msg.pose)
       if (!pose || s.carts.some((c) => c.passenger === p.id)) return
+      if (playing(s, p.id)) {
+        // In a round a claimed jump is just another step.
+        if (roundStep(s, p, pose, t))
+          return { event: { type: 'move', id: p.id, pose: p.pose, jump: false }, except: p.id }
+        return p.pose
+          ? { event: { type: 'correct', seq: msg.seq, pose: p.pose }, to: [p.id] }
+          : undefined
+      }
       const cart = s.carts.find((c) => c.driver === p.id)
       const was = p.pose
       const jump = msg.jump === true
@@ -318,7 +420,7 @@ export function handle(s, p, msg, now) {
         )
           return { event: { type: 'correct', seq: msg.seq, pose: p.pose }, to: [p.id] }
       }
-      const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump)
+      const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump, msg.via)
       if (!result?.pose)
         return was ? { event: { type: 'correct', seq: msg.seq, pose: was }, to: [p.id] } : undefined
       if (result.pose.room && was && !was.room) {
@@ -326,9 +428,12 @@ export function handle(s, p, msg, now) {
           if (buddy?.owner === p.id) buddy.goal = { x: was.x, z: was.z }
       }
       pose = p.pose = result.pose
+      if (jump || !was || was.room !== pose.room) noteJump(s, p, t)
       if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
       const jumped = jump || result.jump || !was || was.room !== pose.room
+      // A change of mount is a `jump` to the movement code, not to a race.
+      raceMoved(s, p, { jumped: jump || !was || was.room !== pose.room, pose })
       const cancelled = jumped && activityJump(s, p, t)
       if (s.game?.name === 'relay') {
         const stop = course[s.game.stamps.length]
@@ -422,6 +527,7 @@ export function handle(s, p, msg, now) {
       } else return
       p.exiting = false
       p.arrived = undefined
+      raceBoarded(s, p)
       return changed
     }
     case 'emote':
@@ -430,23 +536,19 @@ export function handle(s, p, msg, now) {
       if (msg.type === 'emote') {
         if (!index(reactions, msg.index) || p.reactionAt > now) return
         p.reactionAt = now + 1400
-        return {
-          event: { type: 'emote', id: p.id, index: msg.index },
-          to: s.players.filter((v) => !v.until && nearby(p.pose, v.pose)).map((v) => v.id),
-        }
+        return { event: { type: 'emote', id: p.id, index: msg.index }, to: audience(s, p) }
       }
       if (p.chatAt > now) return
       p.chatAt = now + 2300
       if (index(phrases, msg.phrase)) return publish(s, p, phrases[msg.phrase])
-      if (typeof msg.text !== 'string') return
-      const text = msg.text.trim()
-      if (
-        !text ||
-        text.length > 100 ||
-        /[\p{Cc}\p{Cf}<>@]|:\/\/|www\.|(?:\d[ .-]*){7}/iu.test(text)
-      )
-        return
+      const text = cleanText(msg.text)
+      if (!text) return
       if (host) return publish(s, p, text)
+      if (playing(s, s.host))
+        return {
+          event: { type: 'notice', text: 'The host is playing hide-and-seek. Try after the round.' },
+          to: [p.id],
+        }
       if (p.pending?.expires > now || !s.players.some((v) => v.id === s.host && !v.until)) return
       const serial = crypto.randomUUID()
       p.pending = { serial, text, expires: now + 30000, pose: p.pose }

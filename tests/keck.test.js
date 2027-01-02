@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { grid } from './terrainFixture'
-import { stepIndex } from '../src/stairs'
-import { keckCourt } from '../src/keck'
+import { stepIndex } from '../src/gameplay/stairs'
+import { keckCourt } from '../src/world/keck/keck'
 
 const steps=stepIndex(),g=grid.elevation
 keckCourt({steps,tread:steps.add,box(){},cyl(){},shape(){}},g)

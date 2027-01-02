@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { parkedVehicle } from '../src/motorcourt'
+import { Batch } from '../src/engine/build'
+import { parkedVehicle } from '../src/world/grounds/motorcourt'
 
 const cars = [0, 1, 2].map((model) => parkedVehicle(Batch, model))
 

@@ -1,10 +1,13 @@
 // Run from the checkout with Node 24. Hooks live only in this temporary Vite
 // build. ROOT can be an archived revision with the same module boundaries.
 import { build, preview } from 'vite'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { pinWeather, reloadStart, frameSample, percent } from './realismTiming.mjs'
 import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { fieldOfView } from '../src/lens.js'
+import { fieldOfView } from '../src/engine/lens.js'
 
 const root = resolve(process.env.ROOT || '.')
 const run = process.argv[2] || 'current'
@@ -21,6 +24,14 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.RAIL_TRIALS === '1' || process.env.SEAT_TRIALS === '1') {
+      if (file.endsWith('/src/main.js'))
+        code = "import { checkArrivals, checkSeats } from '../scripts/rail-arrivals.mjs'\nObject.assign(window,{checkArrivals, checkSeats})\n" + code
+      if (file.endsWith('/src/gameplay/stairs.js'))
+        return code.replace('const [from, to] = railSpan', `
+          const [from, to] = railSpan
+          ;(window.railFlights ??= []).push({ x:x+dx*from, z:z+dz*from, dx,dz,width,centerRail,length:to-from })`)
+    }
     if (process.env.FLIGHT_TRIALS && file.endsWith('/src/main.js')) {
       const call = 'shadeFlight(cam.position,'
       if (!code.includes(call)) throw Error('Flight comparison hook is out of date')
@@ -30,23 +41,23 @@ const hooks = {
       // Compare the same instant, without a ripple advancing or a pool
       // reusing the first draw's reflection in the second draw.
       const hooks = [
-        ['/src/aquatics.js', 'performance.now() * 0.001', '36.0'],
-        ['/src/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
-        ['/src/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
+        ['/src/world/athletics/aquatics.js', 'performance.now() * 0.001', '36.0'],
+        ['/src/world/grounds/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
+        ['/src/engine/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
       ]
       for (const [name, anchor, value] of hooks) {
-        if (name === '/src/distance.js' && process.env.PANE_TRIALS !== 'walkers') continue
+        if (name === '/src/engine/distance.js' && process.env.PANE_TRIALS !== 'walkers') continue
         if (!file.endsWith(name)) continue
         if (!code.includes(anchor)) throw Error('Walker comparison hook is out of date in ' + name)
         return code.replace(anchor, value)
       }
     }
-    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
+    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/world/browne/browneFinishes.js')) {
       const anchor = 'if (frustum.intersectsBox(tiles))'
       if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
       return code.replace(anchor, 'if (window.qa?.fullWindow || frustum.intersectsBox(tiles))')
     }
-    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
+    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/gameplay/diningCrowd.js')) {
       // Keep off-camera shadow casters in the offline lighting study. For
       // the comparison, the first draw is always the whole dining room.
       const anchor = '  return (day, cam) => {'
@@ -57,7 +68,7 @@ const hooks = {
         : 'window.qa?.exporting'
       return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
     }
-    if (['1','library'].includes(process.env.PANE_TRIALS) && file.endsWith('/src/windowClip.js')) {
+    if (['1','library'].includes(process.env.PANE_TRIALS) && file.endsWith('/src/engine/windowClip.js')) {
       // Reproduce the original whole-wall test in the same animation frame.
       const anchor = '    bounds.makeEmpty()'
       if (!code.includes(anchor)) throw Error('Window reference hook is out of date')
@@ -68,22 +79,32 @@ const hooks = {
         }
         bounds.makeEmpty()`)
     }
-    if (file.endsWith('/src/heights.js')) {
+    if (file.endsWith('/src/engine/heights.js')) {
       return code
         .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
         .replace('return unpackHeights(new Uint8Array(buf))',
           "{ const relief = unpackHeights(new Uint8Array(buf)); performance.mark('height-decoded'); return relief }")
     }
-    if (file.endsWith('/src/surfaceBake.js')) {
+    if (file.endsWith('/src/materials/surfaceBake.js')) {
       return code.replace('pending.get(data.kind)', `
         for (const [event, time] of Object.entries(data.timing ?? {}))
           performance.mark(data.kind + '-raster-' + event, {startTime: time - performance.timeOrigin})
         pending.get(data.kind)`).replace('map.image.data = pixels ?? fallback()',
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
-    if (file.endsWith('/src/build.js')) {
+    if (file.endsWith('/src/engine/build.js')) {
+      if (process.env.OLIVE_PROBE === '1') {
+        const anchor = 'let canopy = tree(batch, k, rnd, false, forked, variant)'
+        if (!code.includes(anchor)) throw Error('Olive crown fixture is out of date')
+        code = code.replace(anchor, 'const oliveSeed = seed; '+anchor+`
+          if (forked === 'olive' && k === 3) {
+            const g = canopy.geometry.attributes
+            window.oliveProbe = { oliveSeed, positions: [...g.position.array], normals: [...g.normal.array],
+              texture: canopy.material.map.image.toDataURL() }
+          }`)
+      }
       if (process.env.BAKE_TREES === '1') {
-        code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
+        code = "import { bakeTreeSites } from '../../scripts/bake-tree-sites.js'\n" +
           code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
       }
       // Keep profiling marks out of the shipped renderer. Alternate source
@@ -114,33 +135,33 @@ const hooks = {
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
-    if (process.env.CAT_TREES && file.endsWith('/src/build.js')) {
+    if (process.env.CAT_TREES && file.endsWith('/src/engine/build.js')) {
       return code.replace("const trunk = mat.clone()","window.treeLog=[]; const trunk = mat.clone()")
         .replace("inst.setMatrixAt(i, obj.matrix)", "window.treeLog.push([x,z,h,k,spread,forked,seed]);inst.setMatrixAt(i, obj.matrix)")
     }
-    if (process.env.AUDIT === '1' && file.endsWith('/src/contacts.js')) {
+    if (process.env.AUDIT === '1' && file.endsWith('/src/gameplay/contacts.js')) {
       // Keep the diagnostic footprint in the isolated test bundle.
       return code.replace(/function hits\([\s\S]*?\n  }/, (method) =>
         method.replaceAll(') return true', ') { hits.last = shape; return true }'),
       )
     }
-    if (process.env.LILY_TRIALS && file.endsWith('/src/relief.js'))
+    if (process.env.LILY_TRIALS && file.endsWith('/src/world/grounds/relief.js'))
       return code
         .replace('if (pads) return eye.y', 'if (pads) return scene.userData.qaMirror !== false && eye.y')
         .replace('render.call(this, renderer, scene, cam, ...rest)', (call) =>
           call + '; if (this.material.uniforms.pads && window.qa?.record && qa.stats.length>=20) qa.views++',
         )
-    if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
+    if (process.env.TRIALS === '1' && file.endsWith('/src/world/grounds/relief.js'))
       return code.replace(
         'const enabled = renderer.shadowMap.enabled &&',
         'const enabled = scene.userData.qaMirror !== false &&',
       )
-    if (process.env.FLOOR_TIMING && file.endsWith('/src/roomKit.js'))
+    if (process.env.FLOOR_TIMING && file.endsWith('/src/interiors/roomKit.js'))
       return code.replace(
         'const [reflectionWidth, reflectionHeight]',
         'scene.userData.floor = { widthPx, heightPx, shadows: contacts.length }; const [reflectionWidth, reflectionHeight]',
       )
-    if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
+    if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors/interiors.js'))
       return code.replace(/export function interior\(room[^)]*\) \{/, (header) => `
         ${header}
           const count = (window.interiorBuilds ??= {})
@@ -148,9 +169,9 @@ const hooks = {
         `)
     if (process.env.SKIP_GPU_WARMUP === '1') {
       // Allow comparison with builds before the view compiler was added.
-      const warm = file.endsWith('/src/cafeView.js')
+      const warm = file.endsWith('/src/interiors/cafeView.js')
         ? /slot\.current\.warm\(renderer\)/
-        : file.endsWith('/src/roomCache.js')
+        : file.endsWith('/src/interiors/roomCache.js')
           ? /room\.warm\?\.\(renderer(?:, prepareModel)?\)/
           : null
       if (warm) {
@@ -158,7 +179,7 @@ const hooks = {
         return code.replace(warm, 'undefined')
       }
     }
-    if (process.env.GYM_WALK && file.endsWith('/src/braunGym.js')) {
+    if (process.env.GYM_WALK && file.endsWith('/src/world/braun/braunGym.js')) {
       for (const [mark, line] of Object.entries({
         start: '  const kit = roomKit(315)',
         structure: '  const net = baskets(kit)',
@@ -173,12 +194,12 @@ const hooks = {
           const count = (window.interiorBuilds ??= {})
           count['003'] = (count['003'] || 0) + 1
         `)
-    if (file.endsWith('/src/places.js'))
+    if (file.endsWith('/src/map/places.js'))
       return code.replace(
         '    browse,',
         '    get point(){return here}, get current(){return room || court}, browse,',
       ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
-    if (file.endsWith('/src/build.js')) return code
+    if (file.endsWith('/src/engine/build.js')) return code
     if (file.endsWith('/src/main.js')) {
       if (process.env.ROUTE_TRIALS === '1') {
         code += `
@@ -186,20 +207,20 @@ const hooks = {
           import { approaches } from './wayfinding/approaches'
           import { indoorTarget,roomPath } from './wayfinding/indoors'
           import { engine } from './wayfinding/engine'
-          import { catalog,nearby as nearRoom } from './interiors'
-          const roomsByDoor=catalog(data.roomFootprints,data.visits)
+          import { catalog as roomCatalog,nearby as nearRoom } from './interiors/interiors'
+          const roomsByDoor=roomCatalog(data.roomFootprints,data.visits)
           Object.assign(qa, {journey,clearance,approaches,engine,bikeBlocked,indoorTarget,roomPath,navigation,
             roomAt:(x,z)=>{const r=nearRoom(roomsByDoor,{x,z});return r && [r.code,r.name]},
             walkBlocked:(x,z)=>obstruction(buildingAt,wet,ground,x,z)||fleet.parked(x,z,.22)})
         `
       }
-      return code
+      return pinWeather(code)
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
         .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
         .replace(
-          'mountains(scene, terrain)',
-          "performance.mark('routes-built'); mountains(scene, terrain)",
+          'mountains(scene, terrain, ground.edge)',
+          "performance.mark('routes-built'); mountains(scene, terrain, ground.edge)",
         )
         .replace(
           'frame(last)',
@@ -211,7 +232,6 @@ const hooks = {
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
-        .replace('weather.step(now,', 'weather.step(qa.weatherAt ?? now,')
         .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
         .replace('dt = Math.min(0.16, delta)', 'dt = (qa.record || qa.driving) ? 1/60 : Math.min(0.16, delta)')
         .replace(
@@ -282,7 +302,7 @@ const rasterTiming = {
   name: 'surface-worker-timing',
   enforce: 'pre',
   transform(code,file) {
-    if (file.endsWith('/src/surfaceWorker.js')) return code
+    if (file.endsWith('/src/materials/surfaceWorker.js')) return code
       .replace('const pixels =', 'const begin = performance.timeOrigin + performance.now(); const pixels =')
       .replace('kind: data.kind, pixels', 'kind: data.kind, pixels, timing:{begin, end: performance.timeOrigin + performance.now()}')
   },
@@ -559,7 +579,7 @@ async function capture() {
   await shot('espresso')
   await pose(2.65, -4.7, Math.PI, -0.337)
   await shot('pastries')
-  await pose(-2.54, 3.775, 1.202, -0.071)
+  await pose(-2.54, 4.26, 1.202, -0.071)
   await shot('front-counter')
   await pose(0.18, 1.19, Math.PI / 2, -0.23)
   await shot('pickup')
@@ -597,6 +617,34 @@ async function capture() {
   await shot('returned')
   await go('inside-052')
   await shot('browne')
+}
+// Phase-matched samples of a sideways pass. Store the camera for each
+// exposure so comparisons can reject different framing or clock settings.
+async function motionGallery() {
+  await page.evaluate(() => { qa.photoMode(true); qa.weatherAt = 14850 })
+  await page.addStyleTag({ content:'#hud {display:none !important}' })
+  for (const [name,x,z,yaw,pitch,alt] of [
+    ['olive',151,91.9,1.57,.2,1.65],
+    ['olive-near',155,92,1.09,.44,1.68],
+    ['fairchild',76,33,-2.9,-.23,1.75],
+    ['alley',93,-75.5,1.57,-.16,1.72],
+    ['lane',-110,198,0,-.22,1.7],
+    ['landing',116,21.1,1.57,-.18,1.65],
+  ]) {
+    await outdoor(x,z,yaw,pitch,alt)
+    await shot(name)
+  }
+  for (const [name,x,z,yaw,pitch,alt] of [
+    ['steele',96.9,-72.7,0,.12,1.72],
+    ['glass',106,86,Math.PI,-.05,13],
+    ['crown',174,92,1.57,.25,2.2],
+  ]) {
+    for (let j=0;j<12;j++) {
+      const move=(j-5.5)*.19
+      await outdoor(x+Math.cos(yaw)*move,z+Math.sin(yaw)*move,yaw,pitch,alt)
+      await shot(name+'-'+String(j).padStart(2,'0'))
+    }
+  }
 }
 async function gradeGallery() {
   await page.evaluate(() => qa.photoMode(true))
@@ -2589,11 +2637,16 @@ async function serviceRides() {
     await writeFile(dir + '/service-motion.json', JSON.stringify({ paths, log }, null, 2))
     return p
   }
-  // A bicycle and pedestrian must both stop short of the service ramp.
-  for (const mode of [0, 2]) {
-    await start(-210.22, 388.43, Math.PI, mode)
-    const p = await drive('w', mode ? 31 : 61, 'rail-' + mode)
-    if (p.z >= 392 || p.z < 390.44) throw Error('Missed gym railing ' + JSON.stringify(p))
+  // Test both short returns at the surveyed rail line. The old test
+  // assumed a single guard almost half a metre farther into the street.
+  for (const [x,z] of [[-210.22,392.48],[-202.13,392.47]]) for (const mode of [0, 2]) {
+    await start(x, 388.43, Math.PI, mode)
+    const p = await drive('w', mode ? 31 : 61, 'rail-' + x + '-' + mode)
+    // Front axle plus tyre, or a pedestrian radius. Allow the half
+    // bar width, one movement step and 2 cm of survey uncertainty.
+    const gap = z - p.z - (mode ? .598 + .365 : .22)
+    if (Math.abs(p.x-x)>.02 || gap < .003 || gap > .165)
+      throw Error('Missed gym railing ' + JSON.stringify({x,z,mode,gap,p}))
   }
   await start(-231, 368, 0, 1, 0.33, 3.83)
   const up = await drive('Space', 21, 'soffit')
@@ -3234,9 +3287,6 @@ async function hallGallery() {
   await page.keyboard.press('Escape')
   await shot('hall-return')
 }
-function percent(values, p) {
-  return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
-}
 async function hold(key, limit, start, cruising = false) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
@@ -3278,44 +3328,6 @@ async function sample(key, frames = 150) {
   return frameSample((await hold(key, frames + 20, undefined, key === 'w')).slice(20), key)
 }
 
-function frameSample(data, key) {
-  const frames = data.length
-  const painted = data.filter((x) => x[2] > 0)
-  if (painted.length < 0.95 * frames)
-    throw Error('Too few active frames in ' + key + ': ' + painted.length)
-  const gpu = painted.filter((x) => x[4] > 0).map((x) => x[4])
-  const delta = data
-    .slice(1)
-    .map(([t, , calls], i) => (calls ? Math.round((t - data[i][0]) * 10) / 10 : null))
-    .filter((v) => v !== null)
-  return {
-    frames: data.length,
-    painted: painted.length,
-    p50: percent(delta, 0.5),
-    p95: percent(delta, 0.95),
-    p99: percent(delta, 0.99),
-    over33: delta.filter((v) => v > 33.5).length,
-    over50: delta.filter(v => v > 50).length,
-    over100: delta.filter(v => v > 100).length,
-    gpuSamples: gpu.length,
-    gpu95: gpu.length ? Math.round(percent(gpu, 0.95) * 10) / 10 : null,
-    cpu95:
-      Math.round(
-        percent(
-          painted.map((x) => x[1]),
-          0.95,
-        ) * 10,
-      ) / 10,
-    draws: percent(
-      painted.map((x) => x[2]),
-      0.5,
-    ),
-    triangles: percent(
-      painted.map((x) => x[3]),
-      0.5,
-    ),
-  }
-}
 // Optional, separate retained-heap pass. A forced GC belongs outside
 // every frame-time and transition window on this page.
 async function retained() {
@@ -3466,8 +3478,9 @@ async function roomTrials(report) {
   }
 }
 
+let openingHash
 async function start(reload = false) {
-  if (reload) await page.reload()
+  if (reload) await reloadStart(page, openingHash)
   else {
     // Start outside the dining district so a room visit exercises cold entry.
     const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
@@ -3475,6 +3488,7 @@ async function start(reload = false) {
     const hash = process.env.PARKING_PASS === '1' ? '#carts' :
       process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
+    openingHash = hash
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -4502,7 +4516,18 @@ try {
     const session = await page.context().newCDPSession(page)
     await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
   }
+  const git = (...args) => execFileSync('git', ['-C',root,...args], {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
+  let revision, modified
+  try {
+    if (git('rev-parse', '--show-toplevel') === root) {
+      revision = git('rev-parse','HEAD')
+      modified = Boolean(git('status','--porcelain'))
+    }
+  } catch { /* Archived builds have no Git metadata. */ }
   const report = {
+    runId: randomUUID(), revision, modified,
+    scenario: 'campus-v2',
+    scale: await page.evaluate(() => devicePixelRatio),
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
     cpuRate,
@@ -4513,6 +4538,23 @@ try {
     browser: browser.version(),
     cold: await start(),
     errors,
+  }
+  if (process.env.OLIVE_PROBE === '1')
+    await writeFile(dir+'/olive-probe.json', JSON.stringify(await page.evaluate(() => window.oliveProbe)))
+  for (const key of ['rails', 'seats']) {
+    const seats = key === 'seats'
+    if (process.env[seats ? 'SEAT_TRIALS' : 'RAIL_TRIALS'] !== '1') continue
+    const result = await page.evaluate(seats =>
+      seats ? window.checkSeats(window.qa) : window.checkArrivals(window.qa, window.railFlights), seats)
+    report[key] = result
+    const log = dir + '/' + key + '.json'
+    await writeFile(log, JSON.stringify(result, null, 2))
+    for (const group of [result.walking, result.flying, ...(seats ? [result.seated] : [])]) {
+      const { examples, ...counts } = group
+      console.log(key + ' arrivals', counts)
+      if (!group.tested || group.blocked || group.missing || group.altitude || group.separation)
+        throw Error('Check ' + key + ' arrivals in ' + log)
+    }
   }
   if (process.env.ROUTE_TRIALS === '1') {
     const { routeTrials } = await import('./route-trials.mjs')
@@ -4578,6 +4620,9 @@ try {
     }
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
+  } else if (process.env.ROOM_TRIALS === 'returns') {
+    const { roomReturns } = await import('./room-returns.mjs')
+    report.returns = await roomReturns({ page, go, settle, memory, retained })
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {
@@ -4598,7 +4643,7 @@ try {
     const startTime = performance.now()
     report.rounds = []
     do {
-      const round = {}
+      const round = { index: report.rounds.length + 1 }
       await bench(round)
       report.rounds.push(round)
       await writeFile(dir + '/rounds.json', JSON.stringify(report.rounds))
@@ -4663,6 +4708,7 @@ try {
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'parking') await parkingGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
+    else if (process.env.SCENES === 'motion') await motionGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()
     else if (process.env.SCENES === 'browne') await browneGallery()

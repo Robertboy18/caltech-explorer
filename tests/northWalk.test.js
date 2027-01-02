@@ -1,11 +1,11 @@
 import data from '../public/data/campus.json'
 import { expect, test } from 'vitest'
 import { grid } from './terrainFixture'
-import { stepIndex } from '../src/stairs'
-import { occupied } from '../src/geo'
-import { passage, northWalk, northWalkBarrier } from '../src/chen'
-import { hallArcades, hallBarrier } from '../src/hallArcades'
-import { galleryOpen } from '../src/labCourt'
+import { stepIndex } from '../src/gameplay/stairs'
+import { occupied } from '../src/gameplay/geo'
+import { passage, northWalk, northWalkBarrier } from '../src/world/chen/chen'
+import { hallArcades, hallBarrier } from '../src/world/hall/hallArcades'
+import { galleryOpen } from '../src/world/other/labCourt'
 
 test('Chen crossing stays level over the light well with two glass guards', () => {
   const steps = stepIndex(),

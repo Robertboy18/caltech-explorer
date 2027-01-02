@@ -1,8 +1,8 @@
 import { test, expect, vi } from 'vitest'
-import { move } from '../src/geo'
-import { ramoDoors } from '../src/ramoPlan'
-import { housePlan } from '../src/ramoHouse'
-import { interior } from '../src/interiors'
+import { move } from '../src/gameplay/geo'
+import { ramoDoors } from '../src/world/baxter/ramoPlan'
+import { housePlan } from '../src/world/baxter/ramoHouse'
+import { interior } from '../src/interiors/interiors'
 import { Raycaster, Vector3 } from 'three'
 
 test('Ramo keeps the asymmetric seat numbering in the illustrated plan', () => {

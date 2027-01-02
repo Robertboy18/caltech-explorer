@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import { colors, displayName } from './protocol'
-import { atlasLabels, atlasPositions, clusters, mapPoint } from '../mapPins'
+import { atlasLabels, atlasPositions, clusters, mapPoint } from '../map/mapPins'
+import { hide } from '../gameplay/hide/index.js'
 
 export { atlasPositions, clusters, mapPoint }
 
@@ -266,7 +267,21 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     atlas?.remove()
     atlas = view = undefined
   }
+  // While a round is on, nothing says where anyone is: no pins, bearings,
+  // map dots or teleport menu.
+  function conceal() {
+    dismiss()
+    if (!atlas && !mini && !hud && !compass) return
+    for (const root of [atlas, mini]) root?.parentElement?.querySelector('.meeting-pin')?.remove()
+    const parent = atlas?.parentElement
+    for (const root of [atlas, mini, hud, compass]) root?.remove()
+    if (parent?.isConnected) atlasLabels(parent)
+    atlas = mini = hud = compass = undefined
+    layout = ''
+    guide.clearForPlayers([])
+  }
   function refresh() {
+    if (hide.restricted()) return conceal()
     // A queued movement frame can run after dialog.close() but before its
     // close event. Remove the pins before dropping the layer reference.
     if (!view?.canvas.isConnected || !view.canvas.closest('dialog[open]')) return closeMap()
@@ -336,6 +351,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
       refresh()
     },
     tick(now, me) {
+      if (hide.restricted()) return conceal()
       if (!me || (!players.length && !meeting)) return
 
       const width = innerWidth,
@@ -355,7 +371,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
         nextLayout = now + 200
         controls = Array.from(
           document.querySelectorAll(
-            '#brand, #mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym',
+            '#brand, #mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym, #matchBoard, #matchCorner, #matchInvite, #matchPad',
           ),
           (el) => el.getBoundingClientRect(),
         ).filter((r) => r.width && r.height)

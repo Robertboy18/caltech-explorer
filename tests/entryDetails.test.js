@@ -1,13 +1,13 @@
-import { snubCube } from '../src/beckmanCourt'
-import { frontageBarrier } from '../src/roadFronts'
-import { wilsonRim, wilsonWall } from '../src/resnickPlan'
+import { snubCube } from '../src/world/beckman/beckmanCourt'
+import { frontageBarrier } from '../src/world/grounds/roadFronts'
+import { wilsonRim, wilsonWall } from '../src/world/resnick/resnickPlan'
 import { test, expect } from 'vitest'
 import { grid } from './terrainFixture'
-import { stepIndex } from '../src/stairs'
-import { wilsonSteps } from '../src/resnick'
-import { chen } from '../src/chen'
-import { watsonObstacle } from '../src/watson'
-import { lawnFront } from '../src/institute'
+import { stepIndex } from '../src/gameplay/stairs'
+import { wilsonSteps } from '../src/world/resnick/resnick'
+import { chen } from '../src/world/chen/chen'
+import { watsonObstacle } from '../src/world/watson/watson'
+import { lawnFront } from '../src/world/beckman/institute'
 
 test('Chen and Resnick steps meet their raised landings across the new flights', () => {
   const steps = stepIndex()
@@ -33,11 +33,15 @@ test('Watson glass and posts bound open sheltered walks', () => {
     [71.5, -148],
     [87.5, -146.75],
     [71.5, -165],
-    [68.85, -143.98],
-    [78.4, -143.98],
+    [65.52, -139.18],
+    [72.87, -139.18],
+    [81, -139.18],
+    [88.64, -139.18],
   ])
     expect(watsonObstacle(x, z, 0, 0.22)).toBe(true)
   for (const [x, z] of [
+    [68.85, -143.98],
+    [78.4, -143.98],
     [70, -155],
     [75, -145],
     [88, -145],
@@ -94,7 +98,7 @@ test('the Wilson sign clears the stairs and the Del Mar wall returns to Chen', (
 })
 
 test('both Beckman stairs split onto walkable east and west runs', async () => {
-  const { courtSteps } = await import('../src/beckmanCourt')
+  const { courtSteps } = await import('../src/world/beckman/beckmanCourt')
   const base = grid.elevation(-131, -166.1)
   for (const dir of [-1, 1]) {
     const steps = stepIndex()

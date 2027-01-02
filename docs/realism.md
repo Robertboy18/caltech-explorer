@@ -18,7 +18,7 @@ Reviewed on December 18, 2026. The references show the public café and student 
 
 The model centers the door locally at x = 0, z = 5.38 m. Subtract local x and z from campus (130.2, 30.93) for the outdoor position. The counter footprint of 4.2 × 5.8 m fits the reported area. Aspect ratio, room divisions, staff positions, case contents, signs, furniture counts, stair reveal and courtyard scenery are estimates. Small prints represent the rotating display. Private spaces are omitted. Simulated service takes a few seconds and does not place a real order.
 
-Open `#inside-051`. Follow the long counter past the espresso machine. Turn right at the red belts and face the two registers beside the pastry case. Press E and choose espresso or espresso with a croissant. Collect the order around the corner at the main counter. The December 18, 2026 visitor correction supersedes the opening layout for these stations. Case dimensions, register spacing, signs and the barista’s route and timing are estimates. `SCENES=counter VISUAL_ONLY=1 node scripts/realism.mjs counter` captures the handoff. Approach a chair on the long table's aisle side or a lounge seat and press E. Stand with E or move. Near the store, look for the black bookshelf and yellow donation box. Walk through either entrance or press Escape to return to the door you used. Start at `#red-door-patio` to try the silver doors.
+Open `#inside-051`. Follow the long counter past the espresso machine. Turn right at the red belts and face the two registers beside the pastry case. Press E and select from six categories or use a quick espresso order. Review the selections and collect the ticket around the corner at the main counter. T starts a short exchange with the person you face. N opens Nearby when another visitor is within chat range. The menu combines four privately supplied board photographs reviewed on December 31, 2026 with the modeled pastry case. Dates and seasonal overlap are uncertain. Options are grouped by item, and the simulator keeps all categories available throughout the day. Food uses the existing bag and beverages use the cup. The service animation is shared. At the glass storefront, choose **Enter Caltech Store** (`#inside-051-1`). Return through the glass to the café. The store link requires a compatible room server in shared play. The December 18, 2026 visitor correction supersedes the opening layout for these stations. Case dimensions, register spacing, signs and the barista’s route and timing are estimates. `SCENES=counter VISUAL_ONLY=1 node scripts/realism.mjs counter` captures the handoff. Approach a chair on the long table's aisle side or a lounge seat and press E. Stand with E or move. Near the store, look for the black bookshelf and yellow donation box. Walk through either entrance or press Escape to return to the door you used. Start at `#red-door-patio` to try the silver doors.
 
 ## Repeatable checks
 
@@ -42,11 +42,39 @@ Use `QUALITY=low`, `performance`, `balanced`, `high`, `maximum` or `auto` to sel
 
 For a longer flight, run `FLY_THROUGH=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs flyover`. The route flies 710 ticks north along x = 126 m at a starting altitude of 62 m, then turns for 210 ticks. Compare consecutive frame timestamps in `flight.json` including outliers. The fourth column counts submitted triangles across passes. The stills and geometry breakdown are captured after timing.
 
+### Maps and contact shadows
+
+Starting a walk in central campus can defer the Pasadena map until takeoff,
+an approach to the campus edge or an interior view that draws the city.
+The default unsaved overview requests the map during startup. When decoding
+finishes, the current view refreshes even if the camera has stopped. The
+offline service worker can still cache the same file in the background.
+See `tests/preload.spec.js` for cold entry and a delayed map response.
+
+Red Door bakes two single-channel light maps from the counter fixtures when
+the room opens. Their combined size is 336 KiB before mipmaps. Only the tops
+receive this shade. The existing instanced batches draw it without a decal
+pass. Bechtel uses the same support positions to paint chair and table feet
+into the room's floor texture. These approximations assume fixed furniture.
+Run `tests/fixtureShade.test.js` when changing furniture, appliance heights
+or counter layouts.
+
 ### Geometry and reflections
 
 Distant narrow panels retain the two broad faces with their original glass, color and night lighting. Small decorative parts drop out by distance to the tile bounds. The terrain and collision surfaces remain unchanged. The horizon is divided into independently culled sectors. Above 10 m, flying over Red Door or Cahill cancels queued interior work and hides cached furniture until descent.
 
 `PROFILE=1` captures the geometry counters in place of a timing run. The byte totals cover unique array buffers attached to the scene at that point. They exclude inactive alternative indices, textures, render targets, the driver and other application memory. Static positions retain 32-bit precision. Signed normalized 16-bit face normals and half-precision linear colors and lamp intensities preserve gradients and highlights. Distant small cylinders reuse eight sides of the original 24, with intact caps. One draw range per tile selects these or the full mesh. The changeover has a distance margin to avoid switching back and forth near a boundary. Water visibility bounds also constrain which trees and terrain tiles are needed for reflections.
+
+Maximum resolves finer leaves and building edges in nearby reflected windows.
+The filter measures the shorter distance across the wrap in the sky texture
+and blends back to the usual blur with distance. The distant shader and other
+quality levels keep their previous sampling. Check Broad's curved wall in a
+slow pan, then switch quality without leaving the scene. The sky strip is
+an approximation. It cannot reproduce every tree across the path.
+
+On a low flight through the Mall, the chase camera checks the arcade beams
+and pulls clear of broadleaf crowns. These camera limits do not turn leaves
+into barriers for pilots. Check both directions past the Hale memorial.
 
 ### Hameetman windows
 
@@ -60,13 +88,13 @@ Set `EXPORT_SCENE=1 VISUAL_ONLY=1` to save the counter composition, lights, mesh
 
 ## Caltech Hall, ninth floor
 
-Open `#inside-032`. The elevators are behind the wall on the right. Walk forward to the north-facing individual desks and press E at a chair. The eye moves to the desk with a view of campus. E or movement stands up. Turn back toward either elevator or press Escape to return outside.
+Open `#inside-032`. The elevators are behind the wall on the right. Walk forward to the north-facing individual desks and press E at a chair. The eye moves to the desk with a view of campus. E or movement stands up. In the south classroom you can also use eleven aisle chairs. Turn back toward either elevator or press Escape to return outside.
 
 Checked December 18, 2026. The [library floor plan](https://library.caltech.edu/ld.php?content_id=67021515) on the [Caltech Hall page](https://library.caltech.edu/locations/caltech-hall) establishes the central core, west elevators, east vending, southwest resource room and northern and southern study spaces. [The library's description](https://library.caltech.edu/about/accessibility/caltech-hall) locates the printer, stair access, movable screens, whiteboards and daylight on the north and south. The enclosed resource room and facilities are modeled only where seen from the public floor.
 
 [Library study photographs and equipment list](https://library.caltech.edu/locations/study) show navy study bays, wheeled seating, two north-side booths and a southern 40-seat conference area with 20 movable tables. Photo dates are uncertain. The model gives these images priority for furniture over [Thomas Guignard's July 2024 view](https://thomasguignard.photo/2024/07/20/caltech-hall-millikan-library/), which shows loose desks, the mountain skyline and five rounded windows per bay. The black suspended box, wall lettering and some loose equipment in the earlier photo are unconfirmed in the current layout.
 
-The diagram has no scale bar. Its proportions were fitted separately to the tower's 22 × 14.9 m model, preserving the core and circulation. The carpet is estimated 32.84 m above the building base from the existing exterior sill. Furniture positions, the display wall, movable partitions, shade heights, small notices, carpet pattern and light levels are estimates. The windows look into the actual simulation, with the exterior shell excluded from the eye camera while retained for sunlight. Distant mountains use the regional terrain model.
+The diagram has no scale bar. Its proportions were fitted separately to the tower's 22 × 14.9 m model, preserving the core and circulation. The ninth-floor sill is estimated at 37 m above the tower base. The carpet sits 0.85 m below it, at 36.15 m. Furniture positions, the display wall, movable partitions, shade heights, small notices, carpet pattern and light levels are estimates. The windows look into the actual simulation, with the exterior shell excluded from the eye camera while retained for sunlight. Distant mountains use the regional terrain model.
 
 Use `SCENES=hall VISUAL_ONLY=1` with the camera script for the desk, booths, classroom, elevator and reverse views. The gallery uses selected lenses for the comparison photos. Set `ROOM_TRIALS=1 SCENES=hall` to time first entry, two moving turns and ten return visits. Visit times in milliseconds run from the navigation request to CPU submission of a first matching frame. Compositor presentation and display latency are excluded.
 
@@ -80,6 +108,10 @@ On December 18, 2026, we compared the mesh with classified ground points in the 
 - At the Wilson drive beside Munger, mixed returns from the garage roof level and the sunken lane caused the pavement to climb sharply just before the gate. The revised profile descends 2.33 m over 21 m. The two lanes and retaining edges are visible from above. The grille, finishes, wall heights and divider are estimates. The garage stays closed.
 - The Gates Annex approach now meets the stair center. At Avery the centerline turns after the arcade and between the tables. The north Hameetman route skirts the raised landing. A rounded receptacle beside the garden replaces the row across the Browne junction, based on the supplied walk at 21:25.
 - Run `AUDIT=1 SCENES=grades node scripts/realism.mjs approaches` to reproduce the scan and views. The 1,052 imported paths include background streets, stairs, walls, and spurs to buildings. Sampling every 25 cm distinguishes a rider collision from a wheel or grade failure. `walking` and `crossings` in paths.json test the same straight approach and departure in each direction, by foot and bike respectively. Lateral offsets are in metres. This checks local clearance, without assuming turns are possible or that an entire route is open.
+
+### Beyond the terrain grid, December 31, 2026
+
+A strip follows the detailed grid perimeter and meets the 200 m valley mesh. The [Pasadena survey](pasadena.md) documents the 4 m land classes, distant silhouettes, night lighting and a correction to the Rio Hondo plain. Test with and without the optional classification image. A delayed download should leave the coarser valley visible.
 
 ## Lee F. Browne Dining Hall
 
@@ -133,6 +165,22 @@ The [2013 view of Baxter Hall](https://commons.wikimedia.org/wiki/File:Baxter_Ha
 The [LA B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) shows roof surfaces near 14.78 m above the simulator datum, parapet returns near 15.18 m, and a low extension at the west service drive near 5.2 m. The 13 solar rows on Baxter follow the sloped returns and gaps visible in the May 2024 NAIP tiles. Heights and plan limits are rounded. Panel subdivisions, equipment housings, ducts, lighting, soffit depth, window heights and the unphotographed backs are estimates. The overhang and service wing are separate from the wall footprint for flight.
 
 Use `SCENES=mall MALL_FLIGHT=1 AUDIT=1 node scripts/realism.mjs mall` to check the crosswalk, both long fronts, reverse views, the two roofs, shadowed eaves, dusk and night. Fly across the low service roof, climb toward the high slab, then reverse. The script records the actual camera elevations in `mall-flight.json`.
+
+### Hale memorial, south arcade
+
+The [Caltech self-guided tour](https://ctlo.caltech.edu/documents/19148/245-self-guided_tour_letter-sized_booklet2_march2016.pdf#page=3)
+identifies George Ellery Hale across the pond. A February 2024 approach
+shows the bronze and the gold lettering in the middle arch between
+Parsons-Gates and Dabney. The top of the tiled crossing sits near 1.36 m
+in the simulator datum, consistent with the ground survey. The canopy
+obscures the monument from above. The shaft, patina and casting are
+estimates based on the width of the opening.
+
+From `#at=-32.49,51.1,3.14,-0.05,0,0,first`, walk toward the inscription.
+The simulator keeps passages on either side instead of extending the
+foreground ironwork across the center. The stone and bronze form one
+solid for movement, camera clearance and room flight. See
+`tests/haleBust.test.js` and `tests/signTextures.test.js`.
 
 ### Baxter steps and crosswalk
 
@@ -234,7 +282,7 @@ Run `SCENES=north-porch VISUAL_ONLY=1 NORTH_PORCH_RIDES=1 AUDIT=1 node scripts/r
 
 ## Braun Gymnasium
 
-Open `#braun` and walk toward the arched entrance or use `#inside-003`. Step onto the court to play Quantum Hoops or approach the front of the bleachers and press E to sit. Six marked exit pairs lead back through the athletic center to the public entrance court. The connections beyond the gym doors are omitted.
+Open `#braun` and walk toward the arched entrance or use `#inside-003`. Step onto the court to play Quantum Hoops. To take a seat, climb either seven-step aisle, stand on the tread beside a row end and press E. Six marked exit pairs lead back through the athletic center to the public entrance court. The connections beyond the gym doors are omitted.
 
 Reviewed December 18, 2026. The [Athletics gallery](https://gocaltech.com/sports/2023/4/12/braun-gymnasium.aspx) includes an empty end view, a sideline view and game action. The photo paths date to December 2022, but exposure dates are unknown. The [facility gallery](https://gocaltech.com/facilities/braun-gymnasium/1) adds reverse views, including volleyball. Reports from [November 28](https://gocaltech.com/news/2026/11/28/womens-basketball-clashes-against-carleton.aspx) and [December 2, 2026](https://gocaltech.com/news/2026/12/2/womens-basketball-phaychanpheng-scores-19-against-chapman.aspx) show the end padding, backboard, practice basket, score panel and floor. Their lead photographs show earlier opponents.
 
@@ -308,7 +356,7 @@ Reviewed December 18, 2026. [Caltech’s January 19, 2023 article](https://www.c
 
 ### Repeating the comparisons
 
-Run `SCENES=service VISUAL_ONLY=1 node scripts/realism.mjs service-views`. The four fitted aerial views use the outer roof corners and the end wells. Landmark errors are about 2–6 pixels at a 694–960 pixel reference width. Camera positions, yaw, pitch, field of view and the displacement after simulator collision are recorded in `service-views.json`. The rest of the street and rooftop views are inspection positions. Use `SERVICE_RIDES=1` for three bike and walking sweeps, two gym railing stops and flight checks from above, below and beside the roof. Use `SERVICE_MOTION=1` to capture every third simulation frame during two 99-frame passes. The readbacks in that run invalidate performance timings.
+Run `SCENES=service VISUAL_ONLY=1 node scripts/realism.mjs service-views`. The four fitted aerial views use the outer roof corners and the end wells. Landmark errors are about 2–6 pixels at a 694–960 pixel reference width. Camera positions, yaw, pitch, field of view and the displacement after simulator collision are recorded in `service-views.json`. The rest of the street and rooftop views are inspection positions. Use `SERVICE_RIDES=1` for three bike and walking sweeps, four stops at the two north handrails by Braun Gym (each on foot and by bike) and flight checks from above, below and beside the roof. Use `SERVICE_MOTION=1` to capture every third simulation frame during two 99-frame passes. The readbacks in that run invalidate performance timings.
 
 ## Holliston workshops and parking garage · December 18, 2026
 
@@ -339,8 +387,43 @@ Use Node 24 with Playwright Chromium. Run the same commands with a different out
 export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
 VISUAL_ONLY=1 SCENES=institute node scripts/realism.mjs institute-review
 SOAK=1 TIMING_ONLY=1 node scripts/realism.mjs sustained-high
+# Repeat on the candidate as sustained-next, then compare.
+node scripts/compare-realism.mjs sustained-high sustained-next
 ```
+
+The comparison reads both single runs and sustained runs. Repeat in reverse order and keep settings, machine, browser, weather, viewport and starting scene fixed. It records the source revision and whether the working tree changed. Archive a clean source tree for a reproducible measurement.
+
+Use pooled intervals between painted frames for p50, p95, p99, maximum and stalls per minute. The report retains intervals in observation order, including time across an unpainted callback. Older files without intervals show medians of round summaries separated by warm startup scene. A median of round p95s is different from a pooled p95. Use a separate `COLLECT_GC=1` run for retained memory.
 
 Other camera sets include `olive-front`, `counter`, `cahill`, `catalina` and `browne`. Omit `SCENES` for Hameetman and Red Door. Standard shots save position, quaternion, vertical field of view, aspect, clock and indoor state in `cameras.json` under `.cache/realism/<run>/`. Indoor coordinates are local to the room. Keep comparison imagery outside the public build.
 
 The sustained run repeats warm startup, biking, turning, fast flight, the café, ten reentries and a night turn for at least five minutes. Inspect `rounds.json` for per-route percentiles, counts over 50 and 100 ms, GPU samples and resource counts. Measure with the machine free of other workloads. Desktop viewport emulation cannot establish phone thermals, touch behavior or Safari audio output on a device.
+
+### Repeated visits
+
+Run `ROOM_TRIALS=returns TIMING_ONLY=1 node scripts/realism.mjs room-returns`. It makes eleven visits to each of six interiors, then alternates buildings and spaces across three batches. The first visit is cold for that room. Compare the next ten separately. Each batch records time spent entering, time to the first draw, the following animation callback, exit time, instance reuse and resource counts. Read `returns` in `.cache/realism/<run>/metrics.json`. The script checks that each tracked geometry is disposed once after a distant jump. Repeat with `COLLECT_GC=1` and a different output name to inspect retained heap outside timing runs.
+
+The last visited interior with a known footprint can stay furnished for a nearby return. It clears on entering a different room or moving more than 82 m from its bounds on either axis. No background builders run for this slot. Spaces with their own approach cache keep their existing rules.
+
+## Local walkthrough review, December 2026
+
+Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. FFmpeg, ffprobe and ImageMagick are required. Twelve samples per clip provide a first pass. Use the [deep survey and coverage check](video-survey.md) to inspect cuts and account for gaps. Check the original at full size before using a detail. The script skips temporary downloads and unchanged files and stages a complete replacement in `.cache/realism/video/`. Keep the source recordings, stills and comparisons private. Only original procedural geometry and materials ship.
+
+| Walk and position | Decision | Confidence and limits |
+| --- | --- | --- |
+| [Walking Through Caltech, 20:43–20:44](https://www.youtube.com/watch?v=QTBy8gjLvgM&t=1243s) | Keep the Hameetman plaque and add the open block pattern at the passage. Recheck from `#at=139.5,65.3,0,0.06,0,0`. | Openings are visible. Spacing and depth are estimates. |
+| [University Walk Tour part 2, 6:14](https://www.youtube.com/watch?v=eEnDLCdxopk&t=374s) | Retain the orange terrace umbrellas. | The color is visible. Movable furniture does not establish a permanent floor plan. |
+| [University Walk Tour part 1, 15:31](https://www.youtube.com/watch?v=h0VQHSMOjwg&t=931s) | Model the light transom and horizontal push bars at Church. Keep the existing flank windows. Use one face for each strip against the glazing. | Door divisions and lattice are visible. Thickness, color and mounting height are estimates. |
+| [Keck Engineering east, 5:58–6:00](https://www.youtube.com/watch?v=bfudwF9ideA&t=358s) · uploaded December 21, 2020 | Model the paired doors, sidelights, lower canopy and six tall ribs. Keep the walkway open beneath the projection. | The wall and opening register to the footprint. LA B23 puts the canopy top near Y3.85 m. Lighting, frame widths and folds are estimates. |
+| [University Walk Tour part 2, 16:58](https://www.youtube.com/watch?v=eEnDLCdxopk&t=1018s) · uploaded March 29, 2024 | Correct the donor line on Keck’s north return and keep transparent margins clear of contact shading. | Lettering is legible. Wall tone and letter sizes are estimates. |
+| [University Walk Tour part 1, 22:38–22:54](https://www.youtube.com/watch?v=h0VQHSMOjwg&t=1358s) · uploaded December 22, 2023 | Carry the pale walk through Merkin’s west arcade, with a brick crossband and apron beside two slatted benches. Keep the low planting curb, hedge and waste station behind the walking line. | The walk and April 2026 Facilities imagery agree on paving and bench locations. Seat dimensions, station openings, tree height and planting widths are estimates. The layer date does not establish the date of the flight. |
+
+For additional room views start with the [interior reference index](interior-references.md), including the [Bechtel](bechtel-residence.md) and [Hameetman](hameetman-center.md) source tables. Keep photographic checks separate from measurements. Compare on the same device with the same viewport, clock, weather and graphics preset. Pause local model jobs during timing runs.
+
+## Red Door approaches and moving views
+
+The paving adjustments are local gameplay estimates. The Fairchild bank follows the bend of the east walk, with the terrace recess kept under the slab. The north sidewalk at Hameetman eases into the planting bed. Four depressions along service and mall paving use the surrounding heights. Run `tests/pavedPaths.test.js` for quarter-metre profiles along the center and half a metre to either side, and `tests/survey.test.js` for bank and stair controls. Regenerate the room motion and sight data after changing ground heights.
+
+Use `SCENES=motion VISUAL_ONLY=1 node scripts/realism.mjs motion` for the ground views and twelve lateral samples each of signage, glass and foliage. Check positions and clock in `cameras.json`. A changed grade can change eye height. The window shader averages line coverage between pixel edges before the pattern repeats. Transparent lettering retains partially covered edges.
+
+To repeat the olive bake, add `OLIVE_PROBE=1` to that command. Pipe the resulting `.cache/realism/motion/olive-probe.json` into `python3 scripts/bake-olive.py` on an offline rendering host with NVIDIA EGL, GLES 3 and Pillow. Only the generated leaf atlas and card geometry are needed. Compare the four entries per spray in `light` with `src/world/grounds/oliveLight.js` and check the matched views before updating the array. Re-bake after changing the crown, leaf texture or random sequence. The values tint existing vertices once during construction. They contain no sun direction, external imagery or runtime dependency on the rendering host.

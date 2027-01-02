@@ -2,6 +2,8 @@
 
 These screenshots show the simulator running in Chrome with **Settings → Graphics → Maximum**. Choose a location to open it in the [simulator](https://robertboy18.github.io/caltech-explorer/), or browse the [campus gallery and comparisons](views/).
 
+For a list of what you can visit, see [Campus coverage](campus-coverage.md) and [Buildings with multiple spaces](interior-references.md#buildings-with-multiple-spaces).
+
 | [Fly over campus](https://robertboy18.github.io/caltech-explorer/) | [Cycle across the reflecting pool](https://robertboy18.github.io/caltech-explorer/#bike) |
 | --- | --- |
 | ![Aerial view of campus with the flight controls](views/campus.png) | ![Bike mode on the bridge](views/bike-ui.png) |

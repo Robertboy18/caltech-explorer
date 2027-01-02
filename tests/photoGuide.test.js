@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { auditoriumEave } from '../src/campus'
+import { auditoriumEave } from '../src/world/kit/campus'
 import {
   hasInterior,
   photoCount,
@@ -8,11 +8,11 @@ import {
   photoKey,
   photoSubjects,
   roomEvidence,
-} from '../src/photoCatalog'
-import images from '../src/interiorPhotos.json'
-import { namedRoom } from '../src/campusRooms'
-import { roomList } from '../src/interiors'
-import { broadSite } from '../src/broadCafe'
+} from '../src/map/photoCatalog'
+import images from '../src/map/interiorPhotos.json'
+import { namedRoom } from '../src/interiors/campusRooms'
+import { roomList } from '../src/interiors/interiors'
+import { broadSite } from '../src/world/broad/broadCafe'
 import campus from '../public/data/campus.json'
 
 test('each photo has a distinct HTTPS link, credit, subject and source', () => {
@@ -51,7 +51,7 @@ test('every placed gallery resolves once and each new room cites its references'
   // Page's hall is the one room built without photos, for its two doors.
   const photographed = list.filter((item) => item.code !== '053')
   const rooms = photographed.filter((item) => namedRoom(photoKey(item)))
-  expect(rooms).toHaveLength(38)
+  expect(rooms).toHaveLength(39)
   expect(namedRoom(photoKey({ code: '077', name: 'Ramo Auditorium' }))).toBeUndefined()
   expect(namedRoom(photoKey({ code: '127', name: 'Tolman-Bacher House' }))).toBeUndefined()
   expect(photographed.filter(hasInterior)).toEqual(list.filter(photoCount))
@@ -73,20 +73,23 @@ test('photos of nearby spaces never count toward a room or its search terms', ()
   expect(hasInterior({ code: 'unplaced' })).toBe(false)
 })
 
-test('the 48 skylights in the Beckman eave transmit light and retain a continuous rim', () => {
+test('all 64 Beckman skylights transmit light inside a continuous rim with solid webs', () => {
   const eave = new Mesh(auditoriumEave(), new MeshBasicMaterial({ side: DoubleSide }))
   const ray = new Raycaster()
   ray.ray.direction.set(0, -1, 0)
-  for (let i = 0; i < 48; i++) {
-    const a = ((i + 0.5) * Math.PI) / 24
+  for (let i = 0; i < 64; i++) {
+    const a = (i * Math.PI) / 32
     const point = new Vector3(Math.cos(a), 0, -Math.sin(a))
     const clear = (r) => {
       ray.ray.origin.copy(point).multiplyScalar(r).setY(2)
       return ray.intersectObject(eave).length === 0
     }
-    expect(clear(23.36)).toBe(true)
-    expect(clear(24.07)).toBe(false)
-    expect(clear(22.28)).toBe(false)
+    expect(clear(24.38)).toBe(true)
+    expect(clear(25.09)).toBe(false)
+    expect(clear(23.29)).toBe(false)
+    const web = a + Math.PI/64
+    point.set(Math.cos(web),0,-Math.sin(web))
+    expect(clear(24.38)).toBe(false)
   }
   eave.geometry.dispose()
   eave.material.dispose()

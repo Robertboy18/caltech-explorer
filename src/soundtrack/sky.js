@@ -1,6 +1,6 @@
 // The music follows the sky being shown, not only its clock: a winter evening
 // starts long before a summer one.
-import { solar, localDateTime } from '../astro'
+import { solar, localDateTime } from '../engine/astro'
 
 export function poolAt(ms) {
   const { elevation } = solar(ms)

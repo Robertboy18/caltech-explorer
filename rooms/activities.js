@@ -8,6 +8,7 @@ import { wired } from '../src/rules/score.js'
 import { bench, wavelengths, checkpoint } from '../src/rules/optics.js'
 import { sprintPoint, sprintStart, sprintStep, sprintTap } from '../src/rules/sprint.js'
 import { hunts, nearby } from '../src/rules/hunts.js'
+import { mayShoot, roundOver, shootingOut, unshot } from './race.js'
 
 const at = (v, n) => Number.isInteger(v) && v >= 0 && v < n
 const startStack = (stage) => ({ stage, values: [...puzzles[stage].initial] })
@@ -74,6 +75,7 @@ export function activityAction(s, p, msg, now) {
       (msg.start !== null && a[game].start !== msg.start)
     )
       return false
+    if (game === 'hoops') roundOver(s, a.hoops, now)
     a[game] = null
     return true
   }
@@ -90,7 +92,7 @@ export function activityAction(s, p, msg, now) {
         const { track, peak } = launch(...settings)
         a.rocket = { ...base, settings: [...settings], peak, land: now + track.length * 10 }
       } else if (game === 'hoops') {
-        if (pose.room !== '003' || pose.sitting) return false
+        if (pose.room !== '003' || pose.sitting || !mayShoot(s, id, now)) return false
         a.hoops = { ...base, count: 0, points: 0, ball: null }
       } else {
         if (pose.room || pose.mode !== 0 || pose.sitting) return false
@@ -125,6 +127,7 @@ export function activityAction(s, p, msg, now) {
         return false
       const power = meter((now - h.start) / 1000)
       h.ball = { start: now, power, swish: made(power) }
+      h.last = now
       return true
     }
     case 'board': {
@@ -223,14 +226,25 @@ export function tickActivities(s, now) {
       h.points += Number(h.ball.swish)
       h.count++
       h.ball = null
-      if (h.count === 5)
+      if (h.count === 5) {
+        roundOver(s, h, now)
         finish(
           a,
           'hoops',
           (h.points >= 3 ? 'Victory! ' : 'Keep practicing. ') + h.points + ' of 5 baskets',
         )
+      }
       changed = true
-    } else if (now - h.start > 120000) changed = finish(a, 'hoops', 'Practice ended.')
+      // Starting again does not renew the wait for a first throw.
+    } else if (shootingOut(s) && !h.ball &&
+        now - (h.last ?? h.start - (shootingOut(s).held?.[h.id] ?? 0)) > unshot) {
+      // Others are waiting for the station.
+      roundOver(s, h, now, true)
+      changed = finish(a, 'hoops', 'Practice ended.')
+    } else if (now - h.start > 120000) {
+      roundOver(s, h, now)
+      changed = finish(a, 'hoops', 'Practice ended.')
+    }
   }
   if (a.hunt) {
     const h = a.hunt
@@ -253,7 +267,9 @@ export function tickActivities(s, now) {
 export function activityJump(s, p, now) {
   const a = s.world.activities
   for (const name of ['hunt', 'sprint', 'hoops']) {
-    if (a[name]?.id === p.id) return finish(a, name, 'Activity ended after changing locations.')
+    if (a[name]?.id !== p.id) continue
+    if (name === 'hoops') roundOver(s, a.hoops, now)
+    return finish(a, name, 'Activity ended after changing locations.')
   }
   return false
 }

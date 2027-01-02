@@ -1,17 +1,14 @@
-import { presets } from '../src/conditions.js'
+import { presets } from '../src/engine/conditions.js'
 
 const local = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
   hour: 'numeric',
   timeZone: 'America/Los_Angeles',
 })
-const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles' })
 export function environment(wall) {
-  // Start at local 2:30 pm, after the daylight-saving change on either transition day.
-  const start = Date.parse(day.format(wall) + 'T22:30:00Z')
-  const ms = start + (14 - Number(local.format(start))) * 3600000
+  // A new room opens at the real time in Pasadena. The host can change it.
   return {
-    clock: { ms, speed: 1, at: 0, live: false },
+    clock: { ms: wall, speed: 1, at: 0, live: true },
     climate: { kind: 'fair', wind: 0, travel: 0, at: 0 },
     era: 2026,
   }

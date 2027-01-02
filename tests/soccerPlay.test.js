@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Scene } from 'three'
-import { soccerPlay } from '../src/soccerPlay'
-import { advance, newMatch, strike, toWorld } from '../src/soccer'
+import { soccerPlay } from '../src/gameplay/soccerPlay'
+import { advance, newMatch, strike, toWorld } from '../src/gameplay/soccer'
 
 const [x, z] = toWorld(0, 0, 0)
 const flat = () => 0
@@ -111,4 +111,14 @@ test('a kick made before the next frame after joining still reaches the room', (
   room = { now: 1_800_000_000_000, balls: newMatch(), send: (m) => sent.push(m) }
   play.offer(beside())[1]()
   expect(sent).toHaveLength(1)
+})
+
+// Kicking back through yourself: the ball passes your own legs, not off them.
+test('a kick toward your own side of the ball is not undone by your body', () => {
+  const { play, run, ball } = game()
+  run(900, 0.1)
+  const facing = { ...beside(), yaw: Math.PI }
+  play.offer(facing)[1]()
+  run(1012, 1, facing)
+  expect(ball().z).toBeGreaterThan(z + 4)
 })

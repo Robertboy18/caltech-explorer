@@ -1,13 +1,13 @@
 import { beforeAll, expect, test } from 'vitest'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
-import { placeBuilding } from '../src/foundations'
-import { steppedLabs, streetFace, streetGardens } from '../src/wilsonLabs'
-import { isWindow, reflects } from '../src/glazing'
-import { buildingIndex, inside, move, roofAt } from '../src/geo'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { broadStairs } from '../src/broadStairs'
-import { equipment } from '../src/roofs'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { steppedLabs, streetFace, streetGardens } from '../src/world/wilson/wilsonLabs'
+import { isWindow, reflects } from '../src/materials/glazing'
+import { buildingIndex, inside, move, roofAt } from '../src/gameplay/geo'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { broadStairs } from '../src/world/broad/broadStairs'
+import { equipment } from '../src/world/kit/roofs'
 
 // Positions read from the 2011 and 2017 photographs, in campus metres.
 const south = -209.46
@@ -82,7 +82,7 @@ test('the entrance bay is glazed metal with a door, a gridded window and three c
 })
 
 test('the parapet is lettered BROAD CENTER and the dedication sits low beside the bay', async () => {
-  const { ink } = await import('../src/broadLettering')
+  const { ink } = await import('../src/world/broad/broadLettering')
   const extent = (list) => {
     const xs = list.flatMap((p) => p.pts.map((q) => q[0])), ys = list.flatMap((p) => p.pts.map((q) => q[1]))
     return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -141,7 +141,7 @@ test('the sloping annex roof is closed at its east end', () => {
 })
 
 test('walls are warm limestone with its own coursed finish and tan bands', async () => {
-  const { limestone, tan } = await import('../src/broadCenter')
+  const { limestone, tan } = await import('../src/world/broad/broadCenter')
   expect(isWindow(reflects(limestone))).toBe(false)
   expect(reflects(limestone)).toBe(20)
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
@@ -410,7 +410,7 @@ test('the eastern windows show tan blinds below and a few half drawn above', () 
 })
 
 test('the dedication letters stand apart from one another', async () => {
-  const { ink } = await import('../src/broadLettering')
+  const { ink } = await import('../src/world/broad/broadLettering')
   const strokes = prims.filter((p) => p.c === ink && p.y < 4)
   for (const [low, high, count] of [[2.05, 2.5, 17], [1.6, 2.05, 30]]) {
     const spans = strokes.filter((p) => p.y > low && p.y < high)
@@ -434,21 +434,26 @@ test('the north wing stands a metre below the stone block', () => {
   const top = o.h + .32 - 1
   const wing = prims.filter((p) => p.x < -209.8 && p.z < -222.9 && p.z > -250.4)
   const copes = wing.filter((p) => p.c === '#cfc8b8')
-  expect(copes).toHaveLength(3) // west, south end and north faces
+  expect(copes).toHaveLength(5) // west, south end and the three faces of the north setback
   for (const p of copes) expect(topOf(p)).toBeCloseTo(top, 3)
   // Nothing but the rail shows above the parapet.
   for (const p of wing.filter((p) => p.c !== steel)) expect(topOf(p), p.c).toBeLessThanOrEqual(top + 1e-6)
 })
 
 test('the lowered wing roof is closed against the taller stone', async () => {
-  const { limestone, broadRoofEdge } = await import('../src/broadCenter')
+  const { limestone, broadRoofEdge } = await import('../src/world/broad/broadCenter')
   const roofs = prims.filter((p) => p.kind === 'quad' && p.c === '#b3b2ac' && p.h < .01 && p.x < -210)
-  expect(roofs).toHaveLength(1)
-  const [roof] = roofs
+  expect(roofs).toHaveLength(2)
+  const [roof, strip] = roofs.sort((a,b)=>b.w-a.w)
+  expect(strip.y).toBeCloseTo(o.h-1,3)
+  expect(strip.x-strip.w/2).toBeCloseTo(-212.45,2)
+  expect(strip.x+strip.w/2).toBeCloseTo(-209.71,2)
+  expect(strip.z-strip.d/2).toBeCloseTo(-250.07,1)
+  expect(strip.z+strip.d/2).toBeCloseTo(roof.z-roof.d/2,4)
   expect(roof.y).toBeCloseTo(o.h - 1, 3)
   expect(roof.x - roof.w / 2).toBeCloseTo(-217.15, 1)
   expect(roof.x + roof.w / 2).toBeCloseTo(-209.71, 2)
-  expect(roof.z - roof.d / 2).toBeCloseTo(-250.07, 1)
+  expect(roof.z - roof.d / 2).toBeCloseTo(-247.4, 2)
   expect(roof.z + roof.d / 2).toBeCloseTo(-223.14, 1)
   // The main roof stops at the step, so the two never overlap.
   const main = broadRoofEdge([...o.p.slice(0, 18), ...o.p.slice(26)])
@@ -468,7 +473,8 @@ test('the lowered wing roof is closed against the taller stone', async () => {
 
 test('flight and collision follow the lowered wing', () => {
   const at = buildingIndex([o])
-  for (const [x, z] of [[-216, -248], [-213, -235], [-210, -224]]) {
+  expect(at(-216, -248, o.base+o.h-1)).toBeFalsy()
+  for (const [x, z] of [[-216, -246], [-211,-248], [-213, -235], [-210, -224]]) {
     expect(roofAt(o, x, z, o.base + 20)).toBeCloseTo(o.base + o.h - .68, 3)
     expect(at(x, z, o.base + o.h - 1)).toBe(o)
     expect(at(x, z, o.base + o.h)).toBeFalsy()
@@ -501,4 +507,56 @@ test('flight, the chase view and rain clear the rooftop plant', () => {
   expect(inside.map((p) => [p.x, p.z, +topOf(p).toFixed(2)])).toEqual([])
   for (const p of plant)
     expect(at.shelter(p.x, p.z, o.base) - o.base).toBeGreaterThanOrEqual(topOf(p))
+})
+
+test('three banks of stair glass turn behind the raised landing without glazing the front strip', () => {
+  const banks = glass().filter(
+    (p) => p.x < -214 && p.x > -217 && Math.abs(p.z + 247.5) < 0.07 && p.w > 2,
+  )
+  expect(banks).toHaveLength(3)
+  for (const [j, y] of [7.2, 9.6, 14.5].entries())
+    expect(banks[j].y - banks[j].h / 2 + o.base).toBeCloseTo(y, 1)
+  expect(glass().filter((p) => p.x < -217.2 && p.z < -244.5 && p.d > 2)).toHaveLength(3)
+  const panes = glass().filter((p) => p.x < -217.2 && p.z > -244 && p.z < -224 && p.d > 1)
+  expect(panes).toHaveLength(18)
+  for (let k = 0; k < 6; k++) {
+    const row = panes.filter((p) => Math.abs(p.z - (-240.39 + k * 3.05)) < 0.09)
+    expect(row).toHaveLength(3)
+    expect(Math.min(...row.map((p) => p.y - p.h / 2)) + o.base).toBeCloseTo(5.75, 1)
+  }
+})
+
+test('silver courses wrap around the northeast stair without extra slot windows', () => {
+  const edge = (p) => p.x > -171.8 && p.x < -166.98 && p.z < -247.25
+  const lights = glass().filter(edge)
+  expect(lights).toHaveLength(3)
+  for (const [i, low] of [7.2, 9.6, 14.5].entries()) {
+    expect(lights[i].x).toBeCloseTo(-168.24, 1)
+    expect(lights[i].w).toBeCloseTo(2, 1)
+    expect(bottomOf(lights[i]) + o.base).toBeCloseTo(low, 2)
+  }
+  for (const y of [9.42, 14.29, 19.17]) {
+    const strips = prims.filter(
+      (p) =>
+        p.c === '#8f999c' && p.x > -171.7 && p.z <= -247.21 && Math.abs(p.y + o.base - y) < 0.02,
+    )
+    expect(strips.some((p) => p.w > 4.5)).toBe(true)
+    expect(strips.some((p) => p.d > 2.77)).toBe(true)
+  }
+})
+
+test('the two rail bars and the pier at the inside corner actually meet', () => {
+  const bars = prims.filter(
+    (p) => p.kind === 'box' && p.c === steel && p.y > o.h && p.x > -173 && p.z < -246.5,
+  )
+  const corner = bars.filter((p) => {
+    const c = Math.abs(Math.cos(p.ry)),
+      s = Math.abs(Math.sin(p.ry))
+    return (
+      Math.abs(p.x + 171.57) < (p.w * c + p.d * s) / 2 + 0.04 &&
+      Math.abs(p.z + 247.2) < (p.d * c + p.w * s) / 2 + 0.04
+    )
+  })
+  expect(corner).toHaveLength(3)
+  expect(corner.filter((p) => p.w < 0.06 && p.d < 0.06)).toHaveLength(1)
 })

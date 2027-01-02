@@ -1,4 +1,4 @@
-import { cart, patrol, craft } from '../exhibits'
+import { cart, patrol, craft } from '../gameplay/exhibits'
 import { relay, patrols, spots } from '../rules/relay'
 import { launch } from '../rules/flight'
 import { freeThrow } from '../rules/hoops'
@@ -118,12 +118,13 @@ export function activities(api) {
     if (!data?.hoops) ballFrame(null)
   }
   return {
-    sync(world, id, players) {
+    sync(world, id, players, host) {
       const data = world.activities
       if (!data) return
       reset(data)
       view = {
         id,
+        host,
         data,
         players,
         draw,

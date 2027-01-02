@@ -1,5 +1,5 @@
-import { icon, dialog } from '../ui'
-import { stops } from '../routes'
+import { icon, dialog } from '../app/ui'
+import { stops } from '../map/routes'
 import { privateTerrace } from './approaches.js'
 import { lengthOf } from './journey.js'
 import { indoorTarget } from './indoors.js'
@@ -73,18 +73,28 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     const final = indoor ? null : indoorTarget(place.code)
     const extra = path.finish ? ' · Walk the last ' + Math.ceil(lengthOf(path.finish)) + ' m' : ''
     const where = path.goal.name + (final ? ' → ' + final.name : '')
+    // A passenger is not given the drive: the place is kept for afterwards.
+    const riding = path.drive && document.body.classList.contains('cart-passenger')
     status.textContent = path.flight
       ? path.goal.name + ' · ' + Math.ceil(path.metres) + ' m direct'
-      : where + ' · ' + estimate(path) + extra
+      : riding
+        ? where + ' · you are riding along'
+        : path.drive
+        ? where + ' · ' + Math.ceil(path.metres) + ' m drive · walk ' + Math.ceil(path.walk) + ' m'
+        : where + ' · ' + estimate(path) + extra
     start.textContent = running
       ? 'Continue'
       : path.flight
         ? 'Start flight'
-        : indoor
-          ? 'Show indoor path'
-          : path.bike
-            ? 'Start ride'
-            : 'Start walk'
+        : riding
+          ? 'Go after the ride'
+          : path.drive
+          ? 'Start drive'
+          : indoor
+            ? 'Show indoor path'
+            : path.bike
+              ? 'Start ride'
+              : 'Start walk'
     start.hidden = false
     end.hidden = !nav.running
     panel.querySelector('label').hidden = !!path.flight
@@ -108,7 +118,7 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     status.textContent = 'Checking the path…'
     panel.querySelector('#changeGoal').focus({ preventScroll: true })
     if (ready?.paused) {
-      status.textContent = 'Step outside to continue.'
+      status.textContent = ready.cart ? 'Park the cart to continue.' : 'Step outside to continue.'
       return
     }
     if (ready?.search) {
@@ -129,7 +139,7 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
       if (path) paint(path)
       else {
         show()
-        status.textContent = nav.unavailable(place, mode === bike)
+        status.textContent = nav.unavailable(place, mode === bike, mode === fly)
         if (privateTerrace(place) && entrance) options.hidden = false
       }
     } catch {

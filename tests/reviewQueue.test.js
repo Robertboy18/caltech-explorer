@@ -6,7 +6,7 @@ import {
   reviewLimits,
   changeReview,
   sizeOf,
-} from '../src/reviewQueue'
+} from '../src/app/reviewQueue'
 
 const view = {
   x: 124,

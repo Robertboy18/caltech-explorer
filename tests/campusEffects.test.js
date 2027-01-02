@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { test, expect } from 'vitest'
-import { jets, fountainClock, flowTime } from '../src/flow'
-import { windowGlow } from '../src/lighting'
-import { greeting } from '../src/students'
+import { jets, fountainClock, flowTime } from '../src/world/grounds/flow'
+import { windowGlow } from '../src/engine/lighting'
+import { greeting } from '../src/gameplay/students'
 
 test('night windows vary between rooms and stay stable between frames', () => {
   const row = () =>

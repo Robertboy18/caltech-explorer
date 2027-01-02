@@ -19,7 +19,7 @@ import { createServer } from 'node:net'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { parseView, viewLink } from '../../src/viewPose.js'
+import { parseView, viewLink } from '../../src/app/viewPose.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'

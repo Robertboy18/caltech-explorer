@@ -1,4 +1,4 @@
-import { eventView } from '../routes'
+import { eventView } from '../map/routes'
 
 // Each destination is an outdoor place to look from. A building entrance
 // can be on the opposite side. Angles follow the same convention as the

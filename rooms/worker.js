@@ -1,13 +1,22 @@
 import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
+import { indoorArrival, knownRoom } from './playfield.js'
+import { tickMatch, endMatch } from './match.js'
+import { tourTick } from './tours.js'
+import { phoneView } from './phone.js'
+import { raceTick, mayShoot } from './race.js'
+import { hideTick, placement } from './hide.js'
+import { secretRound, bySight, concealed, stepFor, sightings } from './hideView.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
 import {
   protocol,
+  bakedVisits,
   validID,
   validCommand,
+  packPose,
   frameFits,
   closeMessage,
 } from '../src/together/protocol.js'
@@ -27,6 +36,7 @@ import {
 
 import paths from '../src/wayfinding/links.bin'
 import { loadPaths } from './buddies.js'
+import { cutsCorner } from './motion.js'
 loadPaths(paths)
 
 const denied = () => new Response('Open a room from the simulator.', { status: 403 })
@@ -96,10 +106,7 @@ export class CampusRoom extends DurableObject {
     const now = Date.now()
     if (action === 'join' && !admitJoin(this.joinGate, now)) return reject(4009)
     this.expireIdle()
-    if (this.state) {
-      prune(this.state, now)
-      this.expireLegacy()
-    }
+    this.catchUp(now)
     const state = this.state
     const fresh = action === 'create'
     const room = fresh ? lobby(key, now) : state
@@ -129,15 +136,50 @@ export class CampusRoom extends DurableObject {
     this.send(server, {
       type: 'joined',
       moveFrames: true,
+      // This room can host a soccer match.
+      football: 1,
+      // And lead walking tours.
+      tours: 1,
+      // And pass private texts.
+      phones: 1,
+      // And show passengers where their cart is going.
+      headings: 1,
+      // And referee races.
+      races: 1,
+      // And hide-and-seek.
+      hideseek: 1,
+      menu: 1,
+      buildingSpaces: true,
+      ...bakedVisits(knownRoom),
+      // A 057 key alone can also mean just the original dining room.
+      extendedVisits: indoorArrival('057', 0, 16),
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,
     })
     this.save()
+    if (this.state.phone) this.send(server, phoneView(this.state, member.id))
+    // Back in a round: go to where the room has you.
+    this.deliver(placement(this.state, member))
     return new Response(null, { ...options, webSocket: client })
   }
   send(ws, event) {
     this.frames.send(ws, event)
+  }
+  // Private messages: [ids, event].
+  deliver(mail = []) {
+    for (const [to, event] of mail) for (const id of to) this.send(this.sockets.get(id), event)
+  }
+  // Who can be seen changes as either side moves, and a hider who stands still
+  // may send nothing for seconds.
+  lookAround(wall) {
+    if (!secretRound(this.state) || wall - (this.looked ?? 0) < 100) return
+    this.looked = wall
+    for (const p of this.state.players) {
+      const ws = this.sockets.get(p.id)
+      if (!ws || p.until || !bySight(this.state, p.id)) continue
+      for (const event of sightings(this.state, p)) this.send(ws, event)
+    }
   }
   expireIdle() {
     if (!expired(this.state, Date.now()) || this.sockets.size) return false
@@ -145,6 +187,17 @@ export class CampusRoom extends DurableObject {
     this.ctx.storage.deleteAlarm()
     this.state = undefined
     return true
+  }
+  // Drop lapsed seats before judging a newcomer, and tell the room if that moved
+  // a tour, race or round on, even when the newcomer is then turned away.
+  catchUp(now) {
+    if (!this.state) return
+    const held = () =>
+      JSON.stringify([this.state.tour ?? null, this.state.race ?? null, this.state.hide ?? null])
+    const before = held()
+    prune(this.state, now)
+    if (this.expireLegacy()) return
+    if (held() !== before) this.save()
   }
   expireLegacy() {
     // Before v2, rooms had neither a persistent owner nor a delete control.
@@ -159,21 +212,26 @@ export class CampusRoom extends DurableObject {
     nextRevision(s)
     this.checkpoint()
     this.schedule()
-    let next = s.expiresAt ?? Infinity
-    const state = snapshot(s)
+    // One snapshot serves everyone, unless a round is hiding some of them.
+    const everyone = secretRound(s) ? null : snapshot(s)
     for (const p of s.players) {
-      if (p.until) {
-        next = Math.min(next, p.until)
-        // Wake again when the promise lapses: hosting and companions move on.
-        const passes = p.until - hold + grace
-        if (passes > Date.now()) next = Math.min(next, passes)
-        continue
-      }
-      if (p.pending) next = Math.min(next, p.pending.expires)
+      if (p.until) continue
       const ws = this.sockets.get(p.id)
       if (!ws) continue
       ws.serializeAttachment(attachment(p))
-      this.send(ws, state)
+      this.send(ws, everyone ?? snapshot(s, undefined, p.id))
+    }
+    this.arm()
+  }
+  // Wake for the next seat, handover or draft to lapse.
+  arm() {
+    let next = this.state.expiresAt ?? Infinity
+    for (const p of this.state.players) {
+      if (p.until) {
+        // Hosting and companions move on before the seat itself is given up.
+        const passes = p.until - hold + grace
+        next = Math.min(next, passes > Date.now() ? passes : p.until)
+      } else if (p.pending) next = Math.min(next, p.pending.expires)
     }
     if (Number.isFinite(next)) this.ctx.storage.setAlarm(next)
   }
@@ -201,7 +259,8 @@ export class CampusRoom extends DurableObject {
         const hit = changes.motion.falls[id]
         if (before[id]?.time === hit?.time) continue
         this.sockets.get(id)?.serializeAttachment(attachment(player))
-        if (!hit || !pose) continue
+        // A round's players cannot fall, and their places are not for all.
+        if (!hit || !pose || concealed(s, id)) continue
         this.moves.delete(id)
         for (const socket of this.sockets.values()) {
           this.distant?.get(socket)?.delete(id)
@@ -220,17 +279,45 @@ export class CampusRoom extends DurableObject {
     this.timer = setTimeout(() => {
       this.timer = null
       if (!this.state || !this.sockets.size) return
-      const wall = Date.now()
-      const now = roomNow(this.state, wall)
-      if (this.moves.size)
-        this.frames.collect(() => {
-          for (const id of this.moves.keys()) this.flushMove(id)
-        })
-      if (advanceWorld(this.state, now)) this.publishWorld()
-      // Bound the rollback on a hard process stop. Normal closes save exactly.
-      if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
-      this.schedule()
+      // One bad tick must not stop the room's clock.
+      try {
+        this.tick()
+      } finally {
+        this.schedule()
+      }
     }, 50)
+  }
+  tick() {
+    const wall = Date.now()
+    const now = roomNow(this.state, wall)
+    if (this.moves.size)
+      this.frames.collect(() => {
+        for (const id of this.moves.keys()) this.flushMove(id)
+      })
+    const world = advanceWorld(this.state, now)
+    let play
+    try {
+      play = tickMatch(this.state, now)
+    } catch (e) {
+      console.error(e)
+      play = endMatch(this.state)
+    }
+    if (world || play.changed) this.publishWorld()
+    if (play.frame) this.sendMatch(play.frame)
+    // All three run every tick.
+    const toured = tourTick(this.state)
+    const raced = raceTick(this.state, now)
+    const round = hideTick(this.state, now)
+    if (raced || toured || round.changed) this.save()
+    this.deliver(round.mail)
+    this.lookAround(wall)
+    // Bound the rollback on a hard process stop. Normal closes save exactly.
+    if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
+  }
+  // Live positions: no revision and no storage, and only to screens that asked.
+  sendMatch(frame) {
+    for (const p of this.state.players)
+      if (p.watch && !p.until) this.send(this.sockets.get(p.id), frame)
   }
   alarm() {
     if (!this.state) return
@@ -297,6 +384,13 @@ export class CampusRoom extends DurableObject {
       if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
       p.seq = msg.seq
       if (!msg.jump && p.pose && !this.state.world.motion.falls[p.id]) {
+        // Each flight trace begins at the previous network sample. Two
+        // samples can arrive together after a delay. Keep their shared
+        // endpoint instead of sweeping a chord through a building. On the
+        // ground they are merged, unless that would cut a corner.
+        const waiting = this.moves.get(p.id)
+        if (msg.pose.mode===1 || waiting?.msg.pose.mode===1 ||
+            (waiting && cutsCorner(this.state, p, packPose(msg.pose)))) this.flushMove(p.id)
         this.moves.set(p.id, { ws, p, msg, at: Date.now() })
         return
       }
@@ -328,11 +422,17 @@ export class CampusRoom extends DurableObject {
         this.frames.collect(() => {
           for (const id of this.moves.keys()) this.flushMove(id)
         })
-        this.send(ws, snapshot(this.state))
+        if (this.state.phone) this.send(ws, phoneView(this.state, p.id))
+        this.send(ws, snapshot(this.state, undefined, p.id))
         p.resync = Date.now()
       }
       return
     }
+    // A round starts, and a tag lands, on where everyone is now.
+    if (msg?.type === 'hide')
+      this.frames.collect(() => {
+        for (const id of this.moves.keys()) this.flushMove(id)
+      })
     this.apply(ws, p, msg, Date.now())
   }
   flushMove(id) {
@@ -345,15 +445,24 @@ export class CampusRoom extends DurableObject {
   apply(ws, p, msg, wall) {
     const result = handle(this.state, p, msg, wall)
     if (!result) {
+      // Say so, or a refused text looks as if it went.
+      if (msg?.type === 'phone' && msg.action === 'text')
+        this.send(ws, { type: 'notice', text: 'Your text was not sent. Wait a moment and try again.' })
       if (
-        ['environment', 'object', 'activity', 'talk', 'buddy'].includes(msg?.type) &&
+        ['environment', 'object', 'activity', 'talk', 'buddy', 'tour', 'race'].includes(msg?.type) &&
         p.budget >= 1
       ) {
-        this.send(ws, snapshot(this.state))
+        this.send(ws, snapshot(this.state, undefined, p.id))
+        // Ending a turn is a screen tidying up, not something asked for.
+        if (msg.type === 'activity' && msg.action === 'end') return
+        const kept =
+          msg.type === 'activity' && msg.game === 'hoops' && msg.action === 'start' &&
+          !mayShoot(this.state, p.id, roomNow(this.state, wall))
         this.send(ws, {
           type: 'notice',
-          text:
-            msg.type === 'object' && msg.action === 'sit'
+          text: kept
+            ? 'The station is kept for the shoot-out.'
+            : msg.type === 'object' && msg.action === 'sit'
               ? 'That seat is unavailable.'
               : 'That action is unavailable. Check your position or try again.',
         })
@@ -375,8 +484,19 @@ export class CampusRoom extends DurableObject {
       this.moves.delete(result.kick)
       this.sockets.delete(result.kick)
     }
-    if (result.save) this.save()
-    else {
+    // Nothing on a phone is in a snapshot. Sending one anyway would show others
+    // the moment of a block or a request, so that change is only kept.
+    const shared = result.save && !result.phones
+    if (shared) this.save()
+    else if (result.save) this.ctx.storage.kv.put('room', persist(this.state))
+    // These follow the snapshot they refer to.
+    this.deliver(result.mail)
+    // Each person is told only about their own phone.
+    for (const id of result.phones ?? []) {
+      const target = this.sockets.get(id)
+      if (target) this.send(target, phoneView(this.state, id))
+    }
+    if (!shared) {
       if (ws.readyState === WebSocket.OPEN) ws.serializeAttachment(attachment(p))
       if (result.world) this.publishWorld()
       if (!result.event) return
@@ -387,11 +507,18 @@ export class CampusRoom extends DurableObject {
       }
       if (result.event.type === 'review') {
         this.send(ws, { type: 'notice', text: 'Sent for host review.' })
-        const deadlines = this.state.players.map((p) => p.until || p.pending?.expires || Infinity)
-        this.ctx.storage.setAlarm(Math.min(...deadlines))
+        this.arm()
       }
       for (const [id, socket] of this.sockets) {
         if (result.except === id || (result.to && !result.to.includes(id))) continue
+        if (result.event.type === 'move' && concealed(this.state, result.event.id)) {
+          // A hidden player's step goes at once, and only to those who may know.
+          const mover = this.state.players.find((a) => a.id === result.event.id)
+          const event = stepFor(this.state, id, mover, result.event)
+          this.distant?.get(socket)?.delete(mover.id)
+          if (event) this.send(socket, event)
+          continue
+        }
         if (result.event.type === 'move' && !result.event.jump && !result.correct) {
           const other = this.state.players.find((a) => a.id === id)?.pose
           const far =
@@ -417,7 +544,8 @@ export class CampusRoom extends DurableObject {
           for (const [target, moves] of this.distant)
             for (const move of moves.values()) {
               const player = this.state?.players.find((v) => v.id === move.id)
-              if (player && !player.until && player.pose === move.pose) this.send(target, move)
+              if (player && !player.until && player.pose === move.pose && !concealed(this.state, move.id))
+                this.send(target, move)
             }
         })
         this.flush = null

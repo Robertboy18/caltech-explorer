@@ -5,5 +5,5 @@ export function lightTexel(map, i, j, channel) {
   const { x, y } = map.userData.window
   const a = i - x,
     b = j - y
-  return a < 0 || b < 0 || a >= width || b >= height ? 0 : data[2 * (b * width + a) + channel]
+  return a < 0 || b < 0 || a >= width || b >= height ? 0 : data[4 * (b * width + a) + channel]
 }

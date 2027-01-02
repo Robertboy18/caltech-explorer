@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { loadTerrain, packTerrain, unpackTerrain } from '../src/heights.js'
+import { loadTerrain, packTerrain, unpackTerrain } from '../src/engine/heights.js'
 
 const json = readFileSync('public/data/terrain.json', 'utf8')
 const survey = JSON.parse(json)

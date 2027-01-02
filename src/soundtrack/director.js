@@ -16,8 +16,8 @@
 import { chooser } from './pools'
 import { bar, beat, span, phrase, line, timing } from './timing'
 
-export function director({ tracks, fallback, random = Math.random, history = [], remember = () => {} }) {
-  const pools = chooser({ tracks, fallback, random, history, remember })
+export function director({ tracks, fallback, random = Math.random, weight, history = [], remember = () => {} }) {
+  const pools = chooser({ tracks, fallback, random, weight, history, remember })
   let on = false,
     show = { period: 'day', speed: 1, choice: 'auto' },
     current = null, // the voice being heard
@@ -53,7 +53,8 @@ export function director({ tracks, fallback, random = Math.random, history = [],
     while (track.bars && voice.end - at < Math.min(60, length)) voice.end += length
     pools.played(track)
     const command = { type: 'start', voice: voice.id, id: track.id, at, offset, loop: !!track.bars,
-      fadeIn: offset ? 0.3 : 0.03, gentle }
+      fadeIn: current ? Math.min(1.8, bar(track) * 0.75) : offset ? 0.3 : 0.03,
+      blend: !!current && !gentle, gentle }
     return [voice, [command, { type: 'announce', id: track.id, at }]]
   }
 

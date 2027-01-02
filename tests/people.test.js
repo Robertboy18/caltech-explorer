@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { test, expect } from 'vitest'
-import { figures } from '../src/people'
+import { figures } from '../src/gameplay/people'
 
 function drawn(person) {
   const scene = new T.Scene(),
@@ -83,4 +83,48 @@ test('distant walkers keep the same animated parts with fewer triangles and comp
     expect(triangles).toBeLessThanOrEqual(full[i].triangles / 2)
     expect(pose).toEqual(full[i].pose)
   })
+})
+
+test('a jacket opens at the collar, flush on the chest, with no strip down the front', () => {
+  const shirt = 0x224466, cream = new T.Color(0xf4eee3), hip = 0.93
+  const scene = new T.Scene(), group = figures(scene, 1)
+  group.begin()
+  group.draw({ id: 1, size: 1, hair: 0, skin: 0, pants: 0, shirt, stationary: true }, 0, 0, 0, 0, 0, true)
+  group.finish(true)
+  const chest = new T.Color(shirt), colour = new T.Color(), matrix = new T.Matrix4()
+  // Instance colours are stored in single precision.
+  const is = wanted => Math.hypot(colour.r - wanted.r, colour.g - wanted.g, colour.b - wanted.b) < 1e-4
+  const ray = new T.Raycaster(), front = new T.Vector3(), back = new T.Vector3(0, 0, -1)
+  // How far the shirt itself reaches forward at this point on the body.
+  const surface = (x, y) => {
+    // Step off the lathe's seam, where a ray can slip between two faces.
+    ray.set(front.set(x + 1e-5, y, 1), back)
+    const hit = ray.intersectObjects(scene.children).find(({ object, instanceId }) => {
+      object.getColorAt(instanceId, colour)
+      return is(chest)
+    })
+    return hit?.point.z ?? -Infinity
+  }
+  let lowest = Infinity, proud = -Infinity
+  for (const mesh of scene.children)
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getColorAt(i, colour)
+      if (!is(cream)) continue
+      mesh.getMatrixAt(i, matrix)
+      const vertex = new T.Vector3()
+      const points = mesh.geometry.attributes.position
+      for (let k = 0; k < points.count; k++) {
+        vertex.fromBufferAttribute(points, k).applyMatrix4(matrix)
+        // Only what shows on the front between the belt and the neckline.
+        if (vertex.y < hip || vertex.y > hip + 0.47 || vertex.z < 0.06) continue
+        const out = vertex.z - surface(vertex.x, vertex.y)
+        if (out <= 0) continue
+        lowest = Math.min(lowest, vertex.y)
+        proud = Math.max(proud, out)
+      }
+    }
+  // Some of the shirt underneath shows at the neck.
+  expect(proud).toBeGreaterThan(0.001)
+  expect(proud).toBeLessThan(0.012)
+  expect(lowest).toBeGreaterThan(hip + 0.34)
 })

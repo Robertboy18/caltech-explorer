@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { poolAt, skyWatch } from '../src/soundtrack/sky'
-import { pasadenaTime, afternoon, solar } from '../src/astro'
+import { pasadenaTime, afternoon, solar } from '../src/engine/astro'
 
 const at = (local) => pasadenaTime(local)
 // The same instants the sky menu's presets use.

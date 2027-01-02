@@ -1,8 +1,15 @@
 // Pure motion shared by the Worker and renderer. All timestamps use the
 // active room clock, independent of frame rate, camera or graphics preset.
-import {buddyAt} from '../buddy.js'
-import { paceRoute, turnout } from '../stroll.js'
-import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
+import {buddyAt} from '../gameplay/buddy.js'
+import { paceRoute, stridePhase, turnout } from '../gameplay/stroll.js'
+import { cartHalfLength, cartHalfWidth } from '../gameplay/cartStops.js'
+
+// A little over the fastest run in a match, in metres a second, and the longest
+// stall in which that much ground still passes for running.
+const sprinting = 9, longestStall = 1
+/** Whether so much ground in so many seconds was run rather than jumped. */
+export const sprinted = (distance, seconds) =>
+  distance <= sprinting * Math.min(longestStall, seconds)
 
 export const recoveryTime = 4000
 export const immunity = 1500
@@ -18,6 +25,40 @@ export function crowded(from, to, others, bike = false, radius) {
     const next = Math.hypot(to.x - o.x, to.z - o.z)
     return next < r && next < Math.hypot(from.x - o.x, from.z - o.z)
   })
+}
+
+// The room a walker is given. `hardStop` only catches what slips past it,
+// such as one half of a step being refused by a wall.
+export const elbowRoom = reach.foot, hardStop = 0.55
+// How far a step on foot really goes. Refusing the whole step left a fast
+// walker stopping and lurching behind a slow one. Instead the nearer the edge
+// of their room, the less of the approach is allowed, and whatever carries on
+// round them is kept. The easing also smooths out a teammate's figure, which
+// moves in pulses as their positions arrive.
+const closing = 8
+export function walkUp(from, to, others, dt, radius = elbowRoom) {
+  // No room asked for: a step taken at full stretch, as in a tackle.
+  if (radius <= 0) return to
+  const stepX = to.x - from.x, stepZ = to.z - from.z
+  const share = 1 - Math.exp(-closing * dt)
+  let { x, z } = to
+  for (const o of others) {
+    const gap = Math.hypot(from.x - o.x, from.z - o.z)
+    // A rider takes more room than someone standing.
+    const room = o.mode === 2 ? Math.max(radius, reach.bike) : radius
+    if (gap > room + 1.5) continue
+    // Exactly on top of them, any way is out.
+    if (gap < 1e-6) continue
+    const nx = (from.x - o.x) / gap, nz = (from.z - o.z) / gap
+    const approach = -((x - from.x) * nx + (z - from.z) * nz)
+    const excess = approach - Math.max(0, gap - room) * share
+    if (excess <= 0) continue
+    x += nx * excess
+    z += nz * excess
+  }
+  // Several people can push different ways. Never send a step backward.
+  if ((x - from.x) * stepX + (z - from.z) * stepZ < 0) return { x: from.x, z: from.z }
+  return { x, z }
 }
 
 // A teammate is drawn where they were a moment ago: their trip to the room,
@@ -114,6 +155,7 @@ export function fallenAt(hit, now) {
   // Slide once, then stay put. Getting up never drags anyone back.
   const d = hit.run * t * (2 - t)
   return {
+    ...(hit.y === undefined ? {} : { y: hit.y }),
     x: hit.x + hit.dx * d,
     z: hit.z + hit.dz * d,
     yaw: Math.atan2(hit.dx, -hit.dz),
@@ -154,14 +196,15 @@ export function applyFall(p, mode, motion, id, now) {
 
 // Compute the very same route on the server and each client. Only exceptions
 // (conversation, lifting the cannon, a collision) need to travel over the wire.
-export function studentAt(person, route, moved, period, now, record) {
+export function studentAt(person, route, moved, period, now, record, hour) {
   const task = record?.task
-  if(record?.buddy && task?.kind!=='fall'){
+  // A fall that has run out may reach this screen before the room clears it.
+  if(record?.buddy && !(task?.kind==='fall' && now<task.until)){
     const view=buddyAt(record.buddy,now)
     if(task?.kind==='talk')view.yaw=task.yaw
     return view
   }
-  if (!task && !turnout(person.id, period, moved)) return
+  if (!task && !turnout(person.id, period, moved, hour)) return
   const frozen = task ? Math.min(now, task.time) + Math.max(0, now - task.until) : now
   const step = (frozen - (record?.delay || 0)) * 0.001 * person.speed
   const { u, rotation, pace } = paceRoute(person, step, route.length)
@@ -199,7 +242,12 @@ export function studentAt(person, route, moved, period, now, record) {
       dz = b.z - a.z
     view.x = a.x + weight * dx
     view.z = a.z + weight * dz
-    view.step += length
+    // The legs cycle with the distance walked, which grows on the way back too.
+    // The round trip is fitted to whole strides, so that the legs are where
+    // the route has them when the task ends and the walk drops off the count.
+    const trip = 2 * (first + second), stride = 2 * Math.PI / stridePhase
+    const fit = trip && Math.round(trip / stride) * stride / trip
+    view.step += (now > task.arriveAt ? trip - length : length) * fit
     view.helping = t === 1
     view.gait = view.helping ? 0 : 1
     view.yaw = view.helping ? task.yaw : Math.atan2(dx, dz) + (now > task.arriveAt ? Math.PI : 0)
@@ -207,11 +255,33 @@ export function studentAt(person, route, moved, period, now, record) {
   return view
 }
 
+/** How far a point on the ground lies outside a cart's footprint. */
+export function carDistance(v, c) {
+  const dx = v.x - c.x,
+    dz = v.z - c.z
+  const a = Math.cos(c.yaw),
+    b = Math.sin(c.yaw)
+  return Math.hypot(
+    Math.max(0, Math.abs(dx * a + dz * b) - cartHalfWidth),
+    Math.max(0, Math.abs(dx * b - dz * a) - cartHalfLength),
+  )
+}
+
+// A cart below knockdown speed stops short of people. The room refuses one
+// that closes to within .21 m, so stop a little before that.
+export function cartCrowded(from, to, people) {
+  return people.some((o) => {
+    const next = carDistance(o, to)
+    // Driving past someone beside the cart keeps this distance, but for rounding.
+    return next < 0.3 && next < carDistance(o, from) - 1e-6
+  })
+}
+
 // Cart coordinates use local -Z as forward. Sweep the bumper over the
 // distance travelled this frame, including reverse, with shoulder clearance.
 export function cartImpact(player, travel, x, z, bike = false) {
   if (!travel) return null
-  if (bike && Math.abs(travel) <= (travel < 0 ? 3 : 6) * player.frameTime) return null
+  if (Math.abs(travel) <= (travel < 0 ? 3 : 6) * player.frameTime) return null
   const a = Math.sin(player.yaw),
     b = Math.cos(player.yaw)
   const side = (x - player.x) * b + (z - player.z) * a

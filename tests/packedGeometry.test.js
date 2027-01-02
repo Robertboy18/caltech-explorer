@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { finishTable } from '../src/finishTable'
-import { cornerBatches, cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
-import { district, tileBatches, tileMesh } from '../src/distance'
-import { assemble, batchCorners } from '../src/loadSlices'
+import { finishTable } from '../src/materials/finishTable'
+import { cornerBatches, cylinderLOD, packBatch, shareCorners } from '../src/engine/packedGeometry'
+import { district, tileBatches, tileMesh } from '../src/engine/distance'
+import { assemble, batchCorners } from '../src/engine/loadSlices'
 
 test('a post spanning two work slices stays in one tile, with intact near and far faces', async () => {
   const count = batchCorners + 6
@@ -157,7 +157,7 @@ test('no spare capacity or unused glass arrays travel to the GPU', () => {
 })
 
 test('a street light crossing a tile seam stays upright at all distances', async () => {
-  const { tileMesh, ranges } = await import('../src/distance')
+  const { tileMesh, ranges } = await import('../src/engine/distance')
   const scene = new T.Scene()
   const source = new T.CylinderGeometry(1, 1, 1, 24)
   const lod = cylinderLOD(source)
@@ -222,7 +222,7 @@ test('cast curves can share normals without softening adjacent masonry', () => {
 })
 
 test('a cool canopy wash leaves the room mask and unlit panes untouched', async () => {
-  const {neutralWash}=await import('../src/lighting')
+  const {neutralWash}=await import('../src/engine/lighting')
   const input=batch()
   input.lamps=[[0,1,-1]]
   input.uplights=[[0,6,()=>neutralWash(.43)]]

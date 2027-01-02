@@ -1,0 +1,145 @@
+#hideBanner,
+#hideResult {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+/* Under the compass. */
+#hideBanner {
+  top: calc(env(safe-area-inset-top, 0px) + 92px);
+  transform: translateX(-50%);
+  z-index: 4;
+  width: min(300px, calc(100vw - 24px));
+  padding: 10px 14px;
+  text-align: center;
+}
+#hideBanner p,
+#hideBlind p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+#hideBanner .hide-head button {
+  margin: 4px 0;
+}
+.hide-time {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #ffc49b;
+}
+#hideBanner p.hide-flash {
+  color: #95f9ca;
+  font-weight: 800;
+}
+#hideBanner p.hide-flash:empty {
+  margin: 0;
+}
+.hide-arrow {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 22px;
+  color: #ffc49b;
+}
+/* Read out, not seen. */
+.hide-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#hideBanner button,
+#hideBlind button,
+#hideResult button {
+  min-height: 44px;
+  margin-top: 6px;
+  background: #ffffff14;
+}
+.hide-quit {
+  color: #f8b798;
+}
+/* Nothing of the campus or the map shows through. */
+#hideBlind {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #0b1622;
+  touch-action: none;
+  /* It takes the focus to be read out. Its button shows focus. */
+  outline: none;
+}
+#hideBlind strong {
+  font-size: 28px;
+  color: var(--orange);
+}
+.hide-big {
+  font-size: 96px;
+  font-weight: 820;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#hideResult {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 66dvh;
+  overflow: auto;
+  padding: 14px 18px;
+  text-align: center;
+}
+#hideResult ol {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+#hideResult li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: var(--line);
+}
+#hideResult li small {
+  margin: 0;
+}
+#hideResult li b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#hideResult .hide-you {
+  color: #ffc49b;
+}
+#hideResult button {
+  margin-inline: 4px;
+}
+/* Passing room notices keep clear of the banner. */
+body:has(#hideBanner) #room-flash {
+  top: calc(250px + env(safe-area-inset-top));
+}
+/* A narrow screen: beside the minimap and below the tools. */
+@media (max-width: 700px) {
+  #hideBanner {
+    top: calc(env(safe-area-inset-top, 0px) + 72px);
+    left: auto;
+    right: 10px;
+    transform: none;
+    width: min(250px, calc(100vw - 140px));
+  }
+}

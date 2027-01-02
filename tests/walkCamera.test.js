@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { PerspectiveCamera } from 'three'
-import { chaseCamera } from '../src/bike'
+import { chaseCamera } from '../src/gameplay/bike'
 
 globalThis.innerHeight = 800
 

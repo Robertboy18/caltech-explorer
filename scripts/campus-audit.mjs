@@ -4,7 +4,8 @@ import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
 const server = await createServer({
-  configFile: false,
+  // Keep the campus index transform, including the interior photo counts.
+  envFile: false,
   logLevel: 'error',
   server: { host: '127.0.0.1', port: 5199 },
   plugins: [
@@ -90,8 +91,8 @@ try {
     }
     // Walk from the north arcade down the tiled centerline. The staircase
     // treads must remain entirely to the sides of the level entrance.
-    const { axle, tyreRadius } = await import('/src/motion.js')
-    const { mooreDoor } = await import('/src/moore.js')
+    const { axle, tyreRadius } = await import('/src/gameplay/motion.js')
+    const { mooreDoor } = await import('/src/world/moore/moore.js')
     for (let z = -249; z < mooreDoor.z - 0.22; z += 0.12) {
       // Put the front wheel at the sample, not the midpoint of the frame.
       const wheelZ = Math.min(z, mooreDoor.z - tyreRadius - 0.01)
@@ -117,7 +118,21 @@ try {
       ['Linde return', 3.25, 123.8, -17.1, 123.8, 5],
       ['Mall', -46.01, 55, -18.99, 55, 7],
     ]
-    let bays = 0
+    const { runs } = await import('/src/world/hall/arcadeClearance.js')
+    const { guard, guardBays, hale } = await import('/src/world/hall/galleryPlan.js')
+    const bridge = rows.find(([name]) => name === 'Bridge')
+    const edges = runs.find(([left, right, face]) =>
+      left === bridge[3] && right === bridge[1] && face === bridge[2])[7]
+    if (edges.length !== bridge[5] + 1) throw new Error('Bridge arch count')
+    let bays = 0, barriers = 0
+    // Bridge's survey gives 12 wide arches followed by two narrower ones.
+    // Check the pier centres too, so losing collision can't pass the audit.
+    for (const x of edges.slice(1, -1)) {
+      for (const bike of [false, true]) {
+        barriers++
+        if (!blocked(x, 124.14, bike)) issues.push('Missing Bridge pier at ' + x)
+      }
+    }
     for (const [name, x, z, a, b, n] of rows) {
       for (let i = 0; i < n; i++) {
         bays++
@@ -125,12 +140,73 @@ try {
           Z = z + t * (b - z),
           dir = Math.sign(a - x)
         // The fifth opening has a fixture on the covered side.
-        const X = x + t * (a - x) - (name === 'Crellin' && i === 4 ? 0.45 : 0)
+        const X = name === 'Bridge'
+          ? (edges[n - i] + edges[n - i - 1]) / 2
+          : x + t * (a - x) - (name === 'Crellin' && i === 4 ? 0.45 : 0)
+        // Step from the path between the Merkin planters and the piers.
+        // Retain the full traversal and probe the obstructed side separately.
+        const planted = name === 'Kerckhoff' && i >= 14 && i !== 20
+        const railed = name === 'Mall' && guardBays.some(u => Math.abs(X - u) < 0.01)
         for (const bike of [false, true]) {
-          const p = { x: X, z: Z + 1.33 * dir }
-          move(p, 0, -3.32 * dir, (u, v) => blocked(u, v, bike), false, 0.14)
-          if (Math.abs(p.z - Z + 1.99 * dir) > 0.001)
-            issues.push(name + ' bay ' + (i + 1) + (bike ? ' riding' : ' walking'))
+          // At the projecting well and the long central hedge there isn't
+          // room to turn a bicycle on the garden side. Approach from inside
+          // and stop the front tyre against the actual rim or hedge.
+          const rim = planted && bike && [14, 15, 21, 22].includes(i)
+          const door = bike && name === 'Bridge' && (i === 2 || i === 13)
+          const along = rim ? 2 : planted ? 0.97 : 0
+          const start = rim ? Z - 1.99 : Z + (1.33 - along + (door ? 0.32 : 0)) * dir
+          const yaw = rim || dir < 0 ? Math.PI : 0
+          const label = name + ' bay ' + (i + 1) + (bike ? ' riding' : ' walking')
+          const hit = (u, v) => blocked(u, v, bike)
+          const cross = (u) => {
+            const p = { x: u - along, z: start }
+            const approach = bike ? (x, z) => !ride(x, z, Math.PI / 2) : hit
+            if (hit(p.x, start) || (along && approach(p.x, start))) issues.push(label + ' start')
+            if (along) {
+              move(p, along, 0, approach, false, 0.14)
+              if (Math.abs(p.x - u) > 0.001) issues.push(label + ' approach')
+              if (bike) {
+                for (let a = 0; a <= 10; a++) {
+                  if (!ride(p.x, p.z, yaw + (Math.PI / 2 - yaw) * a / 10)) {
+                    issues.push(label + ' turn')
+                    break
+                  }
+                }
+              }
+            }
+            const stops = bike ? (x, z) => !ride(x, z, yaw) : hit
+            if (stops(p.x, start)) issues.push(label + ' alignment')
+            move(p, 0, rim ? 3.32 : -(3.32 - along) * dir, stops, false, 0.14)
+            if (door) {
+              // The Bridge door surrounds project into the far side.
+              // Require 3.32 m of clear passage, then a stop at the jamb.
+              if (Math.abs(p.z - start - 3.32) > 0.001) issues.push(label + ' passage')
+              move(p, 0, 0.64, stops, false, 0.14)
+            }
+            return p.z
+          }
+          if (planted) {
+            barriers++
+            if (!hit(X, Z + 1.33)) issues.push(label + ' missing planter')
+          }
+          let end = cross(X)
+          if (rim || door) {
+            barriers++
+            const edge = (rim ? (i < 16 ? 78.545 : 78.68) : (i === 2 ? 126.674 : 126.719)) - axle - tyreRadius
+            if (end > edge + 0.001 || end < edge - 0.14) issues.push(label + ' tyre stop at ' + end)
+            continue
+          }
+          if (railed) {
+            // Every guarded opening must stop at the rail, and the bust's at
+            // its pedestal. Cross by the nearer stair from the same path.
+            barriers++
+            const bust = Math.abs(X - hale.x) < 0.01
+            const back = bust ? hale.z + hale.depth / 2 : guard.z + guard.depth / 2
+            const edge = back + (bike ? axle + tyreRadius : 0.22)
+            if (end < edge - 0.001 || end > edge + 0.14) issues.push(label + ' guard')
+            end = cross(X > hale.x ? -24.78 : -40.22)
+          }
+          if (Math.abs(end - Z + 1.99 * dir) > 0.001) issues.push(label)
         }
       }
     }
@@ -138,6 +214,7 @@ try {
       footprints: data.buildings.length,
       arrivals: data.visits.length,
       bays,
+      barriers,
       walks: routes.length + 1,
       issues,
     }

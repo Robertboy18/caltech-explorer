@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
+import { avatars } from '../src/gameplay/avatar'
 import { fallenAt } from '../src/together/movement'
 
 // The lowest drawn point of the player, to the vertex.

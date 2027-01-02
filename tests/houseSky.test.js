@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import stars from '../public/data/stars.json'
 import { PerspectiveCamera, Vector3, Raycaster } from 'three'
-import { housePlan } from '../src/ramoHouse'
-import { screenView, eveningSky, southernChart } from '../src/houseSky'
-import { ramoRoom } from '../src/ramoRoom'
-import { localDateTime, pasadenaTime } from '../src/astro'
+import { housePlan } from '../src/world/baxter/ramoHouse'
+import { screenView, eveningSky, southernChart } from '../src/world/baxter/houseSky'
+import { ramoRoom } from '../src/world/baxter/ramoRoom'
+import { localDateTime, pasadenaTime } from '../src/engine/astro'
 
 test('the Ramo screen faces the southern half of the sky, east at left', () => {
   expect(southernChart([0, 0, 1])).toEqual([0.5, 0])

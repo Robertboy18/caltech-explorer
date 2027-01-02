@@ -1,0 +1,9 @@
+/* The races under the Games tab take the panel's own button styles. */
+#room-panel .room-races {
+  margin: 16px 0 6px;
+}
+
+/* While your race is on, another invitation waits: both take the same spot. */
+body.racing #matchInvite {
+  display: none;
+}

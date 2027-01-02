@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { traditions } from '../src/traditions'
-import { eastScreen, hall, pierSpan } from '../src/hallPlan'
-import { walkStart } from '../src/routes'
+import { traditions } from '../src/gameplay/traditions'
+import { eastScreen, hall, pierSpan } from '../src/world/hall/hallPlan'
+import { walkStart } from '../src/map/routes'
 
 test('both Lloyd displays stay in front of the actual stone screen', () => {
   const scene = new T.Scene()

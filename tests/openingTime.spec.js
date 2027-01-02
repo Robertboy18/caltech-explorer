@@ -27,7 +27,7 @@ test('a daytime visit offers nothing, and the menu links to the source', async (
   await expect(page.locator('#daylight')).toHaveCount(0)
   await page.locator('#settings').click()
   await expect(page.locator('dialog')).not.toContainText('Visits open at')
-  await expect(page.locator('dialog')).toContainText('Reset walk')
+  await expect(page.locator('dialog')).not.toContainText('Reset walk')
   const source = page.getByRole('link', { name: 'Source Code' })
   await expect(source).toHaveAttribute('href', 'https://github.com/Robertboy18/caltech-explorer/tree/main')
   await expect(source).toHaveAttribute('target', '_blank')

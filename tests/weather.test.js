@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import { Scene, PerspectiveCamera } from 'three'
-import { airflow, presets, selectWeather, weatherKind, visibilityInterval } from '../src/conditions'
-import { canopyField, weatherSystem, air } from '../src/weather'
-import { placement } from '../src/soundscape'
-import { buildingIndex } from '../src/geo'
-import { placeBuilding } from '../src/foundations'
+import { airflow, presets, selectWeather, weatherKind, visibilityInterval } from '../src/engine/conditions'
+import { canopyField, weatherSystem, air } from '../src/engine/weather'
+import { placement } from '../src/audio/soundscape'
+import { buildingIndex } from '../src/gameplay/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid } from './terrainFixture'
 import campus from '../public/data/campus.json'
 
@@ -112,6 +112,22 @@ test('one rain field follows the actual window camera and wind edits do not warp
     expect(air.damp.value).toBeGreaterThan(0)
   }
   expect(scene.children.length).toBe(1)
+})
+
+test('clouds and rain hold their place when a visitor leaves a shared room', () => {
+  const options = { climate: 'rain', wind: 3 }
+  const weather = weatherSystem(new Scene(), () => 0, buildingIndex([]), options)
+  weather.step(4000, false)
+  // The room counts from when it opened, not from when this tab did.
+  weather.step(900000, false, false, { travel: 2000, at: 899000, wind: 3 })
+  const clouds = air.cloudShift.value.clone(),
+    drops = air.rainShift.value.clone()
+  weather.step(5000, false)
+  expect(air.cloudShift.value.distanceTo(clouds)).toBeLessThan(0.001)
+  expect(air.rainShift.value.distanceTo(drops)).toBeLessThan(0.1)
+  // The breeze then carries them on from there.
+  weather.step(6000, false)
+  expect(air.cloudShift.value.x).toBeCloseTo(clouds.x - 0.00094 * 3)
 })
 
 test('audio panning follows the listener and fades with flight altitude', () => {

@@ -1,4 +1,4 @@
-import { protocol, parseInvite, closeMessage } from './protocol'
+import { protocol, parseInvite, closeMessage, visitFlags } from './protocol'
 
 import { closedOn, remember, visited } from './owned'
 export function invitation(hash) {
@@ -133,7 +133,15 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
         }, 8000)
         const owner = !!message.ownerKey
         const saved = owner && remember({ room, key }, message.ownerKey)
-        receive({ type: 'joined', id: message.id, owner, saved })
+        const buildingSpaces = message.buildingSpaces === true
+        receive({
+          type: 'joined', id: message.id, owner, saved,
+          football: message.football, tours: message.tours, phones: message.phones,
+          headings: message.headings, races: message.races, hideseek: message.hideseek,
+          menu: message.menu,
+          buildingSpaces,
+          ...Object.fromEntries(visitFlags.map(key=>[key, buildingSpaces && message[key] === true])),
+        })
       } else receive(message)
     }
     current.onclose = (e) => {

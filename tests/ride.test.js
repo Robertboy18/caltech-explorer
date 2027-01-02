@@ -1,10 +1,11 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
-import { beaverLeg } from '../src/beaverLeg'
-import { followOrbit, knee, seatYaw } from '../src/bike'
-import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
-import { heartCourt, courtPost } from '../src/heartCourt'
+import { avatars } from '../src/gameplay/avatar'
+import { beaverLeg } from '../src/gameplay/beaverLeg'
+import { followOrbit, knee, seatYaw } from '../src/gameplay/bike'
+import { gardenScreen } from '../src/world/grounds/gardenWalls'
+import { receiveBikeShadow, renderBikeShadow } from '../src/engine/bikeShadow'
+import { heartCourt, courtPost } from '../src/world/grounds/heartCourt'
 
 test('the bike casts along the sun direction and leaves no shadow after dismounting', () => {
   const bike = new T.Scene(), sun = new T.DirectionalLight()
@@ -182,6 +183,31 @@ test('seated views clear a wall without lifting the camera over the bench', () =
     expect(rider.visible).toBe(true)
   } finally {
     globalThis.innerHeight = old
+  }
+})
+
+test.each([
+  ['west wall trim', 1.16, 29.93, 1, x=>x< -3.26, -2.93],
+  ['east hedge', 21.73, 30.09, -1, (x,z,y)=>gardenScreen(x,z,y,()=>0), 24.53],
+  ['sidewalk bench on a reverse orbit', 25.82, 32, -1, (x,z,y)=>gardenScreen(x,z,y,()=>0), 26.4, true],
+])('the seated lens clears the %s even just past full extension',(_,x,z,side,obstacle,edge,reverse=false)=>{
+  const cam=new T.PerspectiveCamera(), rider=new T.Scene()
+  const draw=avatars(cam,new T.Scene(),rider)
+  const seat={x,z,y:reverse ? .524 : .456,yaw:(reverse ? -side : side)*Math.PI/2}
+  const old=globalThis.innerHeight
+  try {
+    globalThis.innerHeight=730
+    for (const aspect of [1.63,.67]) {
+      cam.aspect=aspect
+      const p={seat,x,z,pitch:0,yaw:Math.PI-side*Math.PI/2,frameTime:1/60}
+      draw(0,0,0,aspect,p,()=>0,0,obstacle,false,null,{floor:0,heading:p.yaw})
+      if (side===1 || reverse) expect(cam.position.x).toBeGreaterThan(edge)
+      else expect(cam.position.x).toBeLessThan(edge)
+      expect(Math.abs(cam.position.x-x)).toBeGreaterThan(2)
+      expect(rider.visible).toBe(true)
+    }
+  } finally {
+    globalThis.innerHeight=old
   }
 })
 

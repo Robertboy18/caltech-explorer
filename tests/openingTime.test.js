@@ -1,9 +1,7 @@
 import { expect, test } from 'vitest'
-import { openingClock, darkOutside } from '../src/openingTime'
-import { localDateTime } from '../src/astro'
+import { openingClock, darkOutside } from '../src/app/openingTime'
+import { localDateTime } from '../src/engine/astro'
 import { createWorld } from '../rooms/world.js'
-import { changeEnvironment, worldDate } from '../rooms/clock.js'
-import { poolAt } from '../src/soundtrack/sky.js'
 
 // 11:05 pm in Pasadena on 24 December 2026.
 const lateNight = Date.parse('2026-12-25T07:05:00Z')
@@ -26,10 +24,7 @@ test('it is dark at night and light at midday and in the afternoon', () => {
   expect(darkOutside(openingClock('afternoon', lateNight).ms)).toBe(false)
 })
 
-test('the score follows the shared afternoon until the host switches to live time', () => {
-  const world = createWorld(lateNight)
-  expect(poolAt(worldDate(world, 0))).toBe('day')
-  expect(changeEnvironment(world, { action: 'time', speed: 1, live: true }, 0, lateNight)).toBe(true)
-  expect(world.clock).toMatchObject({ ms: lateNight, speed: 1, at: 0, live: true })
-  expect(poolAt(worldDate(world, 0))).toBe('night')
+test('a new shared room opens at the real time too', () => {
+  const { clock } = createWorld(lateNight)
+  expect(clock).toMatchObject({ ms: lateNight, speed: 1, at: 0, live: true })
 })

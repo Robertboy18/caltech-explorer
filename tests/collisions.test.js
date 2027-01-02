@@ -15,11 +15,14 @@ import {
   ahead,
   separation,
   held,
+  walkUp,
+  elbowRoom,
+  hardStop,
 } from '../src/together/movement.js'
-import { walkers } from '../src/walkers'
-import { createContacts } from '../src/contacts'
-import { obstruction } from '../src/navigation'
-import { canRide, ride, bikeRadius, tyreRadius, keepsRoomMargin } from '../src/motion'
+import { walkers } from '../src/gameplay/walkers'
+import { createContacts } from '../src/gameplay/contacts'
+import { obstruction } from '../src/gameplay/navigation'
+import { canRide, ride, bikeRadius, tyreRadius, keepsRoomMargin } from '../src/gameplay/motion'
 
 function room() {
   const a = { id: 1 }
@@ -325,4 +328,122 @@ test('a second visitor to Caltech Hall is not set down in the lift', () => {
   // The client leaves the floor from this strip.
   const inLift = second.x > -4.28 && second.x < -3.85 && Math.abs(second.z + 1.65) < 0.5
   expect(inLift).toBe(false)
+})
+
+// A 60 fps step at the 5 m/s walking speed, and a campus walker's pace.
+const stride = 5 / 60, stroll = 1.2 / 60
+
+const dt = 1 / 60
+const toward = (me, others, step = stride) =>
+  walkUp(me, { x: me.x + step, z: me.z }, others, dt)
+
+test('walking up behind someone slows to their pace, with no stop and go', () => {
+  let me = { x: 0, z: 0 }, them = { x: 2, z: 0 }
+  const moved = []
+  for (let i = 0; i < 150; i++) {
+    const next = toward(me, [them])
+    moved.push(next.x - me.x)
+    me = next
+    them = { x: them.x + stroll, z: 0 }
+  }
+  // Never stopping once under way, and ending up at their pace.
+  expect(Math.min(...moved)).toBeGreaterThanOrEqual(stroll / 2)
+  for (const step of moved.slice(90)) expect(step).toBeCloseTo(stroll, 4)
+  expect(them.x - me.x).toBeGreaterThan(elbowRoom)
+  expect(them.x - me.x).toBeLessThan(elbowRoom + 0.25)
+})
+
+test('a teammate drawn in ten-a-second pulses is followed smoothly', () => {
+  // The drawn figure eases toward a new position about every 100 ms.
+  let me = { x: 0, z: 0 }, target = 1, drawn = 1
+  const moved = []
+  for (let i = 0; i < 240; i++) {
+    if (i % 6 === 0) target += stroll * 6
+    drawn += (target - drawn) * Math.min(1, dt * 19)
+    const next = toward(me, [{ x: drawn, z: 0 }])
+    moved.push(next.x - me.x)
+    me = next
+  }
+  const settled = moved.slice(120)
+  expect(Math.min(...settled)).toBeGreaterThan(stroll * 0.7)
+  expect(Math.max(...settled)).toBeLessThan(stroll * 1.3)
+})
+
+test('walking into someone off centre carries on round them', () => {
+  let me = { x: 0, z: 0.2 }
+  const them = { x: 2, z: 0 }
+  for (let i = 0; i < 60; i++) {
+    const next = toward(me, [them])
+    expect(next.x).toBeGreaterThanOrEqual(me.x)
+    expect(Math.hypot(next.x - them.x, next.z - them.z)).toBeGreaterThanOrEqual(elbowRoom - 1e-9)
+    me = next
+  }
+  expect(me.x).toBeGreaterThan(them.x + 0.5)
+})
+
+test('a step near someone never carries a walker backward or deeper', () => {
+  const them = [{ x: 0, z: 0 }]
+  for (let around = 0; around < 6.3; around += 0.31)
+    for (const gap of [0.2, 0.5, elbowRoom, 0.7])
+      for (let heading = 0; heading < 6.3; heading += 0.41) {
+        const from = { x: Math.cos(around) * gap, z: Math.sin(around) * gap }
+        const step = { x: Math.cos(heading) * stride, z: Math.sin(heading) * stride }
+        const to = walkUp(from, { x: from.x + step.x, z: from.z + step.z }, them, dt)
+        expect((to.x - from.x) * step.x + (to.z - from.z) * step.z).toBeGreaterThanOrEqual(-1e-9)
+        expect(Math.hypot(to.x, to.z)).toBeGreaterThanOrEqual(Math.min(gap, elbowRoom) - 1e-9)
+      }
+})
+
+test('catching a campus walker up from behind goes round them without a stutter', () => {
+  const at = () => 0
+  const tick = walkers(new Scene(), { buildings: [], paths: [] }, at, () => false)
+  const player = { x: -22, z: -26, yaw: 0 }
+  const step = (t) => tick(t, player, false, 9, player, {}, 0, 'walk')
+  const { friend } = step(0)
+  // Stand well aside while finding which way they are heading.
+  Object.assign(player, { x: friend.X + 8, z: friend.Z + 8 })
+  step(100)
+  const before = { x: friend.X, z: friend.Z }
+  step(600)
+  const length = Math.hypot(friend.X - before.x, friend.Z - before.z)
+  const hx = (friend.X - before.x) / length, hz = (friend.Z - before.z) / length
+  Object.assign(player, { x: friend.X - hx * 2.5, z: friend.Z - hz * 2.5 })
+  const progress = []
+  let closest = 9
+  for (let i = 1; i <= 90; i++) {
+    const wanted = { x: player.x + hx * stride, z: player.z + hz * stride }
+    const to = walkUp(player, wanted, at.peopleNear(player, wanted), dt)
+    const was = { x: player.x, z: player.z }
+    if (!at.peopleBlocked(to.x, to.z, 0, player.x, player.z, false, hardStop))
+      Object.assign(player, to)
+    progress.push((player.x - was.x) * hx + (player.z - was.z) * hz)
+    step(600 + i * 1000 / 60)
+    closest = Math.min(closest, Math.hypot(friend.X - player.x, friend.Z - player.z))
+  }
+  expect(Math.min(...progress)).toBeGreaterThan(stroll / 2)
+  expect(closest).toBeGreaterThanOrEqual(hardStop)
+  // Well past them by the end.
+  expect((player.x - friend.X) * hx + (player.z - friend.Z) * hz).toBeGreaterThan(1)
+})
+
+test('a walker gives someone on a bike a wider berth', () => {
+  let me = { x: 0, z: 0 }
+  for (let i = 0; i < 240; i++) me = toward(me, [{ x: 2, z: 0, mode: 2 }])
+  expect(2 - me.x).toBeCloseTo(0.74, 2)
+})
+
+test('several people at once never push a walker backward or into anyone', () => {
+  let seed = 7
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let run = 0; run < 2000; run++) {
+    const from = { x: 0, z: 0 }
+    const others = [0, 1, 2].map(() => {
+      const a = random() * 6.3, d = 0.67 + random() * 0.8
+      return { x: Math.cos(a) * d, z: Math.sin(a) * d }
+    })
+    const a = random() * 6.3, step = { x: Math.cos(a) * stride, z: Math.sin(a) * stride }
+    const to = walkUp(from, step, others, dt)
+    expect(to.x * step.x + to.z * step.z).toBeGreaterThanOrEqual(-1e-12)
+    for (const o of others) expect(Math.hypot(to.x - o.x, to.z - o.z)).toBeGreaterThan(hardStop)
+  }
 })

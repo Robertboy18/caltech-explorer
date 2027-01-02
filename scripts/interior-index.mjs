@@ -3,20 +3,21 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 const vite = await createServer({
-  configFile: false,
+  // Keep the same ?catalog transform as the browser, without loading local credentials.
+  envFile: false,
   logLevel: 'error',
   appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null },
 })
 try {
   const load = (name) => vite.ssrLoadModule('/src/' + name + '.js')
-  const { catalog, entryVisit } = await load('interiors')
-  const { broadSite } = await load('broadCafe')
-  const { placeBuilding } = await load('foundations')
-  const { waterEdges } = await load('water')
-  const { directory, searchAliases } = await load('directory')
-  const { namedRoom } = await load('campusRooms')
-  const { photoCount, photoKey, roomEvidence } = await load('photoCatalog')
+  const { catalog, entryVisit } = await load('interiors/interiors')
+  const { broadSite } = await load('world/broad/broadCafe')
+  const { placeBuilding } = await load('world/kit/foundations')
+  const { waterEdges } = await load('gameplay/water')
+  const { directory, searchAliases } = await load('map/directory')
+  const { namedRoom } = await load('interiors/campusRooms')
+  const { photoCount, photoKey, roomEvidence } = await load('map/photoCatalog')
   const { grid } = await vite.ssrLoadModule('/tests/terrainFixture.js')
   const read = (file) => JSON.parse(readFileSync('public/data/' + file + '.json', 'utf8'))
   const data = read('campus')

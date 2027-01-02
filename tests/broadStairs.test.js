@@ -1,5 +1,5 @@
 import {expect,test} from 'vitest'
-import {broadWalk} from '../src/broadStairs'
+import {broadWalk} from '../src/world/broad/broadStairs'
 
 test('walk both switchbacks and bridges in both directions without jumping floors',()=>{
   const base=5.08,rise=15.4/3

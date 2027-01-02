@@ -1,0 +1,353 @@
+/* Everything written over a match, and the cards before one. */
+
+/* What a match puts away: modes, actions, mini-map, labels, place card and the
+   kickaround's score, buttons and bar. The compass and name make room for the
+   scoreboard and its buttons. The prompt button stays: a match uses it. */
+/* The night offer of daylight would sit over the scoreboard. */
+.match-on #daylight {
+  display: none !important;
+}
+
+.match-on #hud :is(#modes, #actions, #mini, #labels, #card, #score, #compass, #brand, #talk,
+    #kickPad, #kickCharge, #goalBanner) {
+  display: none !important;
+}
+
+#hud #matchBoard,
+#hud #matchBanner,
+#hud #matchCue,
+#hud #matchCharge,
+#hud #matchCorner {
+  position: absolute;
+  color: #fff;
+}
+/* `#hud > div` sets display, which would otherwise show what is hidden. */
+#hud #matchBanner[hidden],
+#hud #matchRestart[hidden],
+#hud #matchCue[hidden],
+#hud #matchCharge[hidden],
+#hud .match-card[hidden],
+#hud .match-card button[hidden],
+#hud #matchCorner button[hidden],
+#hud #matchPad {
+  display: none;
+}
+#matchSpoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#hud #matchBoard {
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#matchBoard p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  line-height: 1.35;
+}
+#matchBoard strong {
+  font-size: 21px;
+}
+#matchBoard :is(.match-orange, .match-navy) {
+  padding: 1px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 830;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.match-orange {
+  background: #c94f08;
+}
+.match-navy {
+  background: #2b4aa0;
+}
+#matchBoard .match-clock {
+  font-size: 13px;
+  color: #dae5ef;
+}
+.match-added {
+  color: #ffb268;
+}
+.match-bin {
+  color: #ff9a8f;
+}
+.match-bin:empty {
+  display: none;
+}
+#hud #matchBoard .match-clock[hidden] {
+  display: none;
+}
+.match-orange-dots,
+.match-navy-dots {
+  letter-spacing: 1.5px;
+}
+.match-orange-dots {
+  color: #ff984e;
+}
+.match-navy-dots {
+  color: #a9c0ff;
+}
+
+#hud #matchRestart {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 3px 14px;
+  white-space: nowrap;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* High up and small: the goal, keeper and ball are below it. */
+#hud #matchBanner {
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 104px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  padding: 5px 22px 6px;
+  border-radius: 16px;
+  background: #152533d9;
+  border: 2px solid #ffffff80;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#matchBanner strong {
+  font-size: clamp(26px, 6vw, 44px);
+  line-height: 1.1;
+}
+#matchBanner span {
+  font-weight: 700;
+}
+#hud #matchBanner[data-brief='true'] {
+  padding: 3px 16px 4px;
+}
+#matchBanner[data-brief='true'] strong {
+  font-size: 22px;
+}
+/* The team it is about: orange is mine to start with, navy theirs. */
+#hud #matchBanner[data-team='0'] {
+  border-color: #ff7028;
+}
+#matchBanner[data-team='0'] strong {
+  color: #ff984e;
+}
+#hud #matchBanner[data-team='1'] {
+  border-color: #5b83f0;
+}
+#matchBanner[data-team='1'] strong {
+  color: #a9c0ff;
+}
+
+#hud #matchCue {
+  left: 50%;
+  bottom: 198px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 3px 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#hud #matchCharge {
+  left: 50%;
+  bottom: 176px;
+  transform: translateX(-50%);
+  width: min(190px, 50vw);
+  height: 12px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #152533e8;
+  border: 1px solid #ffffff66;
+  pointer-events: none;
+}
+#matchCharge i {
+  flex: 1;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #ffd25a, #ff7028);
+  transform-origin: left;
+}
+
+#hud #matchCorner {
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
+  gap: 6px;
+}
+#matchCorner button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 13px;
+  touch-action: none;
+}
+#matchCorner button[aria-pressed='true'] {
+  color: #ffb268;
+  border-color: #ffb268;
+}
+
+/* With room to spare the restart line goes to the foot, off the far goal. */
+@media (min-width: 701px) and (min-height: 521px) {
+  #hud #matchRestart {
+    top: auto;
+    bottom: max(96px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Below the sky and settings buttons on a narrow screen. */
+@media (max-width: 700px) {
+  #hud #matchBoard {
+    top: calc(env(safe-area-inset-top, 0px) + 62px);
+  }
+  #hud #matchCorner {
+    top: calc(env(safe-area-inset-top, 0px) + 128px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #hud #matchRestart {
+    top: calc(env(safe-area-inset-top, 0px) + 180px);
+  }
+  #hud #matchBanner {
+    top: calc(env(safe-area-inset-top, 0px) + 216px);
+    width: max-content;
+    max-width: calc(100% - 8px);
+    white-space: normal;
+    text-align: center;
+  }
+  /* The restart line already says it, and the goal is just below. */
+  #hud #matchBanner[data-brief='true'] {
+    display: none;
+  }
+}
+/* A phone on its side has room beside the scoreboard, not below it. */
+@media (max-height: 520px) and (min-width: 520px) {
+  #hud #matchBoard {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  #hud #matchCorner {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+  }
+  #hud #matchRestart {
+    top: calc(max(8px, env(safe-area-inset-top)) + 70px);
+  }
+  #hud #matchBanner {
+    top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+  }
+  #matchBanner strong {
+    font-size: 30px;
+  }
+}
+
+#hud .match-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  /* The mode bar is gone, so the thumbs can rest lower. */
+  .match-on #hud #touch {
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  #hud #matchPad:not([hidden]) {
+    display: grid;
+  }
+  #hud #matchPad {
+    position: absolute;
+    grid-template-areas: 'slide lob' 'pass shoot';
+    justify-items: center;
+    align-items: end;
+    gap: 8px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  #matchPad button {
+    width: 62px;
+    height: 62px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid #fff9;
+    background: #152533e8;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #matchPad .match-slide { grid-area: slide; }
+  #matchPad button[hidden] { display: none; }
+  #matchPad .match-pass { grid-area: pass; }
+  #matchPad .match-lob { grid-area: lob; }
+  #matchPad .match-shoot {
+    grid-area: shoot;
+    width: 76px;
+    height: 76px;
+    background: #ff7028e6;
+  }
+  #matchPad button:active { filter: brightness(1.25); }
+  #hud #matchCharge {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 162px);
+  }
+  #hud #matchCue {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 182px);
+  }
+  /* Touch buttons carry their own names. */
+  .match-keys {
+    display: none !important;
+  }
+  #hud .match-touch {
+    display: inline;
+  }
+  /* With that hint the restart line can be wider than a small phone. */
+  #hud #matchRestart {
+    width: max-content;
+    max-width: calc(100% - 12px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 521px) and (pointer: coarse) {
+  /* Below a restart line that has run to two lines. */
+  #hud #matchBanner {
+    top: calc(env(safe-area-inset-top, 0px) + 242px);
+  }
+}
+
+/* Too narrow for the buttons beside the scoreboard: they go down the side. */
+@media (max-height: 520px) and (min-width: 520px) and (max-width: 660px) {
+  #hud #matchCorner {
+    flex-direction: column;
+  }
+  /* Clear of the time and settings on the right. */
+  #hud #matchBoard {
+    left: calc(50% - 10px);
+  }
+}
+
+@media (max-height: 520px) and (min-width: 520px) and (pointer: coarse) {
+  /* Between the thumbs, below the banner. */
+  #hud #matchCharge {
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  #hud #matchCue {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 22px);
+  }
+}

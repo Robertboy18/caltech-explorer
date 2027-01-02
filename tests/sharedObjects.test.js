@@ -2,15 +2,15 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { lobby, snapshot, persist, restore, enter, handle, leave, prune } from '../rooms/state'
 import { tickObjects, objectAction, releaseObjects } from '../rooms/objects'
 import { benchSpots, cannonBase } from '../rooms/playfield'
-import { cannonAngle, cannonX, cannonZ, brewTime, returnTime, helperDelay } from '../src/roomRules'
-import { muzzle, fallTime, liftTime } from '../src/cannonTip'
-import { flemingCannon, cannonTick, cannonDown, cannonPose } from '../src/fleming'
-import { createContacts } from '../src/contacts'
-import { roomObjects, useRoomObjects } from '../src/roomObjects'
+import { cannonAngle, cannonX, cannonZ, brewTime, returnTime, helperDelay } from '../src/gameplay/roomRules'
+import { muzzle, fallTime, liftTime } from '../src/gameplay/cannonTip'
+import { flemingCannon, cannonTick, cannonDown, cannonPose } from '../src/world/fleming/fleming'
+import { createContacts } from '../src/gameplay/contacts'
+import { roomObjects, useRoomObjects } from '../src/interiors/roomObjects'
 import { objects } from '../src/together/objects'
-import { cafe } from '../src/cafe'
-import { cafeView } from '../src/cafeView'
-import { counterService } from '../src/counterService'
+import { cafe } from '../src/gameplay/cafe'
+import { cafeView } from '../src/interiors/cafeView'
+import { counterService } from '../src/gameplay/counterService'
 import { Group } from 'three'
 import seats from '../rooms/seatPositions.json'
 
@@ -280,4 +280,87 @@ test('walking away cancels boarding without cancelling the shared elevator', () 
   controller.tick()
   expect(arrive).toHaveBeenCalledOnce()
   controller.clear()
+})
+
+test.each(['014-1','051-3'])('only one visitor gets a shared seat in %s',key=>{
+  const {a,b,act} = setup()
+  const [x,z] = seats[key][0].map(n=>n/1000)
+  a.pose = b.pose = at(key,x,z+.5)
+  expect(act(a,'sit',0,{serial:1,x,z})).toBe(true)
+  expect(act(b,'sit',0,{serial:2,x,z})).toBe(false)
+})
+
+test('a late grant cannot seat a spectator on a tread they just left',async()=>{
+  const {gymPlan}=await import('../src/world/braun/braunCourt')
+  const { a,room }=setup(), action=vi.fn(()=>true)
+  const current=gymPlan(), here={x:13.68,z:16.67}
+  const controller=objects({
+    rooms:{location:()=>({current,here}),invalidate:vi.fn()},
+    p:{},now:()=>1000,invalidate:vi.fn(),action,
+  })
+  try{
+    controller.sync(room.world,a.id,room.players)
+    const [,take,seat]=current.seating.action(here)
+    roomObjects.sit(seat,take)
+    here.x=13.56
+    expect(current.seating.action(here)[2]).not.toBe(seat)
+    room.world.objects.seats[a.id]={serial:1,x:seat.x,z:seat.z,room:'003'}
+    controller.sync(room.world,a.id,room.players)
+    expect(current.seating.seat).toBeUndefined()
+    expect(action).toHaveBeenLastCalledWith('object',{action:'stand'})
+  } finally {
+    controller.clear()
+  }
+})
+
+test.each([
+  ['014-1', 0, 0.35, -5.05, -1.44, -5.21],
+  ['014-2', 20, 6.28, 4.35, 5, 3.58],
+  ['014-6', 6, 4.95, -2.28, 3.18, -3.01],
+  ['014-6', 10, 0.09, -1.2, 0.74, -1.85],
+  ['043-1', 0, -1.91, -16.65, -3.05, -16.63],
+  ['003', 46, 10.21, 17.42, 11.08, 16.55],
+])('seat in %s at index %i can only be claimed from the approach', (key, index, xx, zz, u, v) => {
+  const { a, b, act, o } = setup()
+  const [x, z] = seats[key][index].map((n) => n / 1000)
+  a.pose = at(key, xx, zz)
+  b.pose = at(key, u, v)
+  expect(Math.hypot(xx - x, zz - z)).toBeLessThan(0.98)
+  expect(act(a, 'sit', 0, { serial: 1, x, z })).toBe(false)
+  expect(o.seats[a.id]).toBeUndefined()
+  expect(act(b, 'sit', 1, { serial: 1, x, z })).toBe(true)
+  a.pose = b.pose
+  expect(act(a, 'sit', 2, { serial: 2, x, z })).toBe(false)
+  expect(act(b, 'stand', 3)).toBe(true)
+  expect(act(a, 'sit', 4, { serial: 3, x, z })).toBe(true)
+})
+
+test('allow centimetre rounding at the booth edge, not a step past it', () => {
+  const { a, act } = setup()
+  const key = '043-1'
+  const [x, z] = seats[key][0].map((n) => n / 1000)
+  // The near limit of the booth is -16.874. An extra centimetre must fail.
+  a.pose = at(key, -2.7, -16.88)
+  expect(act(a, 'sit', 0, { serial: 1, x, z })).toBe(false)
+  a.pose = at(key, -2.7, -16.87)
+  expect(act(a, 'sit', 1, { serial: 2, x, z })).toBe(true)
+})
+
+test('the room validates full Red Door tickets and preserves the queue across restore', () => {
+  const { a,b,room,act,o } = setup()
+  const basket = ['combo:20','espresso']
+  a.pose = at('051',4.8,-4.3)
+  b.pose = at('051',.8,1)
+  expect(act(b,'orderMenu',0,{basket})).toBe(false)
+  for (const bad of [[],['combo:90'],['espresso:0'],['croissant',{}],Array(9).fill('espresso')])
+    expect(act(a,'orderMenu',0,{basket:bad})).toBe(false)
+  expect(act(a,'orderMenu',20,{basket})).toBe(true)
+  expect(act(a,'order',30,{pastry:true})).toBe(false)
+  expect(o.orders[0]).toMatchObject({owner:a.id,basket,pastry:true,drink:true})
+  expect(restore(structuredClone(persist(room)),[a,b],100).world.objects.orders[0].basket).toEqual(basket)
+  expect(act(b,'collect',6000,{ticket:1})).toBe(false)
+  a.pose = b.pose
+  expect(act(a,'collect',5000,{ticket:1})).toBe(false)
+  expect(act(a,'collect',6000,{ticket:1})).toBe(true)
+  expect(act(a,'collect',6010,{ticket:1})).toBe(false)
 })

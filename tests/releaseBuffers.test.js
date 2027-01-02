@@ -2,7 +2,7 @@
 // buffers for them are given back when quality drops.
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { photographicLight, releaseHighBuffers } from '../src/light'
+import { photographicLight, releaseHighBuffers } from '../src/engine/light'
 
 test('dropping to a lightweight level frees the sun map and the scene target', () => {
   const targets = []

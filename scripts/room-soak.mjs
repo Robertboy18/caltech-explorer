@@ -8,7 +8,12 @@ try {
   const page = await browser.newPage({ serviceWorkers: 'block' })
   const port = Number(process.env.SOAK_PORT || 4201)
   if (![4201, 4203, 4204].includes(port)) throw Error('Use a local test server')
-  await page.goto('http://127.0.0.1:' + port + '/')
+  // Establish the real origin without starting the simulator. Loading the
+  // homepage also boots the renderer and makes heap samples include campus.
+  // As in room-restart.mjs, use the local script as a plain-text document.
+  const ready = await page.goto('http://127.0.0.1:' + port + '/sw.js')
+  if (!ready?.ok() || !ready.headers()['content-type']?.includes('javascript'))
+    throw Error('Expected the local room build')
   await page.exposeFunction('sample', (data) => console.log(JSON.stringify(data)))
   const stats = await page.evaluate(
     async ({ seconds, protocol }) => {
@@ -19,7 +24,10 @@ try {
       async function until(fn, step) {
         const deadline = performance.now() + 15000
         while (!fn()) {
-          if (performance.now() > deadline) throw Error('Timeout at ' + step)
+          if (performance.now() > deadline) {
+            const states = users.map(c => [c.ws.readyState, c.closed, c.snapshots])
+            throw Error('Timeout at ' + step + ' [state,close,snapshots] ' + JSON.stringify(states))
+          }
           await sleep(20)
         }
       }

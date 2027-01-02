@@ -12,8 +12,8 @@ import {
   radius,
   lane,
   highJump,
-} from '../src/athletics'
-import { pitches, goals, fieldBarrier } from '../src/fields'
+} from '../src/world/athletics/athletics'
+import { pitches, goals, fieldBarrier } from '../src/world/athletics/fields'
 import data from '../public/data/campus.json'
 
 // Record canvas calls with the translation in force. Rotation is ignored.

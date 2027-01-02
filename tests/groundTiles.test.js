@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { terrainBuffers, terrainGrid } from '../src/terrainGrid'
-import { groundTiles } from '../src/groundTiles'
-import { ranges } from '../src/distance'
+import { terrainBuffers, terrainGrid } from '../src/engine/terrainGrid'
+import { groundTiles } from '../src/engine/groundTiles'
+import { ranges } from '../src/engine/distance'
 
 function setup(axis, height) {
   const geometry = terrainBuffers(axis, axis, height)
@@ -71,6 +71,57 @@ test('an isolated step is preserved even at a distance', () => {
   const { at, grid } = setup([0, 1, 2, 3, 4, 5, 6], (x, z) => (x === 2 && z === 2 ? 0.28 : 0))
   expect(at(640)).toEqual(at(0))
   expect(grid.elevation(2, 2)).toBeCloseTo(0.28)
+})
+
+test.each([
+  ['plane', (x, z) => 2 + .017 * x - .03 * z],
+  ['ridge', (x, z) => Math.sin(x + z)],
+  ['mixed', (x, z) => x < 36 ? 0 : Math.sin(x + z)],
+])('a narrow lens trims %s tiles without cutting visible triangles or changing detail', (_, height) => {
+  const axis = Array.from({ length: 73 }, (_, i) => i)
+  const { scene } = setup(axis, height)
+  const tile = scene.children[0], g = tile.geometry
+  const { index, attributes: { position } } = g, version = index.version
+  const cam = new T.OrthographicCamera(-6, 6, 4, -4, .1, 500)
+  cam.rotation.x = -Math.PI / 2
+  scene.add(cam)
+  scene.userData.outdoors = true
+  const apply = ranges(scene)
+  const p = new T.Vector3(), box = new T.Box3()
+  function check({ start, count }, maximum, z) {
+    // Pan the lens across the tile without moving the eye or resetting detail.
+    cam.top = 40 - z
+    cam.bottom = 32 - z
+    cam.updateProjectionMatrix()
+    apply(cam.position, false, cam, false, maximum)
+    const lo = g.drawRange.start, hi = lo + g.drawRange.count
+    expect(tile.visible).toBe(true)
+    expect(lo).toBeGreaterThanOrEqual(start)
+    expect(hi).toBeLessThanOrEqual(start + count)
+    expect(hi - lo).toBeLessThan(count)
+    if (z === 62) expect(lo).toBeGreaterThan(start)
+    if (z === 7) expect(hi).toBeLessThan(start + count)
+    expect(lo % 3 + hi % 3).toBe(0)
+    const lens = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    for (let i = start; i < start + count; i += 3) {
+      if (i >= lo && i < hi) continue
+      box.makeEmpty()
+      for (let j = i; j < i + 3; j++)
+        box.expandByPoint(p.fromBufferAttribute(position, index.array[j]))
+      if (lens.intersectsBox(box)) throw Error('A visible ground face was removed')
+    }
+  }
+  for (const [alt, maximum] of [[24, false], [280, false], [280, true], [24, false]]) {
+    cam.position.set(42, alt, 36)
+    apply(cam.position, false, null, false, maximum)
+    const original = { ...g.drawRange }
+    for (const z of [7, 62, 36]) check(original, maximum, z)
+    apply(cam.position, false, null, false, maximum)
+    expect(g.drawRange).toEqual(original)
+    expect(g.index).toBe(index)
+    expect(index.version).toBe(version)
+  }
 })
 
 test('the final partial patch and small changes of grade stay within the vertical error budget', () => {

@@ -1,7 +1,7 @@
-import { transferAt } from '../fairchildPlan'
-import { roomObjects, useRoomObjects } from '../roomObjects'
-import { brewTime, returnTime } from '../roomRules'
-import { restoreCannon, saveCannon } from '../fleming'
+import { transferAt } from '../world/fairchild/fairchildPlan'
+import { roomObjects, useRoomObjects } from '../interiors/roomObjects'
+import { brewTime, returnTime } from '../gameplay/roomRules'
+import { restoreCannon, saveCannon } from '../world/fleming/fleming'
 
 // The room clock advances while menus are open and when a player is away
 // from an object. Reconstruct each view from the latest accepted action.
@@ -52,9 +52,19 @@ export function objects(api) {
       request = null
     if (!grant || currentSeat()) return
     if (request?.serial !== grant.serial) return release()
+    if (location) {
+      // A short step can change rows before the room grants the chair.
+      // Check the live option without invoking a different interaction.
+      const seat = location.current.seating?.action(at, performance.now())?.[2]
+      if (!seat || !(Math.hypot(seat.x-grant.x,seat.z-grant.z) <= .01)) {
+        request = null
+        return release()
+      }
+    }
     const take = request.take
     request = null
     take()
+    if (currentSeat()) api.seated?.()
   }
   const controller = {
     now,
@@ -105,8 +115,12 @@ export function objects(api) {
       }
       return distance
     },
-    order(pastry) {
-      send('order', { pastry })
+    get menu() {
+      return api.market?.() === true
+    },
+    order(selection) {
+      if (Array.isArray(selection)) return this.menu && send('orderMenu', { basket:selection })
+      return send('order', { pastry:selection })
     },
     collect(ticket) {
       send('collect', { ticket })
@@ -125,6 +139,7 @@ export function objects(api) {
         elapsed: current ? at - current.start : brewTime + returnTime,
         collected: !current || current.collected,
         pastry: current?.pastry,
+        drink: current?.drink,
         waiting,
       }
     },

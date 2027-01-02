@@ -2,15 +2,15 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import campus from '../public/data/campus.json'
-import { landmark } from '../src/campus'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, move, occupied } from '../src/geo'
-import { isWindow, reflects } from '../src/glazing'
+import { landmark } from '../src/world/kit/campus'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, move, occupied } from '../src/gameplay/geo'
+import { isWindow, reflects } from '../src/materials/glazing'
 import { hall, hallColumns, hallOverhang, pierDepth, pierSpan, rotundaTop, screenDepth, westPierSpan }
-  from '../src/hallPlan'
-import { flightBlocked, obstruction } from '../src/navigation'
-import { pathLamps } from '../src/pathLamps'
-import { sculpture } from '../src/waterForms'
+  from '../src/world/hall/hallPlan'
+import { flightBlocked, obstruction } from '../src/gameplay/navigation'
+import { pathLamps } from '../src/world/grounds/pathLamps'
+import { sculpture } from '../src/world/grounds/waterForms'
 import { campus as lattice, expand, offsets, tile } from '../src/wayfinding/grid'
 import { grid } from './terrainFixture'
 
@@ -48,6 +48,17 @@ function bounds({ x, y, z, w, h, d, ry }) {
     v = (s * w + c * d) / 2
   return [x - u, x + u, y - h / 2, y + h / 2, z - v, z + v]
 }
+test('the date has a continuous stone backing flush with the east corner', () => {
+  const southAt = (x) => Math.max(...drawn.boxes.map(bounds)
+    .filter(([l,r,low,high,t,s])=>l<=x && x<=r && low<base+1.7 && high>base+1.7 && s<100 && t<99.46)
+    .map(box=>box[5]))
+  const edge=southAt(-67.42)
+  expect(edge).toBeCloseTo(99.45,4)
+  for(const x of [-68.38,-68.01,-67.67,-67.51]){
+    expect(southAt(x)).toBeCloseTo(edge,4)
+  }
+})
+
 const centre = (q) => [0, 1, 2].map((i) => q.v.reduce((sum, p) => sum + p[i], 0) / 4)
 
 test('the end faces take their lidar width and every face reaches the parapet', () => {
@@ -116,8 +127,12 @@ test('both sides of both stone piers carry a column of perforated panels', () =>
       const own = holes.map(centre).filter(([x, , z]) =>
         (x - X) * end > 11.5 && Math.abs(z - Z - side * span / 2) < 0.05)
       expect(own.length).toBeGreaterThan(150)
-      const floors = new Set(own.map(([, y]) => Math.round((y - base) / 4.17)))
-      expect(floors.size).toBe(10)
+      // Individual holes can straddle a half-storey line. Distinct panels
+      // have a clear gap between their rows on both piers.
+      const rows = own.map(([, y]) => y).sort((a, b) => a - b)
+      const starts = rows.filter((y, i) => !i || y - rows[i - 1] > 1)
+      expect(starts).toHaveLength(10)
+      for (let i = 2; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeCloseTo(4.17, 1)
     }
 })
 
@@ -139,7 +154,7 @@ test('the rotunda has eight broad bays of three panes under a scalloped canopy',
   const angle = ([x, , z]) => Math.atan2(z - Z, x + 53)
   const bays = new Set(glass.map((p) => ((Math.round(angle(p) / (Math.PI / 4)) % 8) + 8) % 8))
   expect(bays.size).toBe(8)
-  // Three panes across: one curtain below the transom, and two halves of
+  // Three panes across: one light or curtain below the transom, and two halves of
   // the arched light above it.
   expect(glass).toHaveLength(8 * 3 * 3)
   expect(isWindow(reflects('#232323'))).toBe(true)
@@ -302,7 +317,9 @@ test('baked walking and riding links go around the arcade piers and corner colum
         }
     }
   expect(through).toEqual([])
-  expect(open).toBeGreaterThan(5000)
+  // A floor against an emptied patch. The hiding-cover planters here close
+  // about 460 of the links an older bake had led through them.
+  expect(open).toBeGreaterThan(4500)
 })
 
 // Level flight toward a point, one 60 fps step at a time, as main.js moves.

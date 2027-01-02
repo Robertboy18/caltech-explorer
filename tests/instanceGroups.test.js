@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { clipped, ranges } from '../src/distance'
+import { clipped, ranges } from '../src/engine/distance'
 
 // The planting tiles share a geometry and material. They are culled as tiles,
 // but drawn by one mesh, which must submit what the tiles would have.
@@ -189,4 +189,59 @@ test('a mesh with no partner is left as it was', () => {
   scene.add(clipped(alone, 100))
   ranges(scene)
   expect(scene.children).toEqual([alone])
+})
+
+test('a shadow refresh leaves off-screen groves outside the sun volume compacted', () => {
+  const world = grove()
+  const [underSun, farWest, farEast] = world.tiles
+  const westOriginal = instances(farWest).sort()
+  world.cam.position.set(0, 1, 0)
+  world.cam.rotation.y = Math.PI
+  world.update(world.cam.position, false, world.cam)
+  expect([underSun.count, farWest.count, farEast.count]).toEqual([0, 0, 0])
+  const before = main(world)
+  world.update(world.cam.position, false, world.cam, true)
+  expect(underSun.count).toBe(3)
+  expect(farWest.count).toBe(0)
+  expect(farEast.count).toBe(0)
+  expect(main(world)).toEqual(before)
+  // If the sun moves, restore the newly lit tile even behind the camera.
+  world.sun.target.position.set(-60, 0, -20)
+  world.sun.position.set(-60, 100, -20)
+  world.update(world.cam.position, false, world.cam, true)
+  expect(farWest.count).toBe(3)
+  expect(shadow(world).merged).toEqual(westOriginal)
+  expect(farEast.count).toBe(0)
+  expect(main(world)).toEqual(before)
+  const cast = shadow(world)
+  expect(cast.tiles.length).toBeGreaterThan(0)
+  expect(cast.merged).toEqual(cast.tiles)
+})
+
+test('missing shadow information restores every caster, even after compaction', () => {
+  const world = grove()
+  const originals = world.tiles.map(instances)
+  world.sun.castShadow = false
+  world.update(world.cam.position, false, world.cam)
+  expect(world.tiles.some(m => m.count === 0)).toBe(true)
+  world.update(world.cam.position, false, world.cam, true)
+  expect(world.tiles.map(instances)).toEqual(originals)
+})
+
+test('a grove visible only in water is not clipped to the shadow volume', () => {
+  const world = grove({ pool:true })
+  world.cam.position.set(0, 3, 0)
+  world.cam.rotation.x = -.55
+  world.sun.target.position.set(110, 0, 110)
+  world.sun.position.set(110, 100, 110)
+  const reflected = () => outputs(world.scene).filter(o => o.visible).flatMap(m => {
+    m.onBeforeRender(null, world.scene, world.cam.clone())
+    return instances(m)
+  }).sort()
+  world.update(world.cam.position, false, world.cam)
+  const wanted = reflected()
+  expect(wanted.length).toBeGreaterThan(main(world).length)
+  world.update(world.cam.position, false, world.cam, true)
+  expect(reflected()).toEqual(wanted)
+  expect(shadow(world).merged).toEqual([])
 })

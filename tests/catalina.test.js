@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/campus.json'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, obscured, roofAt, move } from '../src/geo'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, obscured, roofAt, move } from '../src/gameplay/geo'
 import { grid } from './terrainFixture'
-import { rooms } from '../src/housing'
-import { wingPoint, patioPlan, housePlates } from '../src/catalinaPlan'
+import { rooms } from '../src/map/housing'
+import { wingPoint, patioPlan, housePlates } from '../src/world/catalina/catalinaPlan'
 
 const buildings = structuredClone(data.buildings)
 for (const b of buildings) placeBuilding(b, grid.elevation)
@@ -63,11 +63,12 @@ test('the overhang blocks the flight camera and the raised roof hides a distant 
   }
 })
 
-import { accessPlan, catalinaWalk, stairLane, stairRun, levelAt } from '../src/catalinaAccess'
-import { plantCourts } from '../src/catalinaCourt'
-import { drawAccess } from '../src/catalinaSteps'
-import { catalinaBuilding } from '../src/catalina'
-import { createContacts } from '../src/contacts'
+import { accessPlan, catalinaWalk, stairLane, stairRun, levelAt } from '../src/world/catalina/catalinaAccess'
+import { plantCourts } from '../src/world/catalina/catalinaCourt'
+import { drawAccess } from '../src/world/catalina/catalinaSteps'
+import { catalinaBuilding } from '../src/world/catalina/catalina'
+import { walkways } from '../rooms/walkways'
+import { createContacts } from '../src/gameplay/contacts'
 
 const plan = accessPlan(housing, grid.elevation)
 const contacts = createContacts()
@@ -263,10 +264,10 @@ test('the full and split landings at 1032 align with the north-south stair pad',
   expect(contacts.hits(-338.8, -302.928, 0.17, 7.16, 7.49)).toBe(true)
 })
 
-import { clubPatio, patioChair } from '../src/catalinaPatio'
-import { stepIndex } from '../src/stairs'
-import { groundStride, passableStep } from '../src/motion'
-import { obstruction } from '../src/navigation'
+import { clubPatio, patioChair } from '../src/world/catalina/catalinaPatio'
+import { stepIndex } from '../src/gameplay/stairs'
+import { groundStride, passableStep } from '../src/gameplay/motion'
+import { obstruction } from '../src/gameplay/navigation'
 
 test('each common room has a clear stair, a blockable guard and a level outdoor table', () => {
   for (const o of housing.filter((b) => rooms.includes(b.cat))) {
@@ -339,9 +340,9 @@ test('choose a reachable chair beside the visitor instead of crossing the table 
   expect(take(u + 0.68, v - 0.654)).toBe(steps.chairs[0])
 })
 
-import { directory, searchAliases } from '../src/directory'
+import { directory, searchAliases } from '../src/map/directory'
 import points from '../public/data/landmarks.json'
-import { waterEdges } from '../src/water'
+import { waterEdges } from '../src/gameplay/water'
 
 test('every residential address and common room faces an unobstructed courtyard arrival', () => {
   const visits = directory(points, buildings, waterEdges(data))
@@ -358,5 +359,19 @@ test('every residential address and common room faces an unobstructed courtyard 
     const floor = grid.elevation(x, z)
     expect(contacts.hits(x, z, 1.1, floor, floor + 2.1), visit.name).toBe(false)
     expect(at(visit.x, visit.z)?.cat, visit.name).toBe(i)
+  }
+})
+
+test('the private room knows the same walkways and stairs as the campus', () => {
+  for (const kind of ['galleries', 'links', 'towers']) {
+    expect(walkways[kind]).toHaveLength(plan[kind].length)
+    plan[kind].forEach((built, i) => {
+      for (const [key, value] of Object.entries(built)) {
+        if (typeof value !== 'number') continue
+        // Stair feet come from the room's coarser ground.
+        const give = key === 'foot' ? 0.15 : 0.005
+        expect(Math.abs(walkways[kind][i][key] - value), `${kind} ${i} ${key}`).toBeLessThan(give)
+      }
+    })
   }
 })

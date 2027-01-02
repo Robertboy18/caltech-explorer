@@ -1,21 +1,21 @@
 import { stubRoomCanvas } from './roomCanvas'
 import { InstancedMesh, Raycaster, Vector3 } from 'three'
-import { move } from '../src/geo'
-import { air } from '../src/weather'
+import { move } from '../src/gameplay/geo'
+import { air } from '../src/engine/weather'
 import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { catalog, nearby, interior, entryVisit } from '../src/interiors'
-import { roomKey } from '../src/roomKey'
-import { photoCount, hasInterior } from '../src/photoCatalog'
-import { namedRoom } from '../src/campusRooms'
-import { orchestra, aislePoint } from '../src/beckmanPlan'
-import { broadSite } from '../src/broadCafe'
-import { placeBuilding } from '../src/foundations'
-import { waterEdges } from '../src/water'
-import { directory } from '../src/directory'
+import { catalog, nearby, interior, entryVisit } from '../src/interiors/interiors'
+import { roomKey } from '../src/interiors/roomKey'
+import { photoCount, hasInterior } from '../src/map/photoCatalog'
+import { namedRoom } from '../src/interiors/campusRooms'
+import { orchestra, aislePoint } from '../src/world/beckman/beckmanPlan'
+import { broadSite } from '../src/world/broad/broadCafe'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { waterEdges } from '../src/gameplay/water'
+import { directory } from '../src/map/directory'
 import { grid } from './terrainFixture'
-import { northExit, patioExit } from '../src/cafe'
+import { northExit, patioExit } from '../src/gameplay/cafe'
 import { acrossRoom } from '../src/wayfinding/indoors'
 const data = structuredClone(raw)
 broadSite(data)
@@ -60,7 +60,8 @@ test('all footprints and numbered stops keep their directory entry', () => {
 })
 test('Moore uses the center of each entry, never a side wall or staircase', () => {
   expect(nearby(rooms, {x:55.88,z:-228.4})?.code).toBe('093')
-  expect(nearby(rooms, {x:55.88,z:-211.4})?.code).toBe('093')
+  for (const x of [39.27,72.55]) expect(nearby(rooms,{x,z:-214.65})?.code).toBe('093')
+  expect(nearby(rooms, {x:55.88,z:-211.4})?.code).not.toBe('093')
   for(const x of [46, 52, 60, 66]) expect(nearby(rooms,{x,z:-228.6})?.code).not.toBe('093')
 })
 test('North Houses offer entry from each threshold but leave the shared walkway free', () => {
@@ -176,6 +177,45 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
       // tests/fairchild.test.js walks their paths and both thresholds.
       if (item.code === '043') {
         room.dispose()
+        continue
+      }
+      // East Bridge has a continuous bank at x=0. Traverse the two
+      // actual stairs and both thresholds instead of a centre aisle.
+      if (item.code === '033E') {
+        const p = { ...room.spawn }
+        const walk = (x,z) => {
+          move(p, x-p.x, z-p.z, room.blocked)
+          expect(p.x).toBeCloseTo(x, 3)
+          expect(p.z).toBeCloseTo(z, 3)
+        }
+        expect(room.blocked(0, 0)).toBe(true)
+        for (const s of [-1, 1]) {
+          walk(s*5.73, room.spawn.z)
+          for (let i=0; i<=43; i++) walk(s*5.73, -4.32+i*.25)
+          // A step from the middle of the side aisle reaches the chair.
+          expect(room.seating.action(p)).toBeUndefined()
+          walk(s*5.326, p.z)
+          const sit = room.seating.action(p)
+          expect(sit?.[0]).toBe('Sit down')
+          sit[1]()
+          expect(room.seating.seat.y).toBeLessThan(room.eyeHeight(p.x,p.z))
+          room.seating.stand()
+          walk(s*5.73,p.z)
+          walk(s*5.73, 1.27)
+          walk(-s*5.73, 1.27)
+          walk(-s*5.73, room.spawn.z)
+        }
+        walk(5.73,room.spawn.z)
+        for (const z of [5.025,room.spawn.z]) {
+          walk(5.73,z)
+          walk(6.25,z)
+          expect(room.leaveAt(p)).toBe(true)
+          expect(room.blocked(6.8,z)).toBe(true)
+          walk(5.73,z)
+        }
+        expect(room.scene.children.length).toBeLessThan(16)
+        room.dispose()
+        expect(room.scene.children).toHaveLength(0)
         continue
       }
       // Beckman Auditorium has a central bank of seats and four curved aisles.
@@ -701,4 +741,84 @@ test('Browne can be entered at either pair of glass doors, away from the service
   expect(code(162.77, -5.18)).toEqual('052')
   expect(code(157.49, 14.98)).not.toEqual('052')
   expect(code(172.24, -8.93)).not.toEqual('052')
+})
+
+test('the street and the local patio alternate without painting the same rails twice', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    // At the centre of the lower push bar, the local patio owns the entire
+    // rail. When the live campus supplies it there must be no second surface.
+    const ray = new Raycaster(new Vector3(-2, 1.035, -20.41 + .514), new Vector3(-1, 0, 0))
+    const rails = () => ray.intersectObject(room.scene).filter(hit =>
+      hit.point.x < -3.34 && hit.point.x > -3.49 && !hit.object.material.transparent)
+    ray.layers.set(0)
+    expect(rails()).toHaveLength(0)
+    ray.layers.set(2)
+    expect(rails().length).toBeGreaterThan(0)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('the black storefront sill ends at the active patio doorway', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    const sill = z => {
+      const ray = new Raycaster(new Vector3(-2, 0.195, z), new Vector3(-1, 0, 0))
+      return ray.intersectObject(room.scene).some(hit => hit.point.x < -3.17 &&
+        hit.point.x > -3.4 && !hit.object.material.transparent)
+    }
+    for (const z of [-21.02, -20.41, -19.80]) {
+      expect(room.exitTo({ x:-2.91, z })).toEqual(patioExit)
+      expect(sill(z)).toBe(false)
+    }
+    // The low rail still runs up to each jamb.
+    expect(sill(-19.20)).toBe(true)
+    expect(sill(-21.77)).toBe(true)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('the last café light strip reaches the recessed patio door glass', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    const ray = new Raycaster(new Vector3(-2, 1.6, -19.75), new Vector3(-1, 0, 0))
+    const hit = ray.intersectObject(room.scene).find(hit => hit.object.material.name === 'glass')
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <opaque_fragment>' }
+    hit.object.material.onBeforeCompile(shader)
+    const planes = [...shader.fragmentShader.matchAll(/abs\(pane\.x\+([\d.]+)\)/g)]
+    expect(planes.some(([, x]) => Math.abs(hit.point.x + Number(x)) < .02)).toBe(true)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('patio glass sits behind the two push rails and follows the outer jambs', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    for (const [y, z] of [
+      [1.4, -21.65], [1.4, -20.924], [1.4, -19.896], [1.4, -19.17],
+      [2.9, -20.41], [3.12, -19.896],
+    ]) {
+      const ray = new Raycaster(new Vector3(-2, y, z), new Vector3(-1, 0, 0))
+      const glazing = ray.intersectObject(room.scene).filter(hit =>
+        hit.object.material.name === 'glass' && hit.point.x > -3.5 && hit.point.x < -3)
+      expect(glazing).toHaveLength(1)
+      // The east face is at campus x 133.57. A pane in front of the
+      // jamb at x 133.55 would veil the metal and the safety notices.
+      expect(glazing[0].point.x).toBeLessThan(-3.35)
+      expect(glazing[0].point.x).toBeGreaterThan(-3.41)
+    }
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
 })

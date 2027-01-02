@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { expect, test } from 'vitest'
-import { finishTable } from '../src/finishTable'
+import { finishTable } from '../src/materials/finishTable'
 
 const half = T.DataUtils.toHalfFloat
 

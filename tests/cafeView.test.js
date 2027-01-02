@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
-import { cafeView, courtyardView, windowDelay } from '../src/cafeView'
-import { photographicLight } from '../src/light'
-import { counterProbe, prepareRoom, roomKit, warmRoom } from '../src/roomKit'
-import { figures } from '../src/people'
+import { cafeView, courtyardView, windowDelay } from '../src/interiors/cafeView'
+import { photographicLight } from '../src/engine/light'
+import { counterProbe, prepareRoom, roomKit, warmRoom } from '../src/interiors/roomKit'
+import { figures } from '../src/gameplay/people'
 
 test('the window clock slows down in rain recovery and never wakes a hidden patio', () => {
   expect(windowDelay('patio', true, 65)).toBe(125)

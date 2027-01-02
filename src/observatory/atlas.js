@@ -7,8 +7,8 @@ import {
   planets,
   skyRotation,
   starVector,
-} from '../astro.js'
-import { starNames } from '../skyGuide.js'
+} from '../engine/astro.js'
+import { starNames } from '../engine/skyGuide.js'
 
 export const rad = Math.PI / 180
 const au = 149597870.7

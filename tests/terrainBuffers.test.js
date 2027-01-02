@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { PlaneGeometry } from 'three'
-import { surveyNormals, terrainBuffers, terrainGrid } from '../src/terrainGrid'
-import { lightMap } from '../src/lighting'
+import { surveyNormals, terrainBuffers, terrainGrid } from '../src/engine/terrainGrid'
+import { lightMap } from '../src/engine/lighting'
 import { lightTexel } from './lightTexel'
 
 describe('terrain rendering uses the same triangles as movement', () => {

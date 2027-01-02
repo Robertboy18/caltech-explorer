@@ -30,11 +30,11 @@ const vite = await createServer({
 })
 try {
   const load = (name) => vite.ssrLoadModule('/src/' + name + '.js')
-  const { broadSite } = await load('broadCafe')
-  const { placeBuilding } = await load('foundations')
+  const { broadSite } = await load('world/broad/broadCafe')
+  const { placeBuilding } = await load('world/kit/foundations')
   const { grid } = await vite.ssrLoadModule('/tests/terrainFixture.js')
-  const { latLon, parseView } = await load('viewPose')
-  const { panelBanks } = await load('roofDetails')
+  const { latLon, parseView } = await load('app/viewPose')
+  const { panelBanks } = await load('world/kit/roofDetails')
   const data = read('public/data/campus.json')
   if (Object.keys(returns).length !== data.buildings.length)
     throw Error('Run roof_survey.py --all on this checkout')
@@ -136,7 +136,7 @@ try {
     })
   }
   if (process.argv.includes('--heights')) {
-    writeFileSync('src/contextRoofs.json', JSON.stringify(heights, null, 2) + '\n')
+    writeFileSync('src/world/city/contextRoofs.json', JSON.stringify(heights, null, 2) + '\n')
   } else {
     const csv = (row) =>
       Object.values(row)

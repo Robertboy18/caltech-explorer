@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { DataUtils, LinearFilter } from 'three'
-import { gradeMap, materialPreview } from '../src/materialPreview'
+import { gradeMap, materialPreview } from '../src/materials/materialPreview'
 
 test('campus defaults to warm patina with deep shade while preview links stay distinct', () => {
   const [daylight, patina, contrast] = ['daylight', 'patina', 'contrast'].map(

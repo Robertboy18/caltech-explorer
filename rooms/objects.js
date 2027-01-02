@@ -1,7 +1,10 @@
+import { validBasket, packing } from '../src/shared/contracts/marketMenu.js'
+import { inSeatApproach } from '../src/gameplay/seating.js'
 import seats from './seatPositions.json' with { type: 'json' }
 import { benchSpots, cannonBase, cannonDrop } from './playfield.js'
 import { reserveHelper } from './motion.js'
-import { libraryFloors, transferAt } from '../src/fairchildPlan.js'
+import { playing } from './hideView.js'
+import { libraryFloors, transferAt } from '../src/world/fairchild/fairchildPlan.js'
 import {
   muzzle,
   grip,
@@ -12,7 +15,7 @@ import {
   liftAt,
   liftTime,
   releaseAngle,
-} from '../src/cannonTip.js'
+} from '../src/gameplay/cannonTip.js'
 import {
   cannonX,
   cannonZ,
@@ -28,7 +31,7 @@ import {
   atRegister,
   brewTime,
   returnTime,
-} from '../src/roomRules.js'
+} from '../src/gameplay/roomRules.js'
 
 export function createObjects() {
   return {
@@ -57,7 +60,9 @@ export function cannonOnSpine(pose) {
   const v = x * s + z * c
   if (Math.abs(x * c - z * s) <= deckReach(v) + 0.01 && v >= -3 && v <= 3.46) return v
 }
-export function cannonHeight(room, pose, now) {
+// `slack` also takes a spot that near an end of the spine, where rounding to
+// centimetres can leave a sample that was on it.
+export function cannonHeight(room, pose, now, slack = 0) {
   const v = cannonOnSpine(pose)
   if (v === undefined) return
   const { phase, start, reach } = room.world.objects.cannon
@@ -70,10 +75,21 @@ export function cannonHeight(room, pose, now) {
         : phase === 'rising'
           ? liftAt(t, cannonDrop, releaseAngle(reach, cannonDrop))
           : 0
-  return deckHeight(v, tilt, phase === 'down')
+  const down = phase === 'down'
+  return deckHeight(v, tilt, down) ??
+    deckHeight(v - slack, tilt, down) ?? deckHeight(v + slack, tilt, down)
+}
+// Between the carriage and each wheel, either side of the axle, there is room
+// to stand where the room's half-metre map is solid. These are the gun's own
+// collision edges for a walker, with the rounding of a sent position allowed.
+export function besideAxle(x, z) {
+  const dx = x - cannonX, dz = z - cannonZ
+  const u = Math.abs(dx * c - dz * s), v = Math.abs(dx * s + dz * c)
+  return u > 0.458 && u < 0.598 && v > 0.315 && v < 0.93
 }
 
-function seatAt({ room }, x, z) {
+function seatAt(pose, x, z) {
+  const { room } = pose
   if (!Number.isFinite(x) || !Number.isFinite(z)) return
   if (!room) {
     const spot = benchSpots.find(([a, b]) => Math.hypot(x - a, z - b) < 0.01)
@@ -81,7 +97,12 @@ function seatAt({ room }, x, z) {
   } else if (Object.hasOwn(seats, room)) {
     const u = Math.round(x * 1000),
       v = Math.round(z * 1000)
-    if (seats[room].some(([a, b]) => a === u && b === v)) return { x: u / 1000, z: v / 1000, room }
+    const seat = seats[room].find(([a, b]) => a === u && b === v)
+    if (!seat) return
+    // The server stores centimetre poses and millimetre approach limits.
+    // Allow half a unit of each at the boundary, only on the initial claim.
+    if (seat.length > 2 && !inSeatApproach(seat.slice(2), pose.x * 1000, pose.z * 1000, 5.5)) return
+    return { x: u / 1000, z: v / 1000, room }
   }
 }
 const rolling = (room, id) => room.carts.some((c) => c.driver === id || c.passenger === id)
@@ -149,17 +170,20 @@ export function objectAction(room, player, msg, now) {
       o.cannon = { phase: 'rising', owner: id, side: msg.side, reach: beaverReach, start: now }
       return true
     }
-    case 'order': {
+    case 'order':
+    case 'orderMenu': {
+      const full = msg.action === 'orderMenu'
       if (
         pose.room !== '051' ||
         !atRegister(pose) ||
-        typeof msg.pastry !== 'boolean' ||
+        (full ? !validBasket(msg.basket) : typeof msg.pastry !== 'boolean') ||
         o.orders.some((q) => q.owner === id && !q.collected)
       )
         return false
       const last = o.orders.at(-1)
       const start = Math.max(now, last ? last.start + brewTime + returnTime : 0)
-      o.orders.push({ owner: id, ticket: ++o.counter, start, pastry: msg.pastry, collected: false })
+      const items = full ? { basket: msg.basket.slice(), ...packing(msg.basket) } : { pastry: msg.pastry }
+      o.orders.push({ owner: id, ticket: ++o.counter, start, ...items, collected: false })
       return true
     }
     case 'collect': {
@@ -250,7 +274,8 @@ export function tickObjects(room, now) {
     now >= (gun.next ?? gun.start + helperDelay * 1000)
   ) {
     gun.next = now + 5000
-    if (!room.players.some((p) => !p.until && onBarrel(room, p, now))) {
+    // A hider up there is not counted: a helper staying away would show them.
+    if (!room.players.some((p) => !p.until && !playing(room, p.id) && onBarrel(room, p, now))) {
       const helper = reserveHelper(
         room,
         (x, z) => station(c * (x - cannonX) - s * (z - cannonZ) < 0 ? -1 : 1),

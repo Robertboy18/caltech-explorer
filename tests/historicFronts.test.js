@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
-import { historicFront } from '../src/historicFronts'
-import { stepIndex } from '../src/stairs'
+import { historicFront } from '../src/world/dabney/historicFronts'
+import { stepIndex } from '../src/gameplay/stairs'
 import { grid } from './terrainFixture'
-import { frontageBarrier } from '../src/roadFronts'
+import { frontageBarrier } from '../src/world/grounds/roadFronts'
 import data from '../public/data/campus.json'
 
 test('the two Parsons-Gates flights and Dabney steps climb to their landings', () => {

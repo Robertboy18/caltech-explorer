@@ -1,10 +1,10 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { pondRing, pondGeometry, pondLevel, bank } from '../src/garden'
-import { district, ranges } from '../src/distance'
-import { grain } from '../src/grain'
-import { addedSince, campusShaders, uploadTerrain, viewShaders } from '../src/light'
-import { clipped } from '../src/distance'
+import { pondRing, pondGeometry, pondLevel, bank } from '../src/world/throop/garden'
+import { district, ranges } from '../src/engine/distance'
+import { grain } from '../src/materials/grain'
+import { addedSince, campusShaders, photographicLight, uploadTerrain, viewShaders } from '../src/engine/light'
+import { clipped } from '../src/engine/distance'
 import data from '../public/data/campus.json'
 
 test('prepare one of each late program without moving objects out of their groups', () => {
@@ -177,7 +177,7 @@ test('grass, aggregate and wear share a repeatable mipmapped texture', () => {
 })
 
 test('turning restores shared foliage, colors, offscreen shadows and reflections', async () => {
-  const { clipped } = await import('../src/distance')
+  const { clipped } = await import('../src/engine/distance')
   const scene = new T.Scene()
   const cam = new T.PerspectiveCamera(60, 1, .1, 100)
   const trunk = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3)
@@ -225,4 +225,26 @@ test('late models are still warmed up after planting tiles leave the scene', () 
   scene.add(cart)
   // The tiles' programs were prepared already, so their batches are left out.
   expect(added()).toEqual([walker, cart])
+})
+
+test('contact shading skips the cleared pixels behind indoor window glass', () => {
+  let quad
+  const renderer = {
+    capabilities: { maxSamples: 4 },
+    getDrawingBufferSize: (v) => v.set(800, 600),
+    setRenderTarget() {},
+    render: (o) => { if (!o.isScene) quad = o },
+  }
+  photographicLight(renderer)(new T.Scene(), new T.PerspectiveCamera(), false)
+  // The early exit reads the same in GLSL and JavaScript but for its numbers.
+  const exit = quad.material.fragmentShader.match(/float occlusion\(float d, float noise\)\{\s*(?:\/\/[^\n]*\s*)*if\(([^)]*)\)return 0\.;/)[1]
+  const skips = new Function('d', 'limits', 'return ' + exit.replace(/(\d)\.(?!\d)/g, '$1'))
+  for (const far of [65, 82]) {
+    // Glass writes no depth, so the window keeps the far plane after a clear.
+    expect(skips(far, { y: far })).toBe(true)
+    expect(skips(far * 0.9999, { y: far })).toBe(true)
+    expect(skips(far * 0.9, { y: far })).toBe(false)
+  }
+  expect(skips(200, { y: 34000 })).toBe(false)
+  expect(skips(311, { y: 34000 })).toBe(true)
 })

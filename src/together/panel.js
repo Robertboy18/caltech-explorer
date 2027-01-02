@@ -1,5 +1,5 @@
 import { savedWorlds, forget, lastVisit, forgetVisit } from './owned'
-import { $, dialog, modal, icon } from '../ui'
+import { $, dialog, modal, icon } from '../app/ui'
 import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
@@ -27,10 +27,11 @@ function link(invite) {
   url.hash = 'invite=' + invite.room + '.' + invite.key
   return String(url)
 }
-const tabs = ['People', 'Nearby', 'Games']
 const shades = ['Tangerine', 'Sky', 'Jade', 'Iris', 'Ochre', 'Rose', 'Lagoon', 'Clay']
 
-export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
+export function roomPanel({
+  begin, send, leave, pose, navigation, ownership, tour, activity, phone, races, hide: seeking,
+}) {
   let state,
     id,
     invite,
@@ -38,7 +39,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     removing,
     planning,
     relay,
-    section = 0,
+    section = 'People',
     aliasDraft,
     draft = '',
     message = '',
@@ -49,6 +50,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   const launch = button('', () => open())
   dialog.addEventListener('close', () => {
     if (dialog.open) return
+    phone?.close()
     $('#room-panel')?.remove()
     if (progress) bubble.textContent = progress
   })
@@ -63,6 +65,15 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   const member = (key) => state?.players.find((a) => a.id === key)
   const name = (key) => displayName(member(key))
   const host = () => id === state?.host
+  // What someone is doing in the round of hide-and-seek under way, if in it.
+  function part(key) {
+    const round = state?.hide
+    if (!['hiding', 'seeking', 'reveal'].includes(round?.phase)) return
+    if (!round.players.includes(key) || round.out?.[key]) return
+    return round.seekers.includes(key) ? 'Seeking' : round.found?.[key] ? 'Found' : 'Hiding'
+  }
+  // A hider out of sight is sent as away, but has not gone anywhere.
+  const gone = (player) => player.away && !player.hidden
   const active = () => dialog.open && $('#room-panel')
   const mates = presence(notice)
 
@@ -79,7 +90,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   }
   function clearRelay() {
     planning?.abort()
-    if (relay) navigation.stopFor(relay)
+    if (relay) {
+      // Done with: a race that set this line aside must not put it back.
+      relay.stale = true
+      navigation.stopFor(relay)
+    }
     relay = null
   }
   function clear() {
@@ -88,7 +103,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     draft = ''
     aliasDraft = undefined
     questions.length = chat.length = 0
-    section = 0
+    section = 'People'
     removing = null
     clearTimeout(expire)
     clearTimeout(timer)
@@ -99,12 +114,12 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   }
   function prune() {
     const now = Date.now()
+    // The room withdraws a draft when the hosting moves.
     questions = questions.filter(
-      (q) => q.expires > now && member(q.id) && !member(q.id).quiet && !member(q.id).away,
+      (q) => host() && q.expires > now && member(q.id) && !member(q.id).quiet && !member(q.id).away,
     )
     chat = chat.filter((row) => row.expires > now).slice(-12)
-    if (questions.length) launch.dataset.review = String(questions.length)
-    else delete launch.dataset.review
+    badge()
     clearTimeout(expire)
     const end = Math.min(...questions.concat(chat).map((row) => row.expires))
     if (Number.isFinite(end))
@@ -116,9 +131,17 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         Math.max(50, end - now + 15),
       )
   }
-  function open() {
+  // Messages and requests waiting for this visitor.
+  function badge() {
+    const waiting = questions.length + (phone?.unread() ?? 0)
+    if (waiting) launch.dataset.review = String(waiting)
+    else delete launch.dataset.review
+  }
+  /** @param {string} [show]  a tab to open on */
+  function open(show) {
     removing = null
-    if (questions.length) section = 1
+    if (questions.length) section = 'Nearby'
+    if (typeof show === 'string') section = show
     bubble.textContent = ''
     modal(state ? 'Private room' : 'Play together', '<section id="room-panel"></section>', 'live')
     refresh()
@@ -217,29 +240,59 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       )
       return
     }
+    const pages = {
+      People: roster,
+      Nearby: nearbyPanel,
+      Games: (root) => {
+        play(root)
+        if (seeking?.available()) seeking.render(root, host())
+        if (races?.available()) races.render(root, host())
+      },
+      ...(tour?.available() && { Tour: (root) => tour.render(root, host()) }),
+      ...(phone?.available() && { Phone: (root) => phone.render(root, host()) }),
+    }
+    if (!pages[section]) section = 'People'
+    if (section !== 'Phone') phone?.close()
     const nav = group('room-tabs')
-    for (const [i, label] of tabs.entries()) {
+    for (const label of Object.keys(pages)) {
       const tab = button(label, () => {
-        section = i
+        section = label
         refresh()
       })
-      tab.setAttribute('aria-pressed', String(i === section))
-      if (i === 1 && questions.length) tab.append(element('b', String(questions.length)))
+      tab.setAttribute('aria-pressed', String(label === section))
+      const waiting = label === 'Nearby' ? questions.length : label === 'Phone' ? phone.unread() : 0
+      if (waiting) tab.append(element('b', String(waiting)))
       nav.append(tab)
     }
     const status = element('output')
     status.id = 'room-notice'
     const content = group('room-body')
     root.append(nav, status, content)
-    ;[roster, nearbyPanel, play][section](content)
+    pages[section](content)
+    badge()
     if (focus) {
-      const field = [...root.querySelectorAll('button,input')].find((b) => focusKey(b) === focus)
+      const field = [...root.querySelectorAll('button,input,select')].find((b) => focusKey(b) === focus)
       field?.focus({ preventScroll: true })
       if (start != null && field?.setSelectionRange) field.setSelectionRange(start, end)
     }
     dialog.scrollTop = scroll
   }
+  // What the list read when last drawn. Titles and labels, not the handlers.
+  let listed
+  function happeningNow(root) {
+    const rows = activity?.() ?? []
+    listed = JSON.stringify(rows)
+    if (!rows.length) return
+    root.append(line('Happening now', 'room-subhead'))
+    for (const row of rows) {
+      const item = group('room-controls room-now')
+      item.append(line(`${row.title} · ${row.detail}`))
+      if (row.button) item.append(button(row.button.label, row.button.press))
+      root.append(item)
+    }
+  }
   function roster(root) {
+    happeningNow(root)
     const actions = group('room-controls')
     const share = button(
       'Copy invitation',
@@ -333,7 +386,10 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
           'small',
           [
             player.id === state.host ? 'Host' : '',
-            player.away ? 'Away · seat held' : location !== 'You' ? location : '',
+            // In a round, the part they play and nothing about where they are.
+            gone(player)
+              ? 'Away · seat held'
+              : (part(player.id) ?? (location !== 'You' ? location : '')),
             player.quiet ? 'Muted' : '',
           ]
             .filter(Boolean)
@@ -420,6 +476,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       root.append(line('The host has muted your chat and reactions.'))
       return
     }
+    // The room lets chat through again once the results are up.
+    if (state?.hide?.phase !== 'reveal' && part(id)) {
+      root.append(line('Chat and reactions are off while you play hide-and-seek.'))
+      return
+    }
     const emotes = group('room-reactions')
     for (const [index, item] of reactions.entries())
       emotes.append(button(item, () => send({ type: 'emote', index })))
@@ -470,7 +531,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       if (
         !active() ||
         request.signal.aborted ||
-        section !== 2 ||
+        section !== 'Games' ||
         state?.game?.name !== 'relay' ||
         course[state.game.stamps.length] !== stop
       )
@@ -562,6 +623,21 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   }
   return {
     open,
+    refresh,
+    badge,
+    // The room's world has changed. Redraw only if the list would read
+    // differently, so its buttons are not rebuilt under a finger.
+    happened() {
+      if (section === 'People' && active() && JSON.stringify(activity?.() ?? []) !== listed) refresh()
+    },
+    seated() {
+      // A successful retry can arrive before the old rejection times out.
+      // Leave chat, connection progress and unrelated errors untouched.
+      const refusal = 'That seat is unavailable.'
+      if (bubble.textContent === refusal) bubble.textContent = progress || ''
+      const status = active() && $('#room-notice')
+      if (status && status.textContent === refusal) status.textContent = ''
+    },
     prompt(input) {
       if (!state && !progress) {
         invite = input
@@ -594,7 +670,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       id = self
       if (progress) bubble.textContent = ''
       progress = ''
-      launch.dataset.count = String(state.players.filter((p) => !p.away).length)
+      launch.dataset.count = String(state.players.filter((p) => !gone(p)).length)
       prune()
       if (first) {
         if (active()) open()
@@ -607,7 +683,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
               (next.game.name === 'relay' ? 'Campus relay' : 'Ditch Day stack'),
           )
       }
-      mates.update(state.players, self, name)
+      mates.update(state.players.map((p) => ({ ...p, away: gone(p) })), self, name)
     },
     event(msg) {
       if (msg.type === 'review') {
@@ -619,7 +695,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         const text = msg.text ?? reactions[msg.index]
         chat.push({ text, name: name(msg.id), expires: Date.now() + 60000 })
         prune()
-        if (section === 1 && active()) refresh()
+        if (section === 'Nearby' && active()) refresh()
         else notice(name(msg.id) + ' · ' + text)
       } else if (msg.type === 'notice') notice(msg.text)
     },

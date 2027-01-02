@@ -1,4 +1,4 @@
-import { $, modal, dialog } from '../ui'
+import { $, modal, dialog } from '../app/ui'
 
 const key = 'caltech_hunts_v1='
 function saved() {
@@ -83,11 +83,6 @@ export function huntSession(world) {
     },
     tick(now) {
       if (game?.active) game.tick(now)
-    },
-    clear() {
-      persist()
-      observed = saved()
-      game?.restore()
     },
   }
 }

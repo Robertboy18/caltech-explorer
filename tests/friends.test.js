@@ -1,10 +1,10 @@
 import { Scene } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
-import { friendship, friends } from '../src/friends'
-import { friendPoints } from '../src/friendPins'
-import { atlasPositions } from '../src/mapPins'
-import { chat, friendLines, student, studentCount } from '../src/students'
-import { walkers } from '../src/walkers'
+import { friendship, friends } from '../src/gameplay/friends'
+import { friendPoints } from '../src/map/friendPins'
+import { atlasPositions } from '../src/map/mapPins'
+import { chat, friendLines, student, studentCount } from '../src/gameplay/students'
+import { walkers } from '../src/gameplay/walkers'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -37,7 +37,7 @@ test('friends saved on an earlier visit are listed on the next one', async () =>
     setItem: (k, v) => saved.set(k, v),
   })
   vi.resetModules()
-  const later = await import('../src/friends')
+  const later = await import('../src/gameplay/friends')
   expect([...later.friends(studentCount)]).toEqual([3])
 })
 
@@ -132,7 +132,7 @@ test('the campus reports where a walker is and omits anyone who has gone home', 
   expect(tick.where(friend.id)).toEqual({ x: friend.X, z: friend.Z })
   expect(tick.where(1)).toMatchObject({ x: expect.any(Number), z: expect.any(Number) })
   expect(tick.where(99)).toBeUndefined()
-  // Late at night a third of the students leave the paths.
+  // Late at night most of the students leave the paths.
   tick(50, player, false, 23, { x: 5000, z: 5000 }, {})
   const home = [0, 1, 2, 3].filter((id) => !tick.where(id))
   expect(home.length).toBeGreaterThan(0)
@@ -150,12 +150,12 @@ test('a shared room reports the same walkers and night absences as solo play', (
   const everyone = () => [0, 1, 2, 3].map((id) => !!tick.where(id))
   tick(0, player, false, 23, { x: 5000, z: 5000 }, {})
   const soloNight = everyone()
-  tick.multiplayer({ period: 0, students: {} })
+  tick.multiplayer({ period: 0, hour: 9, students: {} })
   expect(tick.where(0)).toBeUndefined()
   tick(50, player, false, 9, player, {})
   expect(everyone()).toEqual([true, true, true, true])
   expect(tick.where(0)).toMatchObject({ x: expect.any(Number), z: expect.any(Number) })
-  tick.multiplayer({ period: 3, students: {} })
+  tick.multiplayer({ period: 3, hour: 23, students: {} })
   tick(100, player, false, 9, player, {})
   expect(everyone()).toEqual(soloNight)
   expect(soloNight).toContain(false)

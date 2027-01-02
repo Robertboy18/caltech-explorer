@@ -1,0 +1,165 @@
+/* The room's match, to one side: it must not cover play, and unlike the other
+   cards it stays up while the player walks about. */
+
+#hud :is(#matchInvite, #tourInvite).match-card {
+  top: auto;
+  left: auto;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(150px, env(safe-area-inset-bottom));
+  transform: none;
+  z-index: 5;
+  width: min(290px, calc(100vw - 20px));
+  padding: 12px 14px;
+}
+:is(#matchInvite, #tourInvite) header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+:is(#matchInvite, #tourInvite) h2 {
+  font-size: 16px;
+}
+:is(#matchInvite, #tourInvite) p {
+  margin: 2px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+:is(#matchInvite, #tourInvite) .match-choices {
+  display: flex;
+  gap: 6px;
+}
+:is(#matchInvite, #tourInvite) .match-choices button {
+  flex: 1;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 6px;
+  touch-action: none;
+}
+
+#hud :is(#matchNote, #tourNote) {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: max(230px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100vw - 20px);
+  margin: 0;
+  padding: 6px 14px;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A touch screen's match buttons stand taller than that. */
+@media (pointer: coarse) and (min-width: 701px) and (min-height: 521px) {
+  #hud :is(#matchInvite, #tourInvite).match-card {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 180px);
+  }
+}
+
+/* On a wide, tall screen the shooting panel fills the bottom right. */
+@media (min-width: 701px) and (min-height: 521px) {
+  body.arena #hud #tourInvite.match-card {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 200px);
+  }
+}
+
+/* A narrow screen: across the top, clear of the thumbs. */
+@media (max-width: 700px) {
+  #hud :is(#matchInvite, #tourInvite).match-card {
+    top: calc(env(safe-area-inset-top, 0px) + 122px);
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  /* Below the scoreboard and its buttons in a match. */
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card {
+    top: calc(env(safe-area-inset-top, 0px) + 184px);
+  }
+  /* A watcher has no calls to make, so it sits low, above the joystick. */
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card[data-watching] {
+    top: auto;
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 160px);
+  }
+}
+/* A phone on its side: at the top right, between the thumbs and the sky. */
+@media (max-height: 520px) and (min-width: 520px) {
+  #hud :is(#matchInvite, #tourInvite).match-card,
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 66px);
+    bottom: auto;
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    transform: none;
+    width: min(220px, 40vw);
+    padding: 8px 10px;
+  }
+  /* The match's buttons run down the right: what is up in a match goes under
+     the scoreboard instead. */
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card:not([data-watching]) {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(250px, 42vw);
+  }
+  :is(#matchInvite, #tourInvite) .match-choices button {
+    min-height: 36px;
+  }
+  #hud :is(#matchNote, #tourNote) {
+    bottom: max(100px, env(safe-area-inset-bottom));
+  }
+}
+
+/* The room's own card can stay up for a whole tour or race, so it keeps clear
+   of the route readout, the minimap and the room controls. */
+@media (max-width: 700px) {
+  body:not(.indoors) #hud #tourInvite.match-card {
+    top: calc(env(safe-area-inset-top, 0px) + 196px);
+  }
+  /* Indoors the room controls are at the top: sit low, but above the prompt
+     for a seat, stairs or a game, which a tap must still reach. */
+  body.indoors #hud #tourInvite.match-card {
+    top: auto;
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 245px);
+  }
+}
+/* A short phone has little room between the picker and the prompt. */
+@media (max-width: 700px) and (max-height: 640px) {
+  body.indoors #hud #tourInvite.match-card {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 232px);
+  }
+}
+/* A short phone, either way up: the card is kept small, clear of the controls. */
+@media (max-width: 700px) and (max-height: 640px), (max-height: 520px) and (min-width: 520px) {
+  body #hud #tourInvite.match-card {
+    padding: 6px 10px;
+  }
+  body #hud #tourInvite h2 {
+    font-size: 14px;
+  }
+  body #hud #tourInvite p {
+    margin: 0;
+    font-size: 12px;
+  }
+  body #hud #tourInvite .match-choices button {
+    min-height: 34px;
+    margin-top: 4px;
+    padding: 4px 6px;
+  }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  body:not(.indoors) #hud #tourInvite.match-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 60px);
+  }
+  body.indoors #hud #tourInvite.match-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 112px);
+    bottom: auto;
+  }
+  /* The shooting panel stands on the right. */
+  body.arena #hud #tourInvite.match-card {
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+  }
+}

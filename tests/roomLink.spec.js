@@ -93,6 +93,106 @@ test('a stationary room redraws on the first frame after WebGL recovery', async 
   expect(colors).toBeGreaterThan(1)
 })
 
+test('a still Braun view updates its wall clock and shows the new time on return', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    localStorage.setItem('caltech.start', 'live')
+  })
+  const view = '#room=003,main,-4.792,27.15,3.14159,0.647'
+  const time = minute => page.clock.setFixedTime(new Date('2026-12-18T20:' + minute + ':00Z'))
+  await time('00')
+  await page.goto('/' + view)
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  const face = async minute => {
+    await expect(page.locator('#time')).toContainText('12:' + minute)
+    await expect(page.locator('body')).toHaveClass(/indoors/)
+    // The centre of this view contains just the dial and its stationary guard.
+    return page.screenshot({ clip: { x: 410, y: 260, width: 80, height: 80 } })
+  }
+  const noon = await face('00')
+  await time('30')
+  const half = await face('30')
+  expect(half.equals(noon)).toBe(false)
+  await page.evaluate(() => { location.hash = 'braun' })
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
+  await time('00')
+  await expect(page.locator('#time')).toContainText('12:00')
+  await page.evaluate(hash => { location.hash = hash }, view)
+  expect((await face('00')).equals(noon)).toBe(true)
+})
+
+test('load the court approach and sit facing the tennis courts at both bleachers', async ({page}, info)=>{
+  const errors = []
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript(()=>localStorage.setItem('caltech.quality','low'))
+  const action = page.locator('#interact')
+  for (const [x,z] of [[-35.43,260.76],[-35.58,335.48]]) {
+    await page.goto('/#at=-34.64,'+z+',1.57,0,0,0,first')
+    await expect(action).toHaveText('Sit on bench',{timeout:90000})
+    await action.click()
+    await expect(action).toHaveText('Stand up')
+    await page.screenshot({path:info.outputPath('bleachers-'+z+'.jpg')})
+    // The UI text is identical at the two stops. Verify the actual seat
+    // via the local download without opening a draft or touching GitHub.
+    await page.locator('#settings').click()
+    await page.locator('#report').click()
+    const download = page.waitForEvent('download')
+    await page.locator('#reportText').click()
+    const stream = await (await download).createReadStream()
+    const text = Buffer.concat(await stream.toArray()).toString()
+    expect(text).toContain(',seat,'+x.toFixed(6)+','+z.toFixed(6))
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('e')
+    await expect(action).toHaveText('Sit on bench')
+    await page.goto(text.match(/Simulator view: (\S+)/)[1])
+    await expect(action).toHaveText('Stand up')
+    await page.keyboard.press('e')
+    await expect(action).toHaveText('Sit on bench')
+  }
+  expect(errors).toEqual([])
+})
+
+test('the Kármán west landing still opens the lecture hall between the two benches', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('caltech.quality','low'))
+  await page.goto('/#at=36.25,141,1.57,0,0,0,first')
+  const action=page.locator('#interact')
+  await expect(action).toContainText('Enter',{timeout:90000})
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Von Kármán')
+  await page.locator('#exitGym').click()
+  await expect(action).toContainText('Enter')
+  for(const [z,heading] of [[140.45,0],[142.08,3.14]]) {
+    await page.evaluate(hash=>{location.hash=hash},'at=36.24,'+z+','+heading+',-0.16,0,0')
+    await expect(action).toHaveText('Sit on bench')
+    await action.click()
+    await expect(action).toHaveText('Stand up')
+    await action.click()
+    await expect(action).toHaveText('Sit on bench')
+  }
+})
+
+test('Broad Café faces the paired north doors and returns to the same patio', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#broad-cafe')
+  const action = page.locator('#interact')
+  await expect(action).toHaveText('Enter Broad Café', { timeout: 90000 })
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Café at Broad')
+  await page.locator('#exitGym').click()
+  await expect(action).toHaveText('Enter Broad Café')
+  // Outdoor reports round standing poses to decimetres and angles to
+  // hundredths. Assert the serialized pose without submitting a report.
+  await page.locator('#settings').click()
+  await page.locator('#report').click()
+  const download = page.waitForEvent('download')
+  await page.locator('#reportText').click()
+  const stream = await (await download).createReadStream()
+  const text = Buffer.concat(await stream.toArray()).toString()
+  const [x, z, yaw] = text.match(/#at=([^\s]+)/)[1].split(',').map(Number)
+  expect([x, z]).toEqual([-135.5, Number((-237.75).toFixed(1))])
+  expect(yaw).toBe(Number(Math.atan2(-133.67 + 135.5, 233.16 - 237.75).toFixed(2)))
+})
+
 test('Back restores the opening flight and Forward returns to the bike', async ({ page }) => {
   await page.goto('/')
   const mode = page.locator('#modes .selected')

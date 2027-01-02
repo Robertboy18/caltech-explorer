@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { PerspectiveCamera, Scene } from 'three'
-import { diningCrowd } from '../src/diningCrowd'
+import { diningCrowd } from '../src/gameplay/diningCrowd'
 
 function guests() {
   const scene = new Scene()

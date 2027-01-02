@@ -486,3 +486,17 @@ test('a follower chosen for the old sky does not get to play out its whole visit
   t.run(20)
   expect(tracks.find((x) => x.id === heard(t).at(-1).id).pools).toContain('day')
 })
+
+test('the next button overlaps the two tracks and the sky eases into unsynchronised pieces', () => {
+  const t = play()
+  t.on()
+  t.run(10)
+  t.skip()
+  t.run(8)
+  const second = t.starts()[1]
+  expect(second.fadeIn).toBeGreaterThan(1)
+  expect(t.leaves()[0].to - second.at).toBeGreaterThan(1)
+  t.jump('night')
+  t.run(12)
+  expect(t.starts()[2].fadeIn).toBeGreaterThan(0.5)
+})

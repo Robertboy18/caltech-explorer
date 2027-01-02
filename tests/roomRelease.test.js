@@ -1,3 +1,4 @@
+import { newMatch } from '../src/gameplay/soccer.js'
 import { test, expect, vi } from 'vitest'
 import {
   lobby,
@@ -35,6 +36,10 @@ test('the stored format loads previous snapshots and rejects a newer format with
   expect(copy.schema).toBe(2)
   delete copy.schema
   expect(restore(copy, [], 300).world).toEqual(s.world)
+  // A room saved before there was soccer gets its balls, so screens sync them.
+  const early = structuredClone(copy)
+  delete early.world.soccer
+  expect(restore(early, [], 350).world.soccer).toEqual(newMatch())
   const incompatible = { ...copy, schema: 9 }
   expect(restore(incompatible, [], 400)).toBeUndefined()
   expect(incompatible.schema).toBe(9)

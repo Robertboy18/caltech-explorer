@@ -122,7 +122,7 @@ test('the same compass bearing follows pitch while ground and flight anchors sep
 
 test('both scarf tails retain the woven bands when recoloured and reset', async () => {
   const { Object3D, Scene } = await import('three')
-  const { avatars } = await import('../src/avatar')
+  const { avatars } = await import('../src/gameplay/avatar')
   const { scarf } = await import('../src/together/peers')
   const avatar = avatars(new Object3D(), new Scene())
   const tint = scarf(avatar)

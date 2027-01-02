@@ -24,7 +24,7 @@ import {
   trail,
   trunnion,
   turn,
-} from '../src/cannonTip'
+} from '../src/gameplay/cannonTip'
 
 const riser = 0.24,
   stride = 0.12,

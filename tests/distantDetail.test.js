@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { district } from '../src/distance'
-import { landmark, facade } from '../src/campus'
-import { arrays, roofDetails } from '../src/roofDetails'
-import { solar } from '../src/commons'
-import { finishTable } from '../src/finishTable'
+import { Batch } from '../src/engine/build'
+import { district } from '../src/engine/distance'
+import { landmark, facade } from '../src/world/kit/campus'
+import { arrays, roofDetails } from '../src/world/kit/roofDetails'
+import { solar } from '../src/world/grounds/commons'
+import { finishTable } from '../src/materials/finishTable'
 
 // Lines narrower than a pixel sparkle as the camera moves. They belong to
 // the close-range geometry only.

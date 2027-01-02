@@ -8,14 +8,60 @@ const loudness = -35.5
 export const busGain = 0.54
 export const gainFor = (track) => 10 ** ((loudness - track.lufs) / 20) / busGain
 
+// The decks share one output. Read a bounded sample of the outgoing audio
+// only at a handoff. A quiet passage needs a gentler entrance than a chorus.
+const handoffs = new WeakMap()
+function handoff(output, voice, now, base) {
+  const { source, startedAt, offset, level } = voice
+  const buffer = source.buffer
+  if (!buffer?.copyFromChannel || now < startedAt || base < 0.05) return
+  const elapsed = now - startedAt + offset
+  const position = source.loop ? elapsed % (source.loopEnd - source.loopStart) + source.loopStart : elapsed
+  const end = Math.min(buffer.length, Math.round(position * buffer.sampleRate))
+  const start = Math.max(0, end - 2 * buffer.sampleRate)
+  if (end <= start) return
+  // Reading getChannelData on a playing source can copy the entire piece.
+  const audio = new Float32Array(end - start)
+  buffer.copyFromChannel(audio, 0, start)
+  let power = 0, count = 0
+  for (let i = 0; i < audio.length; i += 31) {
+    power += audio[i] ** 2
+    count++
+  }
+  const rms = Math.sqrt(power / count) * level.gain.value * busGain * base
+  const scale = Math.max(0.57, Math.min(1, rms / 0.011))
+  handoffs.set(output, { now, scale })
+  return scale
+}
+
 const quiet = 1e-4
 const low = 0.0316 // -30 dB
 
-// A new track comes up from silence to its floor, then, if that is below full
-// level, climbs the rest of the way.
-function riseAt({ at, fadeIn, floor, full }, t) {
-  if (t <= at) return 0
-  if (t < at + fadeIn) return floor * ((t - at) / fadeIn)
+// A small set of linear segments approximates equal power. Reuse the same
+// points when interrupted so a mute or skip never jumps to another envelope.
+const steps = 8
+function paired(x) {
+  const p = Math.max(0, Math.min(1, x)) * steps
+  const i = Math.floor(p)
+  const angle = Math.PI / (2 * steps)
+  const a = Math.sin(i * angle)
+  return a + (Math.sin((i + 1) * angle) - a) * (p - i)
+}
+
+function ramp(gain, from, to, level, pair) {
+  const count = pair ? steps : 1
+  for (let i = 1; i <= count; i++) {
+    const time = from + (to - from) * i / count
+    gain.linearRampToValueAtTime(level(time), time)
+  }
+}
+
+function riseAt({ at, fadeIn, floor, full, base = 0, pair }, t) {
+  if (t <= at) return base
+  if (t < at + fadeIn) {
+    const x = (t - at) / fadeIn
+    return base + (floor - base) * (pair ? paired(x) : x)
+  }
   return t < full ? floor + (1 - floor) * ((t - at - fadeIn) / (full - at - fadeIn)) : 1
 }
 
@@ -23,6 +69,8 @@ function riseAt({ at, fadeIn, floor, full }, t) {
 function levelAt({ rise, fade }, t) {
   if (!fade || t <= fade.from) return riseAt(rise, t)
   const { from, to, base } = fade
+  if (fade.pair) return base * paired((to - t) / (to - from))
+  if (fade.linear) return base * Math.max(0, (to - t) / (to - from))
   const middle = (from + to) / 2
   if (t < middle) return base * 0.5 ** ((t - from) / (middle - from))
   if (t < to) return base * 0.5 * (low / 0.5) ** ((t - middle) / (to - middle))
@@ -92,7 +140,7 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     voice.fader.disconnect()
   }
 
-  function start({ voice: n, id, at, offset, loop, fadeIn, gentle }) {
+  function start({ voice: n, id, at, offset, loop, fadeIn, gentle, blend, pair }) {
     const track = byId.get(id)
     if (!buffers.has(id)) return lost(n)
     const source = ctx.createBufferSource()
@@ -105,20 +153,31 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
       source.loopEnd = pad + span(track)
     }
     const level = ctx.createGain()
-    level.gain.value = gainFor(track)
+    // Bright, dense game mixes stand out even at matching integrated loudness.
+    const energetic = track.category === 'intense' || track.category === 'competitive'
+    level.gain.value = gainFor(track) * (energetic ? 0.78 : 1)
     const fader = ctx.createGain()
     const { floor, bars } = timing.gentle
-    const rise = gentle ? { at, fadeIn, floor, full: at + bars * bar(track) }
-      : { at, fadeIn, floor: 1, full: at + fadeIn }
+    const rise = { at, fadeIn, pair, floor: 1, full: at + fadeIn }
+    if (gentle) {
+      rise.floor = floor
+      rise.full = Math.max(rise.full, at + bars * bar(track))
+    } else if (blend) {
+      // Let the first phrase settle before bringing the beat all the way up.
+      const previous = pair && handoffs.get(output)
+      const scale = previous && at - previous.now < 1 ? previous.scale : 1
+      rise.floor = pair ? 0.86 * scale : 0.72
+      rise.full += (pair ? 2 + 2 * (1 - scale) : 1) * 240 / (track.bpm || 100)
+    }
     fader.gain.setValueAtTime(0, at)
-    fader.gain.linearRampToValueAtTime(rise.floor, at + fadeIn)
-    if (gentle) fader.gain.linearRampToValueAtTime(1, rise.full)
+    ramp(fader.gain, at, at + fadeIn, t => riseAt(rise, t), pair)
+    if (gentle || blend) fader.gain.linearRampToValueAtTime(1, rise.full)
     source.connect(level).connect(fader).connect(output)
     source.onended = () => {
       drop(n)
       prune()
     }
-    voices.set(n, { track, source, level, fader, rise, fade: null })
+    voices.set(n, { track, source, level, fader, rise, startedAt: at, offset, fade: null })
     source.start(at, pad + offset)
   }
 
@@ -130,7 +189,11 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     const value = (t) => Math.max(quiet, levelAt(voice, t))
     const from = fade ? Math.max(ctx.currentTime, Math.min(fade.from, time)) : time
     gain.cancelScheduledValues(from)
-    gain.setValueAtTime(value(from), from)
+    // Cancelling the end of a ramp removes the whole ramp. Rebuild the
+    // portion before a future beat so a second skip cannot create a step.
+    if (!fade && from > ctx.currentTime && from > voice.rise.at && from <= voice.rise.full)
+      gain.linearRampToValueAtTime(value(from), from)
+    else gain.setValueAtTime(value(from), from)
     if (fade) {
       for (const mark of [(fade.from + fade.to) / 2, fade.to])
         if (mark > from && mark < time) gain.exponentialRampToValueAtTime(value(mark), mark)
@@ -139,13 +202,20 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     return value(time)
   }
 
-  function leave({ voice: n, from, to }) {
+  function leave({ voice: n, from, to, pair }) {
     const voice = voices.get(n)
     if (!voice) return
     const begin = Math.max(from, ctx.currentTime)
     const end = Math.max(to, begin + 0.05)
     const base = hold(voice, begin)
     const gain = voice.fader.gain
+    if (pair) {
+      handoff(output, voice, begin, base)
+      voice.fade = { from: begin, to: end, base, pair }
+      ramp(gain, begin, end, t => levelAt(voice, t), pair)
+      voice.source.stop(end + 0.02)
+      return
+    }
     gain.exponentialRampToValueAtTime(base * 0.5, (begin + end) / 2)
     gain.exponentialRampToValueAtTime(base * low, end)
     gain.linearRampToValueAtTime(0, end + timing.tail)
@@ -157,7 +227,8 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     const voice = voices.get(n)
     if (!voice?.fade) return
     const now = ctx.currentTime
-    hold(voice, now)
+    const base = hold(voice, now)
+    voice.rise = { at: now, fadeIn: 0.3, base, floor: 1, full: now + 0.3 }
     voice.fader.gain.linearRampToValueAtTime(1, now + 0.3)
     // A later stop replaces the earlier one; this one is a day away.
     voice.source.stop(now + 86400)
@@ -169,14 +240,22 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     drop(n)
   }
 
-  function silence() {
+  function silence({ fade = 0.25, pair, incomingReady }) {
     const now = ctx.currentTime
     for (const controller of loading.values()) controller.abort('superseded')
     loading.clear()
     for (const voice of voices.values()) {
-      hold(voice, now)
-      voice.fader.gain.linearRampToValueAtTime(0, now + 0.25)
-      voice.source.stop(now + 0.27)
+      // A quick mute always wins. Never extend an earlier exit or make
+      // an already queued follower audible after the game took over.
+      let to = now + fade
+      if (voice.fade?.to <= to) continue
+      const base = hold(voice, now)
+      // Keep a quiet outro from hitting its next downbeat under the new song.
+      const scale = pair && handoff(output, voice, now, base)
+      if (incomingReady && scale && scale < 0.65) to = now + Math.min(1.6, fade)
+      voice.fade = { from: now, to, base, linear: true, pair }
+      ramp(voice.fader.gain, now, to, t => levelAt(voice, t), pair)
+      voice.source.stop(to + 0.02)
     }
     // Sounding voices keep their own recording; nothing else is worth holding.
     buffers.clear()

@@ -39,6 +39,8 @@
 }
 #room-flash {
   left: 50%;
+  /* Above the cards: a passing line must not flash behind one. */
+  z-index: 6;
   top: calc(100px + env(safe-area-inset-top));
   max-width: min(340px, 86vw);
   width: max-content;
@@ -143,9 +145,15 @@ body.indoors #room-flash {
 #room-panel input::placeholder {
   color: #a6b3c0;
 }
+/* With Tour and Phone there can be five, and counts beside them. They have to
+   fit a narrow phone, on a second row if it comes to that. */
+.room-tabs {
+  flex-wrap: wrap;
+  gap: 2px;
+}
 #room-panel .room-tabs button {
   flex: 1;
-  padding: 10px 6px;
+  padding: 10px 2px;
   background: none;
   position: relative;
   color: #b3c5d4;
@@ -444,7 +452,7 @@ body.indoors #room-flash {
   scale: -1 1;
 }
 @media (max-width: 780px) {
-  body:not(.indoors, .arena, .photo, .playing)
+  body:not(.indoors, .arena, .photo, .playing, .match-on)
     #hud:not(:has(#directions:not([hidden])))
     #compass:has(.team-compass) {
     display: flex !important;

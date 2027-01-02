@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { expect, test } from 'vitest'
-import { shrubGeometry } from '../src/shrubs'
-import { hedge } from '../src/walkDetails'
+import { shrubGeometry } from '../src/world/grounds/shrubs'
+import { hedge } from '../src/world/grounds/walkDetails'
 
 test('hedges emit a reproducible, bounded layer of leaves on their own ground samples', () => {
   const shrubs = []

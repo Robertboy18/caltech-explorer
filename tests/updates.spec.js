@@ -6,8 +6,8 @@ import { once } from 'node:events'
 // Change releases on one origin without closing any tabs. Use the real
 // worker and update code with a small stand-in for the WebGL scene.
 test('returning visitors get a complete release while other tabs stay playable', async ({ context, page }) => {
-  const worker = await readFile('src/offline-worker.js', 'utf8')
-  const install = await readFile('src/install.js', 'utf8')
+  const worker = await readFile('src/app/offline-worker.js', 'utf8')
+  const install = await readFile('src/app/install.js', 'utf8')
   let version = 1
   let broken = false
   // How long the host takes to answer the update check. Infinity never does.

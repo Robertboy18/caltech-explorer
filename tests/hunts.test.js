@@ -4,7 +4,7 @@ import { approaches } from '../src/wayfinding/approaches'
 import { readFileSync } from 'node:fs'
 import { expand, network } from '../src/wayfinding/grid'
 import { planner } from '../src/wayfinding/search'
-import { stops, walkStart } from '../src/routes'
+import { stops, walkStart } from '../src/map/routes'
 import landmarks from '../public/data/landmarks.json'
 
 test('each clue accepts its own camera, and walk and bike routes get there', () => {

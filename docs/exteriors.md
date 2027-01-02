@@ -55,3 +55,60 @@ node scripts/exterior-review.mjs --ledger
 ```
 
 Edit the final column of the index for manual observations. The generator keeps those notes by building number and original footprint index, updates the measurements and links, and writes a wider local table to `.cache/exterior.csv`. If the inventory changes, review the affected rows before regenerating.
+
+## Roof checks from campus flights
+
+Heights here are metres above the simulator's common datum. Read them against [USGS LA B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) and the [western](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411855_se_11_060_20240506) and [eastern](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411856_sw_11_060_20240507) NAIP images from May 6–7, 2024. The [July 2026 map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) is useful for names and locations. It cannot confirm a roof's current finish.
+
+At Bungalow Court (139), 598 returns support a taller north building and two rows of three lower cottages. The estimated flat surfaces sit at 8.96, 6.22 and 5.91. The aerial supports a light finish. Keep the six lower roofs free of large mechanical boxes. From above Wilson, check the detached building west of 307 (434) at 6.84 and the separate Del Mar cottage (377) at 8.27. The shade on Del Mar makes its colour less certain. The thin rims and window details are estimates.
+
+On Chester, the red bands around 010 and 015 descend from crests at 13.3 and 14.6 to the outer eaves. Survey returns support one central equipment box on 010 at 14.42 and two distinct boxes on 015 near 15.9. The intervening membrane on 015 stays low. The small ducts, tile widths and flashing are approximate. Satellite plant 066B has five circular wells on three pads, in pairs to the north and east and one separately.
+
+The [2021 AWS Center opening photograph](https://www.caltech.edu/about/news/caltech-and-amazon-partner-to-create-new-hub-of-quantum-computing) and [Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) support the open southeast terrace on 143. The survey puts the deck near 8.67, its parapet near 9.78 and three separate screens above the main roof. Blade spacing is estimated on the two shaded ends. Flight checks use the same roof sections and allow clearance below the projecting shades.
+
+For Brown Gym, the local walk at 11:06–11:07 shows a dark north slider with a horizontal bar between the clerestories. The neighbouring Braun Gym has six pale roof groups. The sizes of the casings are estimates. No roof equipment implies public access.
+
+## Fleming’s west passage
+
+At the northwest corner of Fleming (057), the [campus breezeway gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/breezeways-and-walkways), Facilities path 1710 and three local walks agree on a passage that continues west toward Orange Walk. Frames at 7:45–7:47, 14:30 and 2:19 across the three films show raised sills, a hedge and a shaded gallery. The third film cuts before the passage, so its location is less certain. The two end openings measure about 1.83 m across on the plan. The heights of the window sills, plaster walls and brackets are estimates. Use the portal near the cannon for the north entrance.
+
+## Watson entrance and court
+
+The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) locates Watson (095) beside Steele. The south approach at 6:15–6:18 in the local walk `bfudwF9ideA` shows four pale piers, low lettering above the first bay, a dark glazed corner and curved pulls. The recording date is unknown. Compare the sheltered approach at `#at=71.9,-127.4,0.125,0.05,0,0,first` with the [Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the [court photographs](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards).
+
+Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof near y 5.55 in campus coordinates. The soffit, post widths, planting and exact door positions are estimates. One western post has supporting vertical returns. The two flanking it continue the spacing by estimate. The visible pale patch on the roof has no assigned function. Test both approaches, paths 469 and 546, the bike crossing behind the south piers and flight under and over the canopy.
+
+## Gates–Thomas southwest entrance
+
+Thanks to [@peishi](https://github.com/peishi) for reporting the missing
+pond-side entrance in [issue #58](https://github.com/Robertboy18/caltech-explorer/issues/58).
+Use the reported view `#at=26.7,79.2,0.91,-0.22,1.8,0` and look across the
+walk toward the two stair flights. The stairs and recessed doors are on
+the west wall, around the corner from the south entrance.
+
+Two campus walks show the same landing, metal railing, paired lights and
+small plaque. The plaque text is unreadable. The rise count, rail sizes and
+landing dimensions are estimates fitted to the ground and surface returns.
+
+For a personal route from Turtle Pond, choose Gates–Thomas on the map.
+Walk to either end of the stairs, or park the bike at the foot. Enter the
+lounge from the landing. The group tour still meets at the north entrance.
+See `tests/gatesArrival.test.js` and `tests/gatesWest.test.js`.
+
+## Gates–Thomas south entrance
+
+The [2015 project photographs](https://www.caltech.edu/about/news/modernized-open-space-mce-46943)
+show two lines of raised lettering under a round lamp with metal bands.
+A 2019 approach distinguishes the glazed pair from the fixed side lights
+and the six columns of the central transom. The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf)
+locates building 044. It does not establish the current door hardware.
+The fitted dimensions, brass finish and evening light are estimates.
+
+Use `#at=57.11,79.24,0,0.329,0,0,first` to inspect the front, then look up
+from the stair. At night the transom, side lights and both leaves draw
+light from one lobby. The distant lamp retains its support and diffuser.
+See `tests/gatesThreshold.test.js` and `tests/signTextures.test.js`.
+
+## Pasadena background, December 29, 2026
+
+The unnamed blocks outside the core use the existing footprint and height estimates. Paired lights and transoms replace one sheet of glazing and a detached strip with the same two rectangular faces per bay. The window types illustrate neighborhood variation, with no claim about an individual property. Compare the east side of Hill at `#at=399.2,43.8,0,0.12,0,0,first`. Named landmarks, playable boundaries and collision surfaces were unchanged in that pass. See the [December 31 district survey](pasadena.md) for the later South Lake and City Hall models.

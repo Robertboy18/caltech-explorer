@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { galleryOpen, treeWells, wellBarrier } from '../src/labCourt'
+import { galleryOpen, treeWells, wellBarrier } from '../src/world/other/labCourt'
 
 test('the covered walk passes behind solid piers and below the second floor', () => {
   for (const [code, x, z, inward] of [

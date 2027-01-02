@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { equipment } from '../src/roofs'
+import { equipment } from '../src/world/kit/roofs'
 
 test('Moore east roof carries a six-metre dish with the feed above the rim', () => {
   const panels = []

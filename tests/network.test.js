@@ -1,21 +1,23 @@
-import { bikeRadius } from '../src/motion'
-import { alignPaths } from '../src/alignPaths'
-import { broadSite } from '../src/broadCafe'
-import { placeBuilding } from '../src/foundations'
+import { bikeRadius, canRide } from '../src/gameplay/motion'
+import { arrivalBlock } from '../rooms/playfield'
+import { landing } from '../src/wayfinding/landings'
+import { alignPaths } from '../src/world/grounds/alignPaths'
+import { broadDoor, broadSite } from '../src/world/broad/broadCafe'
+import { placeBuilding } from '../src/world/kit/foundations'
 import { grid, walk } from './terrainFixture'
-import { phase } from '../src/streets'
+import { phase } from '../src/world/grounds/streets'
 import { test, expect } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { waterEdges } from '../src/water'
-import { buildingIndex, move } from '../src/geo'
-import { walkingRoutes } from '../src/walkers'
-import { directory } from '../src/directory'
+import { waterEdges } from '../src/gameplay/water'
+import { buildingIndex, move } from '../src/gameplay/geo'
+import { walkingRoutes } from '../src/gameplay/walkers'
+import { directory } from '../src/map/directory'
 
-import { obstruction, flightBlocked } from '../src/navigation'
-import { courts } from '../src/tennis'
-import { gymPoint, gymDoor, gymThreshold, gymLanding, gymPitch, gymReturn } from '../src/braunPlan'
-import { stops, walkStart } from '../src/routes'
+import { obstruction, flightBlocked } from '../src/gameplay/navigation'
+import { courts } from '../src/world/athletics/tennis'
+import { gymPoint, gymDoor, gymThreshold, gymLanding, gymPitch, gymReturn } from '../src/world/braun/braunPlan'
+import { stops, walkStart } from '../src/map/routes'
 const d = { ...raw, buildings: raw.buildings.map(b => ({ ...b })), paths: alignPaths(raw.paths) }
 broadSite(d)
 const wet = waterEdges(d)
@@ -104,13 +106,13 @@ test('all mapped building footprints have usable bounds and height', () => {
     ).toBe(true)
   }
 })
-test('Athletics has faded orange courts and aprons, Athenaeum stays blue and green', () => {
+test('Athletics has dusty pink courts on grey, Athenaeum stays blue and green', () => {
   expect(courts).toHaveLength(11)
   expect(courts.filter(c => c.z > 200)).toHaveLength(8)
   for (const { site } of courts) {
     if(site.z>200){
-      expect(site.paint).toBe('#d58c61')
-      expect(site.apron).toBe(site.paint)
+      expect(site.paint).toBe('#b26c87')
+      expect(site.apron).toBe('#a2a4a6')
       continue
     }
     expect(site.paint).toBe('#2766a1')
@@ -126,14 +128,55 @@ test('opposing signal axes clear before the next green', () => {
   }
 })
 test('the sloping Bechtel approach is open up to the recessed doors', () => {
-  for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
-  const base = at(56.3, -282.2).base
-  expect(at(56.3, -282.2, base + 2.5)?.code).toBe('014')
-  expect(at(56.3, -282.2, base + 3)?.code).toBe('014')
-  expect(at(55.2, -280, base + 4)?.code).toBe('014')
-  for(let z=-267;z>-282;z-=.25) {
-    expect(at(55.2,z,base+1)).toBeUndefined()
-    expect(grid.elevation(55.2,z)).toBeGreaterThanOrEqual(grid.elevation(55.2,z+.25)-.001)
+  // The concrete wing ends at 55.98. A narrow separation, visible in
+  // the tour, precedes the black pavilion and its mapped recess.
+  for (let x = 54.1; x < 55.98; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
+  const base = at(55.2, -282.2).base
+  for (const h of [1, 2.5, 3, 4, 7]) expect(at(55.2, -280, base + h)?.code).toBe('014')
+  for (let x = 58.09; x < 64.4; x += .1)
+    for(const h of [1, 2.5, 3]) expect(at(x, -279.98, base + h)?.code).toBe('014')
+  for (const x of [60, 61.24, 62.5]) {
+    expect(at(x,-278.5,base+4)?.code).toBe('014')
+    for(let z=-267;z>-279.75;z-=.25) {
+      expect(at(x,z,base+1)).toBeUndefined()
+      expect(grid.elevation(x,z)).toBeGreaterThanOrEqual(grid.elevation(x,z+.25)-.001)
+    }
+  }
+  expect(at(55.2,-280,base+8.2)).toBeUndefined()
+  expect(at(61.24,-280,base+6.2)).toBeUndefined()
+})
+
+test('Broad Café opens on the same clear patio approach on the tour and map', () => {
+  const i = stops.indexOf('broad-cafe'), place = entries[i]
+  const [x, z] = walkStart(i, place)
+  expect([x, z]).toEqual(landing(place)[0][0])
+  expect(arrivalBlock(x, z)).toBe(false)
+  expect(arrivalBlock(x, z, true)).toBe(false)
+  // Aim between the paired leaves on the curved storefront.
+  const [X, Z] = broadDoor
+  const ring = buildings.find(b => b.code === '096C').p
+  expect(broadDoor).toEqual(ring[22])
+  const yaw = Math.atan2(X - x, z - Z)
+  const blocked = (a, b, wheel) => obstruction(at, wet, walk, a, b, undefined, !wheel, wheel)
+  expect(canRide(x, z, yaw, walk, blocked)).toBe(true)
+  const distance = Math.hypot(X - x, Z - z)
+  for (let j = 0; j < distance - .6; j += .1) {
+    const u = x + Math.sin(yaw) * j, v = z - Math.cos(yaw) * j
+    expect(obstruction(at, wet, walk, u, v)).toBeFalsy()
+    expect(arrivalBlock(u, v)).toBe(false)
+  }
+  // The door remains solid, including the depth of the handles.
+  for (const r of [.4, .22, .05, 0, -.26]) {
+    const u = X - Math.sin(yaw) * r, v = Z + Math.cos(yaw) * r
+    expect(obstruction(at, wet, walk, u, v)).toBeTruthy()
+  }
+  // The two leaves sit at slightly different angles. A 22 cm body
+  // cannot pass a pull that projects 24.6 cm from either plane.
+  for (const side of [-1, 1]) {
+    const [u, v] = ring[22 + side], d = Math.hypot(u - X, v - Z)
+    const dx = (u - X) / d, dz = (v - Z) / d
+    const x = X + .095 * dx - side * .465 * dz, z = Z + .095 * dz + side * .465 * dx
+    expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
   }
 })
 
@@ -289,10 +332,31 @@ test('both Turtle Pond decks carry walkers and bikes over the channels',()=>{
   }
 })
 
-test('the Fleming corner exits north and west without opening the residential wing', () => {
+test('the Fleming corner opens west to Orange Walk, with a sill and hedge on the north', () => {
   const blocked = (x,z) => !!obstruction(at, wet, walk, x, z, undefined, false)
   for (let x = 165; x < 184; x += .1) expect(blocked(x,107.25),String(x)).toBe(false)
-  for (let z = 101; z < 107; z += .1) expect(blocked(173.3,z)).toBe(false)
+  // Three walk-throughs show a pair of raised openings and a hedge,
+  // not the northbound shortcut the old wall and pavement provided.
+  for (const x of [170.8,173,173.3,174,175.85]) {
+    for (const z of [104.95,105.19,105.48]) {
+      expect(blocked(x,z)).toBe(true)
+      expect(obstruction(at,wet,walk,x,z,undefined,true)).toBeTruthy()
+      for (const h of [1,1.7,2.7]) expect(flightBlocked(at,wet,walk,x,z,walk(x,z)+h)).toBeTruthy()
+    }
+    for (const side of [-1,1]) {
+      const start=side<0 ? 107.18 : 102.8
+      const p={x,z:start}
+      move(p,0,side*5,blocked)
+      expect(side*(p.z-105.24)).toBeLessThan(-.3)
+    }
+  }
+  for(const z of [106.95,107.19,107.25]) for(const [x,end] of [[155,199],[199,155]]) {
+    for(const bike of [false,true]) {
+      const p={x,z}
+      move(p,end-x,0,(u,v)=>!!obstruction(at,wet,walk,u,v,undefined,bike))
+      expect(p.x).toBeCloseTo(end,4)
+    }
+  }
   expect(blocked(173.3,109)).toBe(true)
   expect(blocked(170,105)).toBe(true)
 })
@@ -529,8 +593,13 @@ test('lab corner paths and P3 approach stay clear along their entire length',()=
       }
     }
   }
-  expect(walk(-90,399.7)).toBeCloseTo(-6.52)
-  expect(walk(-90,403)).toBeCloseTo(-3.76)
+  // The two surveyed lanes descend together, without a slab between them.
+  expect(walk(-90,399.7)).toBeCloseTo(-7.71,3)
+  expect(walk(-90,403)).toBeCloseTo(-7.71,3)
+  for (const z of [399.7,403,406.4]) {
+    expect(walk(-80,z)).toBeCloseTo(-6.70,3)
+    expect(walk(-70,z)).toBeCloseTo(-5.69,3)
+  }
 })
 
 test('covered paths keep overhead floors and garage columns solid',()=>{

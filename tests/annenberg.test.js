@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
-import { stairTower } from '../src/annenberg'
+import { stairTower } from '../src/world/annenberg/annenberg'
 
 test('Annenberg corner infill and soffits clear the continuous roof deck', () => {
   const base = 3.25

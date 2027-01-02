@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cafe, resetCafeOrder } from '../src/cafe'
-import { campusShifts } from '../src/walkers'
-import { soundtrack } from '../src/music'
+import { cafe, resetCafeOrder } from '../src/gameplay/cafe'
+import { campusShifts } from '../src/gameplay/walkers'
+import { soundtrack } from '../src/audio/music'
 
 afterEach(() => {
   resetCafeOrder()
@@ -114,5 +114,29 @@ test('switching the music off stops what was scheduled, and on starts it again',
   button.onclick()
   await vi.advanceTimersByTimeAsync(500)
   expect(sources).toHaveLength(2)
+  button.onclick()
+})
+
+test('a game clears the loading indicator if its recording arrives before the campus music', async () => {
+  const { gameScore } = await import('../src/soundtrack/gameScore')
+  vi.useFakeTimers()
+  vi.stubGlobal('window', { addEventListener() {} })
+  vi.stubGlobal('document', { addEventListener() {} })
+  vi.stubGlobal('AudioContext', audio([]))
+  const remove = vi.fn()
+  const button = { classList: { toggle() {}, add() {}, remove }, setAttribute() {} }
+  soundtrack(button, {
+    games: {
+      create: gameScore, activity: () => 'board', heard: vi.fn(),
+      catalog: {
+        games: [{ key: 'board', pools: ['focus'] }],
+        tracks: [{ id: 'focus', category: 'focus', seconds: 60, lufs: -20 }],
+      },
+    },
+    load: (t) => t.id === 'focus' ? Promise.resolve({}) : new Promise(() => {}),
+  })
+  button.onclick()
+  await vi.advanceTimersByTimeAsync(500)
+  expect(remove).toHaveBeenCalledWith('loading')
   button.onclick()
 })

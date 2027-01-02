@@ -2,12 +2,16 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
+import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { Batch } from '../src/build'
-import { tileMesh } from '../src/distance'
-import { finishTable } from '../src/finishTable'
-import { terrainBuffers, terrainGrid } from '../src/terrainGrid'
-import { parkCars } from '../src/motorcourt'
+import campus from '../public/data/campus.json'
+import { Batch } from '../src/engine/build'
+import { tileMesh } from '../src/engine/distance'
+import { finishTable } from '../src/materials/finishTable'
+import { terrainBuffers, terrainGrid } from '../src/engine/terrainGrid'
+import { parkCars } from '../src/world/grounds/motorcourt'
+import { bridgeDeck, groundMesh, terrainSampler } from '../src/world/grounds/relief'
+import { mappedStairs, stepIndex, walkingSurface } from '../src/gameplay/stairs'
 
 setFlagsFromString('--expose-gc')
 const gc = runInNewContext('gc')
@@ -63,4 +67,24 @@ test('a released builder lets go of the corners it shared away', async () => {
   expect(geometry.attributes.position.array).not.toBe(b.p)
   b.release()
   expect(await collected(loose)).toBe(true)
+})
+
+test('the walking surface keeps no hold on the height survey', async () => {
+  let walk
+  function build() {
+    // Read afresh: an imported module would keep the survey alive by itself.
+    const terrain = JSON.parse(readFileSync('public/data/terrain.json', 'utf8'))
+    terrain.relief = new Int16Array(readFileSync('public/data/relief.bin').buffer)
+    const survey = terrainSampler(terrain, campus)
+    const grid = terrainGrid(groundMesh(survey))
+    const steps = stepIndex()
+    const builder = { steps, box() {}, cyl() {}, tread: (...args) => steps.add(...args) }
+    mappedStairs(builder, campus, survey, grid.elevation)
+    walk = walkingSurface(survey, grid.elevation, steps)
+    return new WeakRef(terrain.relief)
+  }
+  const relief = build()
+  expect(await collected(relief)).toBe(true)
+  // The bridge over the lower basin keeps its curved deck.
+  expect(walk(-32.5, 92)).toBe(bridgeDeck(92))
 })

@@ -244,7 +244,7 @@ add(
     "Café at Broad",
     *dining["Broad Cafe"],
     5,
-    [-129, -214],
+    [-135.5, -237.75],
     309,
     "The café opened in 2002 near the Broad Center. Its breakfast and deli counter also serves coffee.",
 )
@@ -518,7 +518,7 @@ add(
     37,
     [-13, 106],
     traditions,
-    "Before winter break, Lloyd students string a tree of lights across nine stories of Caltech Hall. This visit turns on an illustrated version of the display.",
+    "Before winter break, Lloyd students string a tree of lights across nine stories of Caltech Hall.",
 )
 add(
     "Dabney Pumpkin Drop · Caltech Hall",
@@ -536,7 +536,7 @@ add(
     1,
     [48, -308],
     "https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence",
-    "ZGF designed the courtyard as an outdoor living room. The dining pavilion’s glass wall looks out across the tables and the lawn.",
+    "ZGF designed the courtyard as an outdoor living room. The dining pavilion’s glass wall looks out across the terrace and lawn.",
 )
 add(
     "Ramo Auditorium",

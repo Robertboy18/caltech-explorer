@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { RGFormat, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
-import { finishMaps, finishes, uvFinish } from '../src/finishMaps'
-import { layers, mapSize } from '../src/finishPixels'
+import { finishMaps, finishes, mappedLighting, uvFinish } from '../src/materials/finishMaps'
+import { layers, mapSize } from '../src/materials/finishPixels'
 
 test('every finish has two distinct, varying, mipmapped channels', () => {
   const maps = finishMaps()
@@ -23,4 +23,14 @@ test('every finish has two distinct, varying, mipmapped channels', () => {
     }
   }
   expect(unique.size).toBe(layers.length * 2)
+})
+
+test('distant fragments leave before sampling maps their zero weight would discard', () => {
+  const shader = { uniforms: {}, fragmentShader: '#include <lights_lambert_pars_fragment>' }
+  mappedLighting(shader, 'wall')
+  const body = shader.fragmentShader.slice(shader.fragmentShader.indexOf('vec2 surfaceMaps('))
+  const exit = body.search(/float nearWeight=[^;]+;\s*if\(nearWeight<=0\.\)\{\s*shadingNormal=normalize\(shadingNormal\);\s*return vec2\(0\.,m\.power\);/)
+  expect(exit).toBeGreaterThan(-1)
+  expect(exit).toBeLessThan(body.indexOf('texture(finishAtlas'))
+  expect(body.match(/float nearWeight=/g)).toHaveLength(1)
 })

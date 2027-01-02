@@ -1,7 +1,51 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { campus } from '../src/wayfinding/grid.js'
 
+export function replayPath(env, dir) {
+  if (!env.REPLAY_ROUTES) return null
+  const mixed = ['FROM', 'STOPS', 'RANDOM_ROUTES'].filter((flag) => env[flag])
+  if (mixed.length) throw Error('REPLAY_ROUTES cannot be combined with ' + mixed.join(', '))
+  if (dir && resolve(env.REPLAY_ROUTES) === resolve(dir, 'routes.json'))
+    throw Error('Choose a different run label to avoid overwriting REPLAY_ROUTES')
+  return env.REPLAY_ROUTES
+}
+
+// Turn an earlier routes.json back into trials. Saved results are ignored so
+// every leg is planned and checked again against the live geometry.
+export function parseReplay(text, visits) {
+  let rows
+  try {
+    rows = JSON.parse(text)
+  } catch (error) {
+    throw Error('REPLAY_ROUTES is not valid JSON: ' + error.message)
+  }
+  if (!Array.isArray(rows) || !rows.length)
+    throw Error('REPLAY_ROUTES needs a non-empty array of routes')
+  return rows.map((row, n) => {
+    const fail = (reason) => {
+      throw Error(`REPLAY_ROUTES row ${n}: ${reason}`)
+    }
+    const { i, name, code, from } = row ?? {}
+    if (!Array.isArray(from) || from.length !== 2 || !from.every(Number.isFinite))
+      fail('from must be finite [x,z]')
+    if (!Number.isInteger(i) || !visits[i]) fail('invalid destination index ' + i)
+    if (name !== visits[i].short || code !== visits[i].code)
+      fail(`destination ${i} was ${name} (${code}), now ${visits[i].short} (${visits[i].code})`)
+    if (row.yaw === undefined) return { i, from }
+    if (!Number.isFinite(row.yaw)) fail('yaw must be finite')
+    return { i, from, yaw: row.yaw }
+  })
+}
+
 export async function routeTrials(page, dir) {
+  const file = replayPath(process.env, dir)
+  const replay =
+    file &&
+    parseReplay(
+      await readFile(file, 'utf8'),
+      await page.evaluate(() => qa.data.visits.map(({ short, code }) => ({ short, code }))),
+    )
   if (process.env.DETOURS === '1') await detours(page, dir)
   if (process.env.ROUTE_WALK === '1') await walkRoute(page, dir)
   const rows = []
@@ -17,11 +61,12 @@ export async function routeTrials(page, dir) {
     qa.routing = await qa.engine(qa.data.paths)
   })
   // Add RANDOM_ROUTES=200 STOPS=all to a ROUTE_TRIALS=1 run of scripts/realism.mjs.
-  // Repeat a failing query with FROM=x,z STOPS=i. Exclude the private terrace
+  // Repeat a failing query with FROM=x,z STOPS=i, or a whole earlier run with
+  // REPLAY_ROUTES=.cache/realism/<label>/routes.json. Exclude the private terrace
   // from randomized requests but keep it in the fixed directory sweep.
   const count = Number(process.env.RANDOM_ROUTES ?? 0)
   if (!Number.isSafeInteger(count) || count < 0) throw Error('Use RANDOM_ROUTES=N')
-  const trials = indices.map((i) => ({ i, from: origin }))
+  const trials = replay || indices.map((i) => ({ i, from: origin }))
   if (count) {
     const random = await page.evaluate(
       ({ count, indices, campus }) => {
@@ -48,7 +93,7 @@ export async function routeTrials(page, dir) {
   }
   for (const trial of trials) {
     const row = await page.evaluate(
-      async ({ i, from, campus }) => {
+      async ({ i, from, campus, yaw: facing }) => {
         const { journey, approaches, ground, bikeBlocked, walkBlocked: blocked, routing, data } = qa
         const place = data.visits[i]
         const goals = approaches(place)
@@ -70,16 +115,16 @@ export async function routeTrials(page, dir) {
               return points
             },
           }
-          const path = await journey(probe, { ground, bikeBlocked, blocked }, from, goals, bike)
+          const world = { ground, bikeBlocked, blocked, yaw: bike ? facing : undefined }
+          const path = await journey(probe, world, from, goals, bike)
           const ms = Math.round(performance.now() - t)
           // Replay each leg separately, including bike turns and any walking finish.
           if (path) {
-            const world = { ground, bikeBlocked, blocked }
             let previous = from
             for (const line of [path.line, path.finish]) {
               if (!line) continue
               const fits = qa.clearance(world, bike && line === path.line)
-              let yaw
+              let yaw = line === path.line ? world.yaw : undefined
               if (Math.hypot(line[0][0] - previous[0], line[0][1] - previous[1]) > 0.001)
                 throw Error('Discontinuous route from ' + from + ' to ' + i)
               for (const point of line.slice(1)) {
@@ -103,7 +148,7 @@ export async function routeTrials(page, dir) {
           })
         }
         const atDoor = goals.map(({ position }) => qa.roomAt(...position))
-        return { i, name: place.short, code: place.code, goals, atDoor, results, from }
+        return { i, name: place.short, code: place.code, goals, atDoor, results, from, yaw: facing }
       },
       { ...trial, campus },
     )

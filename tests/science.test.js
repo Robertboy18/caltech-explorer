@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { inside, local, move, occupied, sample, bounds } from '../src/geo'
-import { solar, sunrise, lunar } from '../src/astro'
-import { motion } from '../src/sample'
+import { inside, local, move, occupied, sample, bounds } from '../src/gameplay/geo'
+import { solar, sunrise, lunar } from '../src/engine/astro'
+import { motion } from '../src/gameplay/sample'
 import campus from '../public/data/campus.json'
 import tour from '../public/data/landmarks.json'
 import events from '../public/data/events.json'
@@ -110,8 +110,8 @@ test('the mall connects to Beckman north of Caltech Hall and the sports fields s
     ).toBe(true)
 })
 
-import { terrainSampler } from '../src/relief'
-import { profiles } from '../src/profiles'
+import { terrainSampler } from '../src/world/grounds/relief'
+import { profiles } from '../src/world/kit/profiles'
 test('one-metre relief reproduces the approach to Beckman and the bridge camber', () => {
   const buffer = readFileSync('public/data/relief.bin')
   const relief = new Int16Array(
@@ -140,7 +140,7 @@ test('all Facilities footprints have a facade profile and science stops match th
     expect(inside(b.p, tour[i].x, tour[i].z), b.name).toBe(true)
   }
 })
-import { stops, stopIndex } from '../src/routes'
+import { stops, stopIndex } from '../src/map/routes'
 test('share links resolve to outdoor stops and ignore unknown hashes', () => {
   expect(new Set(stops).size).toBe(tour.length)
   expect(tour[stopIndex('#cms')].name).toContain('Annenberg')
@@ -155,7 +155,7 @@ import {
   onCourt,
   courtGround,
   tennisBarrier,
-} from '../src/tennis'
+} from '../src/world/athletics/tennis'
 test('both tennis facilities fit their survey polygons and exclude vegetation', () => {
   const turf = campus.surfaces.filter(([kind]) => kind === 'Tennis Court')
   expect(turf).toHaveLength(2)
@@ -220,7 +220,7 @@ test('walk beneath the two open passages while preserving walls and roof collisi
   }
 })
 
-import { knee } from '../src/bike'
+import { knee } from '../src/gameplay/bike'
 test('the beaver reaches each pedal without stretching through a turn', () => {
   for (let i = 0; i < 64; i++) {
     const a = (i * Math.PI) / 32,
@@ -236,7 +236,7 @@ test('the beaver reaches each pedal without stretching through a turn', () => {
   }
 })
 
-import { catsNumber, cluster, houses, homes } from '../src/housing'
+import { catsNumber, cluster, houses, homes } from '../src/map/housing'
 test('the eight House pins and three other undergraduate halls sit on roofs outside courtyard holes', () => {
   expect(houses).toHaveLength(8)
   const codes = [

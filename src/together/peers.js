@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { fallenAt } from './movement'
-import { roomObjects } from '../roomObjects'
-import { cannonPose } from '../fleming'
-import { driverZ } from '../cartStops'
-import { avatars } from '../avatar'
-import { batchParts } from '../bike'
+import { roomObjects } from '../interiors/roomObjects'
+import { cannonPose } from '../world/fleming/fleming'
+import { driverZ } from '../gameplay/cartStops'
+import { avatars } from '../gameplay/avatar'
+import { batchParts } from '../gameplay/bike'
 import { colors, displayName } from './protocol'
+import { hide } from '../gameplay/hide/index.js'
+import { sightRange } from '../rules/hide.js'
 
 // The neck and loose tail of the scarf use different materials. Some pieces
 // were merged before we joined, so remember the corresponding instance slots.
@@ -42,7 +44,17 @@ export function scarf(avatar) {
   }
 }
 
-function peer() {
+// Keep the original exit bounds. A name returning from an arrow needs
+// a little more space, so tiny camera corrections cannot alternate them.
+export function inTagView(screen, r, retained) {
+  const margin = retained ? 0 : .02
+  return r >= .6 && r <= (retained ? 36 : 35) &&
+    Math.abs(screen.x) <= .94-margin && Math.abs(screen.y) <= .91-margin &&
+    Math.abs(screen.z) <= 1
+}
+
+/** A visitor's figure and name tag. Practice draws its computer players too. */
+export function peer() {
   const root = new T.Group()
   const pivot = new T.Object3D()
   const animate = avatars(pivot, root, new T.Group())
@@ -70,22 +82,23 @@ function peer() {
     else
       point.set(
         v.x,
-        v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18 - (v.knockdown?.tilt ?? 0)),
+        v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : (v.crouch ? 1.72 : 2.18) - (v.knockdown?.tilt ?? 0)),
         v.z,
       )
   }
-  function label(player, cam, blocked, reaction) {
+  function label(player, cam, blocked, reaction, blocksRay) {
     if (!root.visible) return
     const r = cam.position.distanceTo(point)
-    tag.hidden = true
-    if (r > 36 || r < 0.6) return
+    const retained = !tag.hidden
+    if (r > 36 || r < 0.6) return unlabel()
     const screen = point.clone().project(cam)
-    if (Math.abs(screen.x) > 0.94 || Math.abs(screen.y) > 0.91 || Math.abs(screen.z) > 1) return
+    if (!inTagView(screen, r, retained)) return unlabel()
     // Reject labels behind walls. Do the ray checks only in view and in range.
+    if (blocksRay?.(cam.position, point)) return unlabel()
     if (blocked)
       for (let i = 1; i < r - 0.6; i += 0.85) {
         const v = cam.position.clone().lerp(point, i / r)
-        if (blocked(v.x, v.z, v.y)) return
+        if (blocked(v.x, v.z, v.y)) return unlabel()
       }
     const caption = (reaction ? reaction + ' ' : '') + displayName(player)
     if (caption !== tag.textContent) tag.textContent = caption
@@ -94,8 +107,11 @@ function peer() {
     tag.style.top = 50 - screen.y * 50 + '%'
     tag.hidden = false
   }
-  function hide() {
+  function conceal() {
     root.visible = false
+    unlabel()
+  }
+  function unlabel() {
     tag.hidden = true
   }
   function dispose() {
@@ -114,7 +130,8 @@ function peer() {
     root,
     draw,
     label,
-    hide,
+    unlabel,
+    hide: conceal,
     dispose,
     get labeled() {
       return !tag.hidden
@@ -148,13 +165,26 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   const reactions = new Map()
   let previousRoom,
     windowChanged = false
+  // Where someone was, and how they were moving.
+  function forget(entry) {
+    entry.pose = entry.rendered = entry.latest = entry.velocity = undefined
+    entry.history = []
+    entry.travel = 0
+  }
   function sync(state, id) {
-    for (const [key, p] of peers)
-      if (!state?.players.some((a) => a.id === key && !a.away)) {
+    for (const [key, p] of peers) {
+      const player = state?.players.find((a) => a.id === key)
+      // A hider out of sight may be back within a moment. Building a figure
+      // again stalls a frame, so keep theirs, out of view.
+      if (player?.hidden) {
+        p.actor?.hide()
+        forget(p)
+      } else if (!player || player.away) {
         p.actor?.dispose()
         peers.delete(key)
         reactions.delete(key)
       }
+    }
     if (!state) {
       previousRoom = undefined
       windowChanged = false
@@ -205,7 +235,9 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
         before?.pitch !== v.pitch ||
         before?.y !== v.y ||
         before?.mode !== v.mode ||
-        before?.sitting !== v.sitting
+        before?.sitting !== v.sitting ||
+        // Crouching or rising on the spot changes nothing else.
+        before?.crouch !== v.crouch
       if (entry.moving && entry.actor?.root.visible && !entry.outside) changed = true
     }
     for (const [i, cart] of state.carts.entries()) {
@@ -219,6 +251,8 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     const room = rooms.location()?.current
     let changed = previousRoom !== room
     previousRoom = room
+    // In a round, a hider in sight is drawn however far off.
+    const range = hide.active() ? sightRange : 105
     for (const player of state.players) {
       const entry = peers.get(player.id)
       if (!entry) continue
@@ -243,7 +277,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
           }
         : hit && entry.pose
           ? // Lie on the ground where they are now, not at the height they rode.
-            { ...entry.pose, x: hit.x, z: hit.z, y: ground(hit.x, hit.z), mode: 0, knockdown: hit }
+            { ...entry.pose, x: hit.x, z: hit.z, y: hit.y ?? ground(hit.x, hit.z), mode: 0, knockdown: hit }
           : lift && entry.pose
             ? { ...entry.pose, lift }
             : entry.pose
@@ -255,7 +289,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
       const outside = !!(room && v?.room === '' && rooms.windowPosition)
       const eye = outside ? rooms.windowPosition : me
       const distance = v ? Math.hypot(v.x - eye.x, v.z - eye.z, v.y - eye.y) : Infinity
-      if (!v || (!outside && v.room !== me.room) || distance > 105 || (room && distance < 0.58)) {
+      if (!v || (!outside && v.room !== me.room) || distance > range || (room && distance < 0.58)) {
         if (entry.actor?.root.visible) changed = true
         entry.actor?.hide()
         continue
@@ -278,17 +312,22 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     const room = rooms.location()?.current
     const eye = room?.cam ?? cam
     eye.updateMatrixWorld()
+    const secret = hide.restricted()
     for (const player of state.players) {
       const entry = peers.get(player.id)
       const actor = entry?.actor
       if (!actor || entry.outside) continue
       const reaction = reactions.get(player.id)
-      actor.label(
-        player,
-        eye,
-        room ? (x, z) => room.blocked(x, z) : sight,
-        reaction?.until > performance.now() ? reaction.text : null,
-      )
+      // No name tags while a round is on: they would show through the planting.
+      if (secret) actor.unlabel()
+      else
+        actor.label(
+          player,
+          eye,
+          room ? room.blocksLabel ?? ((x, z) => room.blocked(x, z)) : sight,
+          reaction?.until > performance.now() ? reaction.text : null,
+          room?.blocksLabelRay,
+        )
       // Interiors dispose all geometry on eviction. Their visitor models
       // belong to this session and can move between several different rooms.
       if (room) actor.root.removeFromParent()
@@ -297,6 +336,12 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   return {
     sync,
     advance,
+    // A short map jump can be two landings straight up. Forget the last
+    // stride and velocity even when its distance fits a single car packet.
+    jump(id) {
+      const entry = peers.get(id)
+      if (entry) forget(entry)
+    },
     // Someone who has stopped sends nothing further.
     velocity(id) {
       const entry = peers.get(id)
@@ -308,7 +353,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     },
     labeled(id) {
       const entry = peers.get(id)
-      return !entry?.outside && entry?.actor?.labeled
+      return !hide.restricted() && !entry?.outside && entry?.actor?.labeled
     },
     draw,
     labels,

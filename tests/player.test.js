@@ -271,3 +271,75 @@ test('a download that keeps arriving is not given up', async () => {
   expect(failed).toEqual([])
   expect(ready).toEqual(['loop'])
 })
+
+test('a mute during a long crossfade starts at the actual level, even on a second toggle', async () => {
+  const { deck, ctx, start } = setup()
+  const { source, fader } = await start(1, 'loop')
+  ctx.currentTime = 4
+  deck.obey({ type: 'silence', fade: 3 })
+  expect(fader.gain.events.at(-1)).toEqual(['line', 0, 7])
+  ctx.currentTime = 5.5
+  deck.obey({ type: 'silence' })
+  expect(fader.gain.events.at(-2)).toEqual(['set', 0.5, 5.5])
+  expect(source.stop).toHaveBeenLastCalledWith(5.77)
+})
+
+test('a softer entrance reaches its opening level first and its full level later', async () => {
+  const { start } = setup()
+  const { fader } = await start(1, 'loop', 4, { fadeIn: 2, blend: true })
+  expect(fader.gain.events[1][1]).toBeLessThan(0.8)
+  expect(fader.gain.events[2][1]).toBe(1)
+  expect(fader.gain.events[2][2]).toBeGreaterThan(7)
+})
+
+test('skipping during a rise preserves the ramp up to the next beat', async () => {
+  const { deck, ctx, start } = setup()
+  const { fader } = await start(1, 'loop', 1, { fadeIn: 2 })
+  const gain = modelParam()
+  gain.setValueAtTime(0, 1)
+  gain.linearRampToValueAtTime(1, 3)
+  Object.assign(fader.gain, gain)
+  ctx.currentTime = 1.2
+  deck.obey({ type: 'leave', voice: 1, from: 1.6, to: 3.8 })
+  expect(gain.at(1.4)).toBeCloseTo(0.2, 5)
+  expect(gain.at(1.59999)).toBeCloseTo(gain.at(1.6), 4)
+})
+
+test('cutting back during a restored loop follows the actual recovery level', async () => {
+  const { start, deck, ctx } = setup()
+  const { fader } = await start(1, 'loop')
+  ctx.currentTime = 3
+  deck.obey({ type: 'leave', voice: 1, from: 3, to: 5 })
+  ctx.currentTime = 4
+  deck.obey({ type: 'stay', voice: 1 })
+  ctx.currentTime = 4.15
+  deck.obey({ type: 'silence' })
+  expect(fader.gain.events.at(-2)[1]).toBeCloseTo(0.75)
+})
+
+test('a paired handoff samples only the recent audio, even after restoring a loop', async () => {
+  const copyFromChannel = vi.fn(data => data.fill(0.08))
+  const buffer = { length: 48000 * 240, sampleRate: 48000, copyFromChannel }
+  const { start, deck, ctx } = setup({ load: async () => buffer })
+  await start(1, 'loop')
+  ctx.currentTime = 8
+  deck.obey({ type: 'leave', voice: 1, from: 8, to: 10 })
+  ctx.currentTime = 8.5
+  deck.obey({ type: 'stay', voice: 1 })
+  ctx.currentTime = 11
+  deck.obey({ type: 'silence', fade: 4, pair: true })
+  expect(copyFromChannel).toHaveBeenCalledOnce()
+  const [samples, channel, offset] = copyFromChannel.mock.calls[0]
+  expect(samples.length).toBeLessThanOrEqual(2 * 48000)
+  expect(channel).toBe(0)
+  expect(offset + samples.length).toBe(10.5 * 48000)
+})
+
+test('a quiet return keeps the game tail while the campus recording reloads', async () => {
+  const buffer = { length: 48000 * 240, sampleRate: 48000, copyFromChannel: () => {} }
+  const { start, deck, ctx } = setup({ load: async () => buffer })
+  const { source } = await start(1, 'loop')
+  ctx.currentTime = 4
+  deck.obey({ type: 'silence', fade: 5.3, pair: true })
+  expect(source.stop.mock.lastCall[0]).toBeCloseTo(9.32)
+})

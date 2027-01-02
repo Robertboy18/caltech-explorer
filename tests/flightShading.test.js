@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { BoxGeometry, Mesh, MeshLambertMaterial, Scene, Vector3 } from 'three'
-import { flightMaterials, flightShading, surfaceOrder } from '../src/flightShading'
+import { flightMaterials, flightShading, surfaceOrder } from '../src/engine/flightShading'
 
 function campus() {
   const scene = new Scene()

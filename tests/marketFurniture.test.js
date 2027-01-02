@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
-import { bentChair, diningBack, liveEdge, stoolShell } from '../src/marketFurniture'
-import { diningCrowd } from '../src/diningCrowd'
+import { bentChair, diningBack, liveEdge, stoolShell } from '../src/world/hameetman/marketFurniture'
+import { diningCrowd } from '../src/gameplay/diningCrowd'
 
 describe('Dining room seating', () => {
   test.each([

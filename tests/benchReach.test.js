@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { benchInReach, benchSide } from '../src/benchReach'
-import { createContacts } from '../src/contacts'
+import { benchInReach, benchSide } from '../src/gameplay/benchReach'
+import { createContacts } from '../src/gameplay/contacts'
 
 // Faces south (+z), like the benches on the north side of Olive Walk.
 const seat = { x: 10, z: 20, y: 0.5, w: 2, d: 0.6, yaw: 0 }
@@ -32,4 +32,16 @@ test('a wall behind the bench leaves only the front, and the bench never blocks 
   expect(benchInReach([seat], { x: 11, z: 18.95 }, 0, 1.65, obstacle)).toBeUndefined()
   // The ends stay open beside the same wall.
   expect(benchInReach([seat], { x: 11.45, z: 20.05 }, 0, 1.65, obstacle)).toBe(seat)
+})
+
+test('the nearest reachable Chen bench wins where the interaction radii overlap',()=>{
+  const north={x:-163.65,z:-269.68,y:5.25,w:2.35,d:.49,yaw:Math.PI/2}
+  const south={...north,x:-165.12,z:-268.12}
+  const lane={x:-164.48,z:-268.48}
+  for(const benches of [[north,south],[south,north]]) {
+    expect(benchInReach(benches,lane,4.85,1.65,open)).toBe(south)
+    expect(benchInReach(benches,lane,4.85,.6,open)).toBeUndefined()
+  }
+  // The closer seat is out of reach if it belongs to a different floor.
+  expect(benchInReach([{...south,y:1},north],lane,4.85,1.65,open)).toBe(north)
 })

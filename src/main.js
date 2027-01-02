@@ -1,19 +1,23 @@
+import { outdoorView as watchOutdoorView } from './engine/outdoorView'
+import { musicContext } from './app/musicContext'
+import { frameHud } from './ui/frameHud'
+import { spaceAt } from './interiors/buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
-import { dragControl, lookScale } from './drag'
-import { leaveKey } from './keys'
-import { lightweight, profiles, qualityController, readQuality } from './quality'
-import { checkForUpdate, installButton, saveCampus } from './install'
-import { frameStats } from './frameStats'
-import { carts } from './carts'
-import { roll, stopRolling, cruise } from './momentum'
-import { fountainClock } from './flow'
-import { porchClock } from './sharedEntry'
-import { kelloggClock } from './throopClock'
-import { terraceBeds } from './keckEngineering'
-import { instituteBeds } from './institute'
-import { alignPaths } from './alignPaths'
-import { followOrbit, seatYaw } from './bike'
-import { renderBikeShadow, prepareRiderShadow } from './bikeShadow'
+import { dragControl, lookScale } from './app/drag'
+import { leaveKey, shiftHeld } from './app/keys'
+import { lightweight, profiles, qualityController, readQuality } from './engine/quality'
+import { checkForUpdate, installButton, saveCampus } from './app/install'
+import { frameStats, movement } from './engine/frameStats'
+import { carts } from './gameplay/carts'
+import { roll, stopRolling, cruise } from './gameplay/momentum'
+import { fountainClock } from './world/grounds/flow'
+import { porchClock } from './world/houses/sharedEntry'
+import { kelloggClock } from './world/throop/throopClock'
+import { terraceBeds } from './world/keck/keckEngineering'
+import { instituteBeds } from './world/beckman/institute'
+import { alignPaths } from './world/grounds/alignPaths'
+import { followOrbit, ridingPitch, seatYaw, squatDrop } from './gameplay/bike'
+import { renderBikeShadow, prepareRiderShadow } from './engine/bikeShadow'
 import {
   cannonAboard,
   cannonAside,
@@ -23,60 +27,76 @@ import {
   cannonMetal,
   cannonSpine,
   cannonTick,
-} from './fleming'
-import { benchInReach } from './benchReach'
-import { resetTourProgress } from './tourProgress'
-import { resetCafeOrder } from './cafe'
-import { parseView, report, viewLink } from './report'
-import { keepPlace, keptPlace } from './resume'
-import { roomObjects } from './roomObjects'
-import { cannonCrew } from './cannonCrew'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
-import { catalinaWalk, inCatalina } from './catalinaAccess'
-import { patioChair } from './catalinaPatio'
-import { broadWalk } from './broadStairs'
-import { broadSite } from './broadCafe'
-import { westLanding, northLanding } from './brownePlan'
-import { lobbyDoors } from './watson'
-import { slidingDoors } from './spalding'
-import { streetLights } from './streets'
-import { surfaceBake } from './surfaceBake'
-import { flightBlocked, obstruction } from './navigation'
-import { loadHeights, loadTerrain } from './heights'
-import { chat, student, studentCount } from './students'
-import { friends, friendChanges } from './friends'
-import { friendPins } from './friendPins'
-import { turtles } from './turtles'
-import { walkers, routeBatches } from './walkers'
-import { assemble, yieldTask } from './loadSlices'
-import { ranges } from './distance'
-import { flightShading, surfaceOrder } from './flightShading'
-import { addedSince, campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
-import { waterEdges } from './water'
-import { traditions } from './traditions'
-import { eventView, stopIndex } from './routes'
-import { places } from './places'
-import { openStories } from './campusStories'
-import { fieldOfView } from './lens'
-import { gamesUI } from './games'
-import { soccerPlay } from './soccerPlay'
-import { campusMusic } from './musicControls'
-import { cartMotor } from './cartMotor'
-import { tour } from './tour'
-import { quakes } from './quakes'
+} from './world/fleming/fleming'
+import { benchInReach } from './gameplay/benchReach'
+import { parseView, report, viewLink } from './app/report'
+import { keepPlace, keptPlace } from './app/resume'
+import { roomObjects } from './interiors/roomObjects'
+import { cannonCrew } from './gameplay/cannonCrew'
+import { hardStop, walkUp, cartCrowded, knocks, firmly } from './together/movement'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin, cartRolls } from './gameplay/motion'
+import { catalinaWalk, inCatalina } from './world/catalina/catalinaAccess'
+import { patioChair } from './world/catalina/catalinaPatio'
+import { residenceFloor } from './world/bechtel/northResidence'
+import { broadWalk } from './world/broad/broadStairs'
+import { broadSite } from './world/broad/broadCafe'
+import { westLanding, northLanding } from './world/browne/brownePlan'
+import { selectWindowFilter } from './engine/windowFilter'
+import { setLeafView } from './engine/crownView'
+import { beamAtLens } from './world/hall/galleryPlan'
+import { browneFlightShade } from './world/browne/browne'
+import { gardenScreen } from './world/grounds/gardenWalls'
+import { lobbyDoors } from './world/watson/watson'
+import { slidingDoors } from './world/spalding/spalding'
+import { streetLights } from './world/grounds/streets'
+import { surfaceBake } from './materials/surfaceBake'
+import { flightBlocked, obstruction, viewBlocked } from './gameplay/navigation'
+import { loadHeights, loadTerrain } from './engine/heights'
+import { chat, student, studentCount } from './gameplay/students'
+import { friends, friendChanges } from './gameplay/friends'
+import { friendPins } from './map/friendPins'
+import { turtles } from './world/throop/turtles'
+import { walkers, routeBatches } from './gameplay/walkers'
+import { assemble, yieldTask } from './engine/loadSlices'
+import { ranges, fairCover } from './engine/distance'
+import { flightShading, surfaceOrder } from './engine/flightShading'
+import { addedSince, campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './engine/light'
+import { waterEdges } from './gameplay/water'
+import { traditions } from './gameplay/traditions'
+import { eventView, stopIndex } from './map/routes'
+import { places } from './map/places'
+import { openStories } from './map/campusStories'
+import { fieldOfView } from './engine/lens'
+import { gamesUI } from './gameplay/games'
+import { kickaround } from './gameplay/kickaround'
+import { matchPlay } from './matchPlay'
+import { floodlight } from './matchPlay/floodlight'
+import { gameScore } from './soundtrack/gameScore'
+import { campusMusic } from './audio/musicControls'
+import { cartMotor } from './audio/cartMotor'
+import { tour } from './map/tour'
+import { quakes } from './gameplay/quakes'
 import * as T from 'three'
-import { atmosphere, skyOptions } from './sky'
-import { air, weatherSystem } from './weather'
-import { soundscape } from './soundscape'
-import { weatherPanel, weatherSummary } from './weatherPanel'
-import { selectWeather, weatherKind } from './conditions'
-import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
-import { openingClock, darkOutside } from './openingTime'
-import './sky.css'
-import { build, mountains, nightLight } from './build'
-import { move, buildingIndex, roofAt } from './geo'
-import { avatars } from './avatar'
-import { ui, drawMap, modal, dialog, $, icon } from './ui'
+import { atmosphere, skyOptions } from './engine/sky'
+import { air, weatherSystem } from './engine/weather'
+import { soundscape } from './audio/soundscape'
+import { weatherPanel, weatherSummary } from './app/weatherPanel'
+import { selectWeather, weatherKind } from './engine/conditions'
+import { clock, afternoon, solar, pasadenaTime, localDateTime } from './engine/astro'
+import { openingClock, darkOutside } from './app/openingTime'
+import './engine/sky.css'
+import { hide } from './gameplay/hide'
+import { crouch } from './gameplay/hide/crouch'
+import { hideHud } from './gameplay/hide/hud'
+import { soloHide } from './gameplay/hide/solo'
+import './gameplay/hide/crouch.css'
+import { gait } from './rules/hide'
+import { build, mountains, nightLight } from './engine/build'
+import { blocks, wantsDistrict } from './world/city/districtBlocks'
+import { move, buildingIndex, settledAltitude } from './gameplay/geo'
+import { avatars } from './gameplay/avatar'
+import { cafePrompts } from './ui/marketTalk'
+import { ui, drawMap, modal, dialog, $, icon } from './app/ui'
 import { directions } from './wayfinding/directions'
 // Probe in parallel with campus loading. Solo startup never waits for the network check.
 const hostedRooms = import.meta.env.VITE_SITE_ROOMS === 'enabled' && roomSite(location.origin)
@@ -100,7 +120,7 @@ const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).
 // Read before any wait. A new release can reload the page during startup, and a
 // new visit must have forgotten the last one's place before it does.
 const kept = keptPlace(location.hash, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
-const [data, terrain, stars, relief, points, events] = await Promise.all([
+let [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
   load('stars'),
@@ -156,6 +176,9 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
+// Only an unsaved overview is known to need the skyline this early.
+// Resolve room links, saved viewpoints and travel mode before deciding.
+if (!kept && !location.hash) blocks.start()
 const fields = surfaceBake(data)
 // Leave time for input, progress updates and worker messages between
 // construction stages. A microtask alone does not let the browser paint.
@@ -195,7 +218,9 @@ const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loa
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
-mountains(scene, terrain)
+mountains(scene, terrain, ground.edge)
+// Only the build reads the height grids. Let their megabytes go.
+terrain = relief = null
 await fields.finish()
 await shaders
 shaders = undefined
@@ -227,6 +252,7 @@ function applyGraphics() {
   const level = graphics.level
   low = lightweight(level)
   scene.userData.graphics = level
+  selectWindowFilter(level)
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
   if (low) releaseHighBuffers(expose, sun)
@@ -255,18 +281,25 @@ let ms = opening.ms,
   syncClock = opening.live,
   speed = 1,
   mode = 1,
-  labels = true
+  labels = true,
+  // Whether a hide-and-seek round limits this visitor, as of this frame. The
+  // frame reads this; anything a person does asks hide.restricted() itself.
+  roundHeld = false
 const overview = () =>
   innerWidth < innerHeight
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
 const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
+// A separate height sampler follows this visitor up the stacked flights.
+// Map, camera and traffic queries keep the level below the landings.
+const footing = residenceFloor(ground, p)
 const cameraKey = 'caltech.groundView'
 let preferFirst = false, linkedView
 try {
   preferFirst = localStorage.getItem(cameraKey) === 'first'
 } catch { /* Settings still work with storage disabled. */ }
 function chooseCamera(first) {
+  if (hide.restricted()) return
   linkedView = undefined
   preferFirst = first
   try {
@@ -278,7 +311,8 @@ function usesGroundView() {
   return mode !== 1 && !photo && !rooms.inside && !games.running && !customs.active && !crew.busy
 }
 function firstPerson() {
-  return (linkedView ?? preferFirst) && usesGroundView()
+  // A round is seen through the player's own eyes, whatever they had chosen.
+  return (roundHeld || (linkedView ?? preferFirst)) && usesGroundView()
 }
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
@@ -398,30 +432,60 @@ function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
+// Keep the ordinary plan clearance on gradients. A person on an
+// upper gallery can pass over a cart parked on the apron below.
+const cartClearance = (x,z) => footing.level() ? footing(x,z)+.5 : undefined
 const blocked = (x, z, y) =>
-  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22)) ||
-  obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
+  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22,cartClearance(x,z))) ||
+  obstruction(buildingAt, wet, y === undefined ? footing : ground, x, z, y, mode === 2 && y === undefined)
+const inFlightShade = browneFlightShade(ground.terrain)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : (fleet.active && fleet.parked(x, z, .09, y)) ||
-      obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
-const bikeSolid = (x, z, wheel, shared) =>
-  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
-  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
+    : (mode === 1 && (inFlightShade(x, z, y) || beamAtLens(x, z, y))) ||
+      (mode !== 1 && gardenScreen(x, z, y, ground)) ||
+      (fleet.active && fleet.parked(x, z, .09, y)) ||
+      viewBlocked(buildingAt, wet, ground, x, z, y, cannonMetal)
+const bikeSolid = (x, z, wheel, shared, surface = ground) =>
+  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius,
+    surface===footing ? cartClearance(x,z) : undefined) ||
+  obstruction(buildingAt, wet, surface, x, z, undefined, !wheel, wheel,
     undefined, undefined, undefined, shared)
 // The room judges a rider's middle. While connected, keep what it allows.
 const bikeBlocked = (x, z, wheel) => bikeSolid(x, z, wheel, !!social?.connected)
 // Movement also lets a rider who is already too close ride away.
 const bikeStepBlocked = (x, z, wheel) =>
-  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid))
+  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid), footing)
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
-  bikeStepBlocked(x, z, wheel) ||
   ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
   social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
+// Where a step on foot ends once the people in the way are counted. All of
+// them are weighed together, so one cannot push the walker back out of another.
+function aroundPeople(from, dx, dz, dt) {
+  const to = { x: from.x + dx, z: from.z + dz }
+  const people = [...(ground.peopleNear?.(from, to) ?? []), ...(social?.near(from) ?? []),
+    ...match.people()]
+  const end = walkUp(from, to, people, dt, match.elbow())
+  return [end.x - from.x, end.z - from.z]
+}
+// A cart too slow to knock anyone down stops short of them, as a room requires.
+function cartStopped(x, z, from) {
+  if (fleet.blocked(x, z, p.yaw, from)) return true
+  if (social?.connected ? firmly(p.speed, social.world.motion.rules) : knocks(p.speed)) return false
+  const floor = ground(from.x, from.z)
+  const people = [
+    ...updateWalkers.near()
+      // A companion halts right at the tail, and must not pin the cart there.
+      .filter((v) => !v.fall && v.buddy?.owner !== 1 && Math.abs(ground(v.X, v.Z) - floor) < 1.2)
+      .map((v) => ({ x: v.X, z: v.Z })),
+    ...(social?.near(from) ?? []),
+  ]
+  return cartCrowded(from, { x, z, yaw: p.yaw }, people)
+}
 function onUpperWalk(){
-  if(stairY===undefined)return false
+  if (stairY === undefined)
+    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() > 0
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
   return stairY>ground(p.x,p.z)+clearance
 }
@@ -433,6 +497,8 @@ function selectMode(button, selected) {
   button.setAttribute('aria-pressed', selected)
 }
 function setMode(m) {
+  // A round is played on foot.
+  if (m !== 0 && hide.restricted()) return
   if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
     modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
     return
@@ -451,22 +517,42 @@ function setMode(m) {
   driveSound.stop()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
+  if (m === 1) footing.reset()
   mode = m
   if (m !== 1) {
     if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
-    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, ground, bikeBlocked) : !blocked(x, z)
+    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, footing, bikeStepBlocked) : !blocked(x, z)
     // Prefer an orientation that fits the current path over relocating
     // the player when mounting alongside a wall or on a narrow bridge.
     if (m === 2 && !fits(p.x, p.z) && !bikeBlocked(p.x, p.z, false)) {
       for (const turn of [1, -1, 2, -2, 3, -3, 4]) {
         const yaw = p.yaw + turn * Math.PI / 8
-        if (canRide(p.x, p.z, yaw, ground, bikeBlocked)) {
+        if (canRide(p.x, p.z, yaw, footing, bikeStepBlocked)) {
           p.yaw = yaw
           break
         }
       }
+    }
+    // A metre-wide nudge can clear a narrow gallery or reset its floor
+    // history. Try small shifts on this landing first. If the handlebars
+    // still won't fit, stay on foot instead of relocating to the path below.
+    if (m === 2 && !fits(p.x,p.z) && footing.level()) {
+      const here = footing(p.x,p.z)
+      let spot
+      for (const r of [.08,.16,.32,.48,.64]) {
+        for (let i=0; i<16; i++) {
+          const x=p.x+r*Math.cos(i*Math.PI/8), z=p.z+r*Math.sin(i*Math.PI/8)
+          if (Math.abs(footing(x,z)-here)<.38 && fits(x,z)) {
+            spot = { x,z }
+            break
+          }
+        }
+        if (spot) break
+      }
+      if (spot) Object.assign(p,spot)
+      else m = mode = 0
     }
     if (stairY===undefined && !fits(p.x, p.z))
       for (let r = 1; r < 130; r++) {
@@ -497,6 +583,7 @@ function setMode(m) {
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
+  if (hide.restricted()) return
   rooms.leave()
   Object.assign(p, overview())
   setMode(1)
@@ -513,6 +600,11 @@ function help() {
         ['Bike · pedal / steer', 'W S / A D'],
         ['Bike or cart · orbit camera', 'Drag'],
         ['Bike or cart · brake', 'Space'],
+        ['Soccer · kick a ball in reach (hold for power)', 'Space'],
+        ['Soccer · soft pass', 'F'],
+        ['Soccer match · start one near a pitch', 'G'],
+        ['Match · shoot / pass or call / lob', 'Space / F / R'],
+        ['Match · tackle / slide / camera', 'Q / C / V'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
         ['Enter building / nearby activity', 'E'],
@@ -524,6 +616,7 @@ function help() {
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
+        ['Crouch on foot', 'C'],
         ['Walk / Fly / Bike', '1 / 2 / 3'],
         ['Ground view · follow or first person', 'V'],
         ['Map / Labels', 'M / L'],
@@ -533,6 +626,7 @@ function help() {
         .join('') +
       '<p>Open the map and choose Walk, Fly or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
       '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>' +
+      '<p>Near a soccer ball on a touchscreen, tap Kick (hold it for a harder shot) or Pass.</p>' +
       '<p>Release to coast. Pull back or press S to brake, then keep holding to reverse.</p>',
     'help',
   )
@@ -573,7 +667,7 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="clearVisits">Reset walk, hunts and café order</button><button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
+      '<button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
       '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
@@ -590,6 +684,10 @@ function settings() {
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
+  if (hide.restricted()) {
+    groundView.value = 'first'
+    for (const id of ['#interiors', '#home', '#groundView', '#photo', '#evidence-open']) $(id).disabled = true
+  }
   if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
@@ -617,19 +715,12 @@ function settings() {
   $('#diagnostics').onclick = async event => {
     const button = event.currentTarget
     try {
-      const { diagnostics } = await import('./diagnostics')
+      const { diagnostics } = await import('./app/diagnostics')
       if (dialog.open && button.isConnected)
         diagnostics({ stats, startup, contextLosses, graphics, renderer, release, localRooms, settings })
     } catch {
       button.textContent = 'Performance panel unavailable. Try reconnecting.'
     }
-  }
-  $('#clearVisits').onclick = event => {
-    resetTourProgress()
-    resetCafeOrder()
-    games.hunts.clear()
-    event.currentTarget.textContent = 'Walk, hunts and order cleared'
-    event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
 }
@@ -657,6 +748,7 @@ function develop() {
   take?.()
 }
 const outdoorView = () => ({
+  deck: mode === 1 || fleet.active ? undefined : footing.level(),
   ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
 })
 async function reportFix() {
@@ -715,6 +807,7 @@ async function telescope() {
       stars, instant: ms, options: skyOptions, key: tracked, back: time,
       aim(instant, { yaw, pitch }, key) {
         dialog.close()
+        if (hide.restricted()) return
         if (customs.active) customs.select(null, ms)
         games.stop()
         replay.stop()
@@ -831,7 +924,7 @@ function time() {
   }
 }
 function mini() {
-  guide.openMap()
+  if (!hide.restricted()) guide.openMap()
 }
 ui({ help, settings, mini, time })
 $('#roomMap').onclick = mini
@@ -843,7 +936,7 @@ const guide = tour(
   p,
   setMode,
   (canvas, marker, radius, x, z, path) => {
-    map(canvas, marker, radius, x, z, path)
+    map(canvas, marker, radius, x, z, path, fleet)
     social?.map(canvas, x, z, radius, path?.indoor)
     friendMarks.map(canvas, x, z, radius, !path?.indoor)
   },
@@ -859,43 +952,55 @@ const guide = tour(
     return caption
   },
   buildingAt,
-  place => rooms.forPlace(place, true),
+  place => hide.restricted() ? undefined : rooms.forPlace(place, true),
   visitLink,
   () => navigation,
 )
 const replay = quakes(events, load)
+function savedSeats(seats, saved) {
+  if (!saved) return seats
+  // Old links can name a seat beyond a nearer one. Keep the current reach checks.
+  return seats.filter(s => Math.hypot(s.x - saved.x, s.z - saved.z) < .001)
+}
 // Reports and the interaction prompt must agree about which seat is in
 // reach. Only a seat from the current scene supplies its height and facing.
-function outdoorSeat(cart) {
+function outdoorSeat(cart, saved) {
   const reach = cart ? Math.min(1.65, Math.hypot(p.x - cart.position.x, p.z - cart.position.z)) : 1.65
-  const chair = inCatalina(p.x, p.z) && patioChair(ground, p, reach)
+  const chair = patioChair(ground, p, reach, savedSeats(ground.chairs, saved))
   if (chair) return { seat: chair, prompt: 'Sit at table' }
-  const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
+  const benches = savedSeats(ground.benches, saved)
+  const seat = benchInReach(benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }
 }
-const scoreline = document.createElement('div')
-scoreline.id = 'score'
-scoreline.setAttribute('role', 'status')
-scoreline.hidden = true
-$('#hud').append(scoreline)
-const soccer = soccerPlay(scene, ground, {
-  show(text) {
-    if (scoreline.hidden !== !text) scoreline.hidden = !text
-    if (text && scoreline.textContent !== text) scoreline.textContent = text
-  },
-}, () => social?.connected
+const soccer = kickaround(scene, ground, $('#hud'), () => social?.connected
   ? { now: social.now(), balls: social.world.soccer, send: social.send }
-  : undefined)
+  : undefined, {
+  p,
+  canKick: () => mode === 0 && canPlay(),
+  sprint: () => shiftHeld(keys) || sprinting,
+  audio: () => musicOutput() ?? ambient.output,
+})
+// A match against the CPUs on either pitch.
+const match = matchPlay({
+  scene, ground, cam, p, keys, visit, soccer,
+  room: () => social?.connected ? social : undefined,
+  modeIs: (wanted) => mode === wanted,
+  notice: (text) => modal('Soccer match', '<p>' + text + '</p>', 'games'),
+})
 // On foot or on a bike, outdoors, with nothing else going on.
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
-  !photo && !p.seat && !p.knockdown && !p.fall
+  !photo && !p.seat && !p.knockdown && !p.fall && !roundHeld
 const kickOffer = () => mode === 0 && canPlay()
-  ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
+  ? soccer.offer(p, () => shiftHeld(keys) || sprinting) : undefined
 const rooms = places(p, replay, () => {
+  // A round has the prompt to itself: a tag, or nothing. No doors or seats.
+  if (roundHeld) return hide.offer()
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
   if (fleet.active) return [social?.passenger ? 'Leave cart' : 'Park cart', () => setMode(0)]
+  // A match has the prompt to itself: no doors or benches in the middle of play.
+  if (match.active) return match.offer() ?? ['', () => {}]
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
@@ -905,9 +1010,11 @@ const rooms = places(p, replay, () => {
     if (place) return [place.prompt, () => {
       const { seat } = place
       const sit=()=>{
+        // A shared seat can be granted after a round has started.
+        if (hide.restricted()) return
         p.seat = seat
         p.seatArm = undefined
-        p.yaw = seatYaw(seat, ground, blocked)
+        p.yaw = seatYaw(seat, ground, sight)
         p.pitch = 0
         reset()
       }
@@ -932,7 +1039,12 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
+}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), position => {
+  // Each window renderer decides whether a view really reaches the campus.
+  // This includes the ninth-floor lookout, the terrace and the café.
+  blocks.start()
+  detailCarts(position)
+})
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
@@ -953,9 +1065,21 @@ const navigation = directions({
   world: {
     ground,
     bikeBlocked,
+    cartBlocked: (x, z) => fleet.parked(x, z, .52) ||
+      obstruction(buildingAt, wet, ground, x, z, undefined, true, false, .52),
+    cartRolls: (from, to) => cartRolls(ground, from, to),
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
+  onViewpoint(place) {
+    // Both stories start on the same patch of lawn. A change of story
+    // can end a local performance without moving outside its radius.
+    if (customs.active && (place.i === 53 || place.i === 54)) {
+      ms = customs.select(null, ms)
+      drawn = null
+    }
+    guide.reach(place)
+  },
   origin(bike) {
     if (onUpperWalk() || fleet.active) return
     if (atHome() && !rooms.inside) return { x: -11, z: 103, yaw: -1.27 }
@@ -964,7 +1088,7 @@ const navigation = directions({
     return { x, z, yaw, mounted: mode === 2 && !rooms.inside }
   },
   depart(bike, flight) {
-    if (fleet.active) return false
+    if (fleet.active || hide.restricted()) return false
     if (flight) {
       if (mode !== 1 || rooms.inside) setMode(1)
       return true
@@ -980,7 +1104,86 @@ const navigation = directions({
   },
 })
 
+// Hide-and-seek. A room's round reaches `hide` through together/client,
+// practice against computer players through soloHide.
+hide.attach(hideHud($('#hud')))
+const practice = soloHide({
+  scene, ground, p, cam, modal,
+  // Up a walkway's stair or on the cannon, the visitor is out of ground reach.
+  height: () => stairY ?? perch ?? footing(p.x, p.z),
+  // Computer players walk the ground itself, not the visitor's stairs.
+  blocked: (x, z) => fleet.parked(x, z, .22) || obstruction(buildingAt, wet, ground, x, z),
+  place(pose) {
+    leaveForRound()
+    teleport({ ...pose, y: pose.y ?? ground(pose.x, pose.z) })
+    social?.jump()
+  },
+})
+// Crouching is for walking outdoors with nothing else going on.
+const mayCrouch = () => mode === 0 && !rooms.inside && !fleet.active && !p.seat &&
+  !p.knockdown && !games.running && !match.active && !crew.busy
+function toggleCrouch() {
+  if (mayCrouch()) crouch.toggle()
+}
+const crouchButton = $('#crouch')
+// A second finger sends no click while the first holds the stick. A click
+// with no press behind it came from the keyboard.
+crouchButton.onpointerdown = e => {
+  e.preventDefault()
+  toggleCrouch()
+}
+crouchButton.onclick = e => {
+  if (!e.detail) toggleCrouch()
+}
+let crouchShown = false
+function syncCrouch(dt) {
+  const afoot = mayCrouch()
+  if (!afoot) crouch.set(false)
+  p.crouch = crouch.on
+  // Ease into the squat. Whatever ends a crouch ends it at once.
+  const squat = +crouch.on
+  p.squat = !afoot ? 0 : Math.abs(squat - (p.squat ?? 0)) < .005 ? squat
+    : T.MathUtils.damp(p.squat ?? 0, squat, 14, dt)
+  if (crouchButton.hidden === afoot) crouchButton.hidden = !afoot
+  if (crouchShown !== crouch.on) {
+    crouchShown = crouch.on
+    crouchButton.setAttribute('aria-pressed', crouchShown)
+  }
+}
+// Whatever the visitor was doing ends as a round takes hold. The room places
+// them with teleport, practice with place, and either can come first.
+function leaveForRound() {
+  match.leave()
+  navigation.stop()
+  games.stop()
+  if (customs.active) ms = customs.select(null, ms)
+  if (photo) photoMode(false)
+  rooms.leave()
+  p.seat = null
+  if (mode !== 0 || fleet.active) setMode(0)
+}
+function syncRound(now, dt) {
+  hide.tick(now, dt)
+  const held = hide.restricted(), active = hide.active()
+  if (held !== roundHeld) {
+    roundHeld = held
+    document.body.classList.toggle('hide-round', held)
+    if (held) leaveForRound()
+    friendsMoved = true
+    lastUpdate = -Infinity
+    drawn = null
+  }
+  // A cart seat or a door can be granted late, and a game opened from the menu.
+  if (held && rooms.inside) rooms.leave()
+  if (held && (mode !== 0 || fleet.active)) setMode(0)
+  if (held && games.running) games.stop()
+  // Everyone sees the same cover. Computer players move on their own, so
+  // practice repaints every frame.
+  if (fairCover(active) || (active && hide.round().solo)) drawn = null
+}
 const games = gamesUI({
+  hide: practice,
+  hoopsReserved: () => social?.hoopsReserved(),
   rooms,
   p,
   guide,
@@ -989,6 +1192,7 @@ const games = gamesUI({
   scene,
   ground,
   replay,
+  match,
   sky: {
     get: () => [ms, speed],
     set: (t, v) => {
@@ -997,6 +1201,7 @@ const games = gamesUI({
     },
   },
 })
+const marketPrompts = cafePrompts(rooms, () => social)
 const talk = document.createElement('button')
 talk.className = 'glass'
 talk.id = 'talk'
@@ -1031,7 +1236,7 @@ friendChanges.addEventListener('change', () => {
   friendsMoved = true
 })
 talk.onclick = () => {
-  if (nearby) {
+  if (nearby && !hide.restricted()) {
     if (social?.connected) {
       social.action('talk',{student:nearby.id})
       dialog.addEventListener('close',()=>social.action('talk',{student:null}),{once:true})
@@ -1040,8 +1245,21 @@ talk.onclick = () => {
   }
 }
 // The frame loop stops in a hidden tab while the music plays on.
+const catalog = typeof __GAME_SCORE__ === 'undefined' ? null : __GAME_SCORE__
+const query = new URLSearchParams(location.search)
+const audition = catalog?.games.find(g => g.key === query.get('game'))
+const recording = audition && catalog.tracks.find(t => t.id === query.get('score'))
+const musicActivity = () => match.musicActivity ?? games.musicActivity
+const gameMusic = catalog && {
+  create: gameScore,
+  catalog,
+  activity: musicActivity,
+  sprintTime: () => games.sprintTime,
+  trial: {},
+}
 music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
-  held: !!games.running && speed !== 1 }))
+  held: !!games.running && speed !== 1 }), gameMusic,
+  musicContext(p, () => rooms.location()?.code, () => mode === 1, musicActivity, () => customs.active))
 musicOutput = music.output
 document
   .querySelectorAll('.mode')
@@ -1053,9 +1271,12 @@ const reset = () => {
   driveSound.stop()
   cancelLook()
   cancelStick()
+  soccer.cancel()
+  match.cancelHold()
 }
 let photo = false
 function photoMode(enabled) {
+  if (enabled && hide.restricted()) return
   photo = enabled
   document.body.classList.toggle('photo', enabled)
   $('#hud').style.visibility = enabled ? 'hidden' : ''
@@ -1079,7 +1300,7 @@ onblur = reset
 window.addEventListener('focus', syncCartSound)
 dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
-  if (dialog.open || leaveKey(e)) return
+  if (dialog.open || leaveKey(e) || match.key(e)) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
     photoMode(!photo)
     return
@@ -1098,10 +1319,10 @@ onkeydown = (e) => {
       if (!e.repeat) games.shoot()
       return
     }
-    if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
+    if (games.frozen || !/^(Key[WASD]|Shift(Left|Right)|Arrow.+)$/.test(e.code)) return
   }
-  // Space kicks too. It does nothing else on foot.
-  if (e.code === 'Space' && !e.repeat) kickOffer()?.[1]()
+  // Space and F kick a ball in reach. Neither does anything else on foot.
+  soccer.down(e.code, e.repeat)
   keys[e.code] = true
   syncCartSound()
   // Space is held to brake or climb. Cancel its repeats too, or releasing
@@ -1111,9 +1332,13 @@ onkeydown = (e) => {
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
   if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
-  if (e.code === 'KeyT' && !talk.hidden) talk.click()
+  if (rooms.inCafe) marketPrompts.key(e.code)
+  else if (e.code === 'KeyT' && !talk.hidden) talk.click()
+  // In flight C still descends, and a match keeps it for the slide.
+  if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey) toggleCrouch()
   if (e.code === 'KeyI') {
     e.preventDefault()
+    if (hide.restricted()) return
     if(photo)photoMode(false)
     rooms.browse()
   }
@@ -1126,14 +1351,22 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
+  match.keyup(e)
+  soccer.up(e.code, !dialog.open)
   keys[e.code] = false
   // macOS sends no keyup for a letter let go while Command is held.
-  if (e.key === 'Meta') for (const code in keys) keys[code] = false
+  if (e.key === 'Meta') {
+    for (const code in keys) keys[code] = false
+    soccer.cancel()
+    match.cancelHold()
+  }
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
 const cancelLook = dragControl(canvas, (event, dx, dy) => {
   drag += Math.abs(dx) + Math.abs(dy)
+  // The match camera is fixed, and running turns the player.
+  if (match.ownsCamera()) return
   if (mode === 2) {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
@@ -1147,7 +1380,7 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
   looking = false
   if (event?.type !== 'pointerup' || drag >= 4) return
   if (photo) return photoMode(false)
-  if (event.pointerType === 'mouse' && !document.pointerLockElement)
+  if (event.pointerType === 'mouse' && !document.pointerLockElement && !match.active)
     canvas.requestPointerLock?.()?.catch(() => {})
 })
 
@@ -1160,7 +1393,9 @@ const cancelStick = dragControl(stick, event => {
   touch[0] = T.MathUtils.clamp(dx / 34, -1, 1)
   touch[1] = T.MathUtils.clamp(forward / 34, -1, 1)
   // Leave room to steer without repeatedly crossing the sprint threshold.
-  sprinting = !games.running && forward > (sprinting ? 42 : 55)
+  // A match runs any way on the screen, so any hard push sprints.
+  const push = match.ownsCamera() ? Math.hypot(dx, forward) : forward
+  sprinting = !games.running && push > (sprinting ? 42 : 55)
   stick.classList.toggle('sprinting', sprinting)
   const scale = 30 / Math.max(34, Math.hypot(dx, forward))
   knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
@@ -1214,7 +1449,7 @@ const miniView = { x: 0, z: 0, r: 128, mini: true }
 const miniCanvas = $('#mini canvas')
 let friendsMoved = false
 let mapX, mapZ, mapYaw, mapTime = -Infinity
-let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
+let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false, turnedAt = -Infinity
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
 // Most losses restore within a moment. Say something when this one does not.
@@ -1246,13 +1481,16 @@ canvas.addEventListener('webglcontextrestored', () => {
   clearTimeout(lostTimer)
   lostNotice.replaceChildren()
   renderer.info.autoReset = false
-  if (graphics.choice === 'auto') graphics.select('auto', performance.now())
+  graphics.restored(performance.now())
   applyGraphics()
   drawn = null
   rooms.invalidate()
   last = performance.now()
 })
+const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
+const changedView = watchOutdoorView()
+let districtPainted = false
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
     requestAnimationFrame(frame)
@@ -1261,7 +1499,7 @@ function frame(now) {
   // A queued frame can predate initialization or WebGL restoration.
   // Running exponential camera damping backwards can invert the view.
   now = Math.max(now, last)
-  updateSignals(now)
+  if (updateSignals(now, cam) && !photo) drawn = null
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
@@ -1272,7 +1510,7 @@ function frame(now) {
   }
   // The interval ending now belongs to the preceding render. Never train
   // on sky animation, hover, loading, cached frames or a hidden tab.
-  const measuring = activeFrame && !document.hidden && !dialog.open
+  const measuring = !document.hidden && !dialog.open && movement(activeFrame, now - turnedAt)
   stats.record(delta * 1000, measuring && now > startup + 1200, renderer.info.render)
   renderer.info.reset()
   if (graphics.observe(now, measuring)) {
@@ -1280,6 +1518,7 @@ function frame(now) {
     drawn = null
   }
   activeFrame = false
+  syncRound(now, dt)
   const down=social?.prepare()
   if (dialog.open) {
     // The clock and motion pause here. Preview sound while the weather
@@ -1292,15 +1531,23 @@ function frame(now) {
   }
   social?.move(dt)
   if (games.frozen) reset()
-  const fast = keys.ShiftLeft || sprinting
-  let step = dt * (mode === 1 ? 22 : 5) * (fast ? 2 : 1)
+  syncCrouch(dt)
+  const fast = shiftHeld(keys) || sprinting
+  let step = dt * (match.speed(fast) ?? hide.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
+  if (crouch.on) step = Math.min(step, dt * gait.crouch)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  ;[f, s] = match.steer(f, s)
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy || social?.passenger || down) f = s = 0
+  // Two keys walk diagonally at 1.4 times the pace, more than the room allows
+  // a round's players or a crouch.
+  if (roundHeld || crouch.on) step /= Math.max(1, Math.hypot(f, s))
   p.frameTime = dt
-  p.firstPerson = firstPerson()
+  // Under the match camera movement is relative to the screen, not the player.
+  const framed = match.moveYaw()
+  p.firstPerson = framed === null && firstPerson()
   if (!photo) {
     const target = fieldOfView(mode, cam.aspect, p.firstPerson)
     if (target !== cam.fov) {
@@ -1308,14 +1555,16 @@ function frame(now) {
       cam.updateProjectionMatrix()
     }
   }
-  if (f || s || games.running || rooms.inside) p.seat = null
+  if (f || s || games.running || rooms.inside || roundHeld) p.seat = null
   const oldYaw=p.yaw
-  if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
-  p.pitch = T.MathUtils.clamp(
-    p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
-    -1.46,
-    mode === 1 ? Math.PI / 2 : 1.46,
-  )
+  if (framed === null) {
+    if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
+    p.pitch = T.MathUtils.clamp(
+      p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
+      -1.46,
+      mode === 1 ? Math.PI / 2 : 1.46,
+    )
+  }
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
   let startX = p.x,
     startZ = p.z
@@ -1331,11 +1580,11 @@ function frame(now) {
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
     s = 0
-    p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
+    p.pitch = ridingPitch(p.pitch, p.firstPerson, !!fleet.active)
   }
-  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
-  let a = Math.sin(p.yaw),
-    b = Math.cos(p.yaw)
+  if(fleet.active && oldYaw!==p.yaw && cartStopped(p.x,p.z,{x:p.x,z:p.z,yaw:oldYaw}))p.yaw=oldYaw
+  let a = Math.sin(framed ?? p.yaw),
+    b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
   if (mode === 1 && lift) {
     const terrain = ground(p.x, p.z)
@@ -1351,39 +1600,54 @@ function frame(now) {
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     const at = social?.connected && rooms.location()?.here
     const before = at && { x: at.x, z: at.z }
-    rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
-    // Indoors as outside, stop against a teammate instead of passing into them.
-    if (before && social.blocks(before, at)) Object.assign(at, before)
+    let dx = (a * f + b * s) * stride, dz = (-b * f + a * s) * stride
+    // Indoors as outside, walk round a teammate instead of into them.
+    // Campus walkers stand in other coordinates, so they are not counted here.
+    if (before) {
+      const to = walkUp(before, { x: before.x + dx, z: before.z + dz }, social.near(before), dt)
+      dx = to.x - before.x
+      dz = to.z - before.z
+    }
+    rooms.walk(dx, dz)
+    if (before && social.blocks(before, at, false, hardStop)) Object.assign(at, before)
   }
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
-    bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
-  } else
+    bikeBlockedStep = !ride(p, turn, f * step, footing, bikeStepBlocked, bikeTraffic)
+  } else {
+    let dx = (a * f + b * s) * step, dz = (-b * f + a * s) * step
+    match.face(dx, dz)
+    // People never block on stairs, galleries or the gun, where there is no
+    // room to get round them.
+    if (mode === 0 && !fleet.active && perch === undefined && stairY === undefined &&
+        walkingStep(p.x + dx, p.z + dz) === undefined)
+      [dx, dz] = aroundPeople(p, dx, dz, dt)
     move(
       p,
-      (a * f + b * s) * step,
-      (-b * f + a * s) * step,
+      dx,
+      dz,
       (x, z) => {
-        if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if(fleet.active)return cartStopped(x,z,p)
+        if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt
-          return flightBlocked(buildingAt, wet, ground, x, z, eye)
+          return flightBlocked(buildingAt, wet, ground, x, z, eye, p)
         }
         const next=walkingStep(x,z)
         if(next===undefined){
           if(stairY!==undefined && stairY>startLevel(x,z)+.45) return true
           // The turning barrel carries its rider, who cannot step until it stops.
           if(perch!==undefined && cannonCarries()) return true
-          const from = stairY ?? perch ?? ground(p.x,p.z), to = ground(x,z)
+          const from = stairY ?? perch ?? footing(p.x,p.z), to = footing(x,z)
           const deck = cannonDeck(x,z)
           if(deck!==undefined && deck>to-.08 && passableStep(from,deck)){
             perch=deck
             stairY=undefined
             return false
           }
-          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z) ||
-            social?.blocks(p, {x,z})) return true
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z,false,hardStop) ||
+            social?.blocks(p, {x,z}, false, match.elbow() ?? hardStop)) return true
           // The raised or moving gun holds a visitor. Once it rests low they can hop off.
           if(perch!==undefined && cannonHolds(from,to)) return true
           if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
@@ -1395,15 +1659,25 @@ function frame(now) {
       },
       mode !== 2,
       mode === 0 ? groundStride : undefined,
+      mode === 1 && social?.connected ? social.flightStep : undefined,
     )
+  }
+  match.constrain(p, dt)
+  // A round keeps its players in the play area. A pull back that would end
+  // inside a wall undoes the step instead.
+  if (roundHeld && hide.constrain(p) && blocked(p.x, p.z)) Object.assign(p, { x: startX, z: startZ })
+  // Every frame, indoors too, so a match can tell that its player has left.
+  if (match.tick(now, dt, canPlay())) drawn = null
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
-  // Ease out of a teammate whose screen let them walk into this player.
-  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
+  if (soccer.frame()) drawn = null
+  // Ease out of a teammate whose screen let them walk into this player. Not in
+  // a round: a push adds to the pace and would shift a blindfolded seeker.
+  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined && !roundHeld) {
     const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)
     if (push?.[0] || push?.[1]) {
       if (rooms.inside) rooms.walk(...push)
-      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(ground(p.x, p.z), ground(x, z)))
+      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(footing(p.x, p.z), footing(x, z)))
     }
   }
   // A visitor on the gun is drawn toward the middle of its spine as they walk.
@@ -1411,11 +1685,7 @@ function frame(now) {
     const [x, z] = cannonSpine(startX, startZ, p.x, p.z)
     Object.assign(p, { x, z })
   }
-  let under = mode === 1 && buildingAt(p.x, p.z)
-  if (under) {
-    const groundY = ground(p.x, p.z)
-    p.alt = Math.max(p.alt, roofAt(under, p.x, p.z, groundY + p.alt) - groundY + 2)
-  }
+  if (mode === 1) p.alt = settledAltitude(buildingAt, ground, p)
   if (perch !== undefined) {
     // The spine moves under a standing visitor and may leave them in the air.
     const deck = mode === 0 && !rooms.inside ? cannonDeck(p.x, p.z) : undefined
@@ -1434,7 +1704,7 @@ function frame(now) {
     // A rider stands on the barrel where it is now.
     if (perch !== undefined) perch = cannonDeck(p.x, p.z) ?? perch
     // The falling barrel must not close over a visitor standing below it.
-    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && blocked(p.x, p.z)) {
+    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && !hide.blind() && blocked(p.x, p.z)) {
       const clear = cannonAside(p.x, p.z).find(([x, z]) => !blocked(x, z))
       if (clear) Object.assign(p, { x: clear[0], z: clear[1] })
     }
@@ -1444,13 +1714,14 @@ function frame(now) {
   }
   p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
   if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
-  const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
+  const surface = mode === 1 || rooms.inside || fleet.active ? ground : footing
+  const floor = supportedHeight(p, stairY ?? perch ?? surface(p.x, p.z), dt)
   // What a walker sees on stairs. Everything else keeps the real floor.
   const seen = mode === 0 && !p.fall && perch === undefined && !rooms.inside
-    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? ground(x, z) : walkingStep(x, z) ?? floor,
+    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? surface(x, z) : walkingStep(x, z) ?? floor,
       p.x, p.z, p.x - startX, p.z - startZ, floor, dt)
     : floor
-  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77), p.z)
+  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77 - squatDrop * p.squat), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   // A rider held at a wall must restart from rest, even if they keep
@@ -1466,10 +1737,15 @@ function frame(now) {
     ms = customs.select(null, ms)
     drawn = null
   }
-  const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
-    floor: seen,
-    heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
-  } : null
+  let walk = null
+  if (mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash)) {
+    const facing = distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw
+    // A crouched hider who stands still keeps their tail where it is.
+    walk = {
+      floor: seen,
+      heading: crouch.on ? crouch.heading(facing, distance > 0, hide.role() !== 'seeker') : facing,
+    }
+  }
   const tilt =
     mode === 2
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
@@ -1481,11 +1757,19 @@ function frame(now) {
   }
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
-  if (doors(p,dt)) drawn = null
+  // Without a sight line the player stays in view and no chase camera runs.
+  const onMatchCamera = match.ownsCamera()
+  avatar(mode, now, bank, cam.aspect, p, surface, travel, onMatchCamera ? undefined : sight,
+    photo || starGuide, fleet.active, walk)
+  if (onMatchCamera) match.camera(cam, dt)
+  setLeafView(cam.position, mode===1 && !onMatchCamera ? p.flightArm : 0)
+  // Flying over or standing indoors does not open the doors on campus.
+  if (doors(mode === 1 || rooms.inside ? null : p, dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
+    // A time set by hand, not one that ran on: show that hour's crowd at once.
+    if (Math.abs(ms / 60000 - minute) > 30) updateWalkers.retime()
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
     porchTime(hour, minute)
@@ -1498,29 +1782,26 @@ function frame(now) {
     // Knocking someone down takes the speed out of the bike.
     if (state.bumped) stopRolling(p)
     nearby =
-      mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
+      mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active || roundHeld
+        ? null : state.friend
     if (!nearby) talk.hidden = true
-    animate = swim(now, cam.position) || state.active
+    marketPrompts.update(!games.running && !photo && !roundHeld)
+    animate = swim(now, cam.position, cam, rooms.inside ? null : cam) || state.active
     friendsMoved = true
     lastUpdate = now
+  } else if (photo && !drawn) {
+    // A zoom can paint its only frame between animation ticks.
+    swim(now, cam.position, cam)
   }
   const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
-  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
+  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside, sunlight)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
-  const label = clock(ms)
-  if ($('#time').textContent !== label) {
-    $('#time').innerHTML =
-      icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
-    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
-  }
+  if (match.active && !rooms.inside) floodlight(sky, nightLight.value)
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
-  $('#compass div').style.transform =
-    'translateX(' +
-    -((((((heading * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
-    'px)'
+  updateHud(ms, minute, sunlight.elevation, heading)
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
     miniView.x = p.x
@@ -1534,15 +1815,31 @@ function frame(now) {
   // Friend pins follow the map just drawn and the walkers' latest step.
   if (friendsMoved) {
     friendsMoved = false
-    friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
+    friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo && !roundHeld, now)
   }
   replay.tick(cam, delta)
-  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
+  // Resolve this step's destination before the room offer and article.
+  // Otherwise the first arrival frame can still enter the previous stop.
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
+  // A tag is offered on stairs and galleries too.
+  const entryCode = rooms.update(games, roundHeld ? 0 : onUpperWalk()?1:mode, !!(f || s), guide.arrival, navigation.reachedEntrance,
+    () => soccer.inReach(p) ? undefined : match.offer())
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside || roundHeld, entryCode, customs.active)
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
+  if (!districtPainted) {
+    if (blocks.active.value) {
+      // A delayed decode may finish while the camera is stationary.
+      districtPainted = true
+      drawn = null
+      rooms.invalidate()
+    } else if (!blocks.requested && wantsDistrict(p, mode === 1, rooms.inside)) {
+      blocks.start()
+    }
+  }
+  // Hoops can render the court directly before the ordinary interior pass.
+  if (rooms.inGym) rooms.courtTime(hour, minute)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
@@ -1552,6 +1849,7 @@ function frame(now) {
   previousYaw = p.yaw
   previousPitch = p.pitch
   previousOrbit = p.orbit
+  if (turning) turnedAt = now
   if (rooms.inside) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.
@@ -1571,25 +1869,9 @@ function frame(now) {
   const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute, mode === 1 ? p.alt : 0)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
-  const signature = [
-    cafeReady,
-    cam.position.x,
-    cam.position.y,
-    cam.position.z,
-    cam.fov,
-    p.pitch,
-    p.yaw,
-    p.orbit,
-    mode,
-    !!fleet.active,
-    fleet.active && p.braking,
-    low,
-    renderWidth,
-    renderHeight,
-    Math.floor(ms / 15000),
-  ].join('/')
   if (
-    drawn !== signature ||
+    changedView(cam, p, cafeReady, mode, !!fleet.active, low, renderWidth, renderHeight, ms) ||
+    !drawn ||
     (!photo && now - paintedAt >= weatherFrame) ||
     (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
@@ -1606,7 +1888,7 @@ function frame(now) {
       now - paintedAt > 150 &&
       now > hoverAfter)
   ) {
-    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift) || match.busy())
     detailCarts(cam.position)
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
@@ -1617,12 +1899,13 @@ function frame(now) {
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
     paintedAt = now
-    drawn = signature
+    drawn = true
   }
   requestAnimationFrame(frame)
 }
 // Put the visitor into one exact view.
 function showView(at) {
+  footing.reset()
   // A view shared from the report form.
   if (photo) photoMode(false)
   reset()
@@ -1633,7 +1916,7 @@ function showView(at) {
   // can choose a nearby exit and send the last driver pose to a room.
   if (fleet.active) setMode(0)
   else social?.park() // Cancel a pending seat request before a late grant.
-  if (at.room) return rooms.restorePose(at)
+  if (at.room) return rooms.restorePose(at, false, blocked)
   rooms.leave()
   const { mode: travel, seat, cart, ...view } = at
   stairY = perch = undefined
@@ -1653,10 +1936,11 @@ function showView(at) {
   }
   // Place the visitor first so the mode change can move them out of a wall.
   Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+  if (view.deck) footing.restore(view.deck)
   setMode(cart ? 0 : travel)
   if (seat && !roomObjects) {
-    const candidate = outdoorSeat(fleet.nearest(p))?.seat
-    if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+    const candidate = outdoorSeat(fleet.nearest(p), seat)?.seat
+    if (candidate) {
       p.seat = candidate
       p.seatArm = undefined
     }
@@ -1671,6 +1955,8 @@ const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  // A link or the Back button cannot carry a player out of a round.
+  if (hide.restricted()) return
   social?.jump()
   // Back from the tour note dismisses a comparison. Replaying the previous
   // hash would teleport to an old destination or the opening flight.
@@ -1722,6 +2008,7 @@ function visitLink(event) {
     if (photo) photoMode(false)
     return openStories()
   }
+  if (location.hash.startsWith('#inside-') && spaceAt(location.hash.slice(8))?.index) return rooms.landmark(location.hash.slice(8))
   if (/^#inside-043(?:-[b12])?$/.test(location.hash)) return rooms.landmark(location.hash.slice(8))
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
@@ -1898,7 +2185,7 @@ function visitLink(event) {
     '#fox-track': [-93, 558, 0.71, 14, -0.51],
     '#moore-link': [97,-266,0,3,.07],
     '#annenberg-front': [146,-265,-2.73,5,.04],
-    '#bechtel-gate': [55.5, -273, 0, 1.85, 0],
+    '#bechtel-gate': [61.24, -273, 0, 1.85, 0],
     '#san-pasqual': [249, -12, -1.57, 2.3, 0],
     '#wilson-lights': [-243, 222, -0.14, 2.4, 0.06],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],
@@ -1913,6 +2200,7 @@ function visitLink(event) {
   replay.stop()
   // Destination links start at the new location, including #bike from a gallery.
   stairY=undefined
+  footing.reset()
   if (ride) {
     dialog.close()
     setMode(2)
@@ -1950,32 +2238,63 @@ function visitLink(event) {
     }
   } else guide.go(index)
 }
+// Move the visitor somewhere else at once, out of whatever they were doing.
+function visit(at) {
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  if (photo) photoMode(false)
+  rooms.leave()
+  stairY = perch = undefined
+  if (at.room) rooms.restorePose(at, true)
+  else {
+    Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+    setMode(0)
+    p.pitch = at.pitch
+  }
+  mapX = undefined
+  lastUpdate = -Infinity
+  navigation.relocate()
+}
+// The room and practice move people this way, out of whatever they were doing.
+function teleport(at) {
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  if (photo) photoMode(false)
+  rooms.leave()
+  // Leave a cart first: parked afterwards it would pull the visitor back.
+  if (fleet.active) setMode(0)
+  stairY = perch = undefined
+  footing.reset()
+  if (at.room) rooms.restorePose(at, true)
+  else {
+    Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+    footing.restoreHeight(at.y)
+    setMode(0)
+    p.pitch = at.pitch ?? p.pitch
+    // A round's players stand exactly where the room puts them: it refuses
+    // any other pose. No nudge out of an obstacle or earlier knock applies.
+    if (hide.active()) {
+      Object.assign(p, { x: at.x, z: at.z })
+      p.knockdown = undefined
+    }
+  }
+  mapX = undefined
+  lastUpdate = -Infinity
+  navigation.relocate()
+}
 async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
-    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
+    rooms, fleet, scene, cam, sight, ground, footing, p, avatar, enterCart, navigation, miniView, guide,
     walkers: updateWalkers, blocked,
-    games, customs, replay, environment:roomEnvironment,
+    games, customs, replay, environment:roomEnvironment, match,
     mode: () => mode,
     dismount: () => setMode(0),
-    teleport(at) {
-      reset()
-      games.stop()
-      replay.stop()
-      dialog.close()
-      if (photo) photoMode(false)
-      rooms.leave()
-      stairY = perch = undefined
-      if (at.room) rooms.restorePose(at, true)
-      else {
-        Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
-        setMode(0)
-        p.pitch = at.pitch
-      }
-      mapX = undefined
-      lastUpdate = -Infinity
-      navigation.relocate()
-    },
+    teleport,
     invalidate() {
       drawn = null
       rooms.invalidate()
@@ -1995,9 +2314,22 @@ if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') p
 frame(last)
 startup = performance.now()
 $('#loading').remove()
-if (syncClock && darkOutside(ms)) offerDaylight()
+if (recording && !dialog.open) {
+  modal('Game music', '<p id="pairing"></p><button class="primary wide" id="tryGame">Play with music</button>', 'games')
+  $('#pairing').textContent = recording.title + ' · ' + audition.title
+  $('#tryGame').onclick = () => {
+    dialog.close()
+    const url = new URL(location.href)
+    url.searchParams.delete('game')
+    url.searchParams.delete('score')
+    history.replaceState(history.state, '', url)
+    Object.assign(gameMusic.trial, { game: audition.key, id: recording.id })
+    if (!music.output()) $('#music').click()
+    games.open(catalog.games.indexOf(audition))
+  }
+} else if (syncClock && darkOutside(ms)) offerDaylight()
 // Only once the campus is up, so an interrupted load keeps the earlier place.
-const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
+const savePlace = () => keepPlace(rooms.tabPose() ?? outdoorView())
 addEventListener('pagehide', savePlace)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) savePlace()

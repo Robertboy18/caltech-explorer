@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
 import { visitors } from '../src/together/peers'
-import { carts } from '../src/carts'
+import { carts } from '../src/gameplay/carts'
 
 test('a driver outside a window updates on the window clock, even on the final frame', () => {
   const scene = new T.Scene()
@@ -88,4 +88,21 @@ test('a driver outside a window updates on the window clock, even on the final f
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+test('an explicit jump across stacked landings never interpolates through the floor', () => {
+  const peers = visitors({})
+  const pose = { x:73, z:-324, y:4.13, mode:0, room:'', yaw:0, pitch:0 }
+  const player = { id:2, pose }, state = { players:[player], carts:[] }
+  peers.sync(state,1)
+  peers.advance(state,1,1/60)
+  player.pose = { ...pose, y:11.66 }
+  peers.jump(2)
+  peers.advance(state,1,1/60)
+  expect(peers.position(2).y).toBe(11.66)
+  expect(peers.velocity(2)).toBeUndefined()
+  player.pose = { ...player.pose, x:73.4 }
+  peers.advance(state,1,1/60)
+  expect(peers.position(2).x).toBeGreaterThan(73)
+  expect(peers.position(2).x).toBeLessThan(73.4)
 })

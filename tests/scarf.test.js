@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { avatars } from '../src/avatar'
+import { avatars } from '../src/gameplay/avatar'
 
 // The flying beaver is seen from above and behind. Scarf cloth with body
 // surface over it has sunk into the character.

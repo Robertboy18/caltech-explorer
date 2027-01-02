@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { DataUtils } from 'three'
-import { finishShader, finishTable } from '../src/finishTable.js'
+import { finishShader, finishTable } from '../src/materials/finishTable.js'
 
 test('the WebGL finish lookup preserves colour and signed light across texture rows', async ({
   page,

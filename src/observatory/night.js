@@ -6,7 +6,7 @@ import {
   solar,
   starVector,
   toHorizon,
-} from '../astro.js'
+} from '../engine/astro.js'
 
 const hour = 3600000
 const first = pasadenaTime('1900-01-01T00:00')

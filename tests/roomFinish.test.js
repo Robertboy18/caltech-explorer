@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { ShaderLib } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { counterProbe, roomKit } from '../src/roomKit'
-import { campusRoom } from '../src/campusRooms'
-import { uvFinish } from '../src/finishMaps'
-import { grain } from '../src/grain'
+import { counterProbe, polishedFloor, roomKit } from '../src/interiors/roomKit'
+import { campusRoom } from '../src/interiors/campusRooms'
+import { uvFinish } from '../src/materials/finishMaps'
+import { grain } from '../src/materials/grain'
 
 function compile(material, type = 'phong') {
   const { vertexShader, fragmentShader } = ShaderLib[type]
@@ -30,6 +30,9 @@ test('instanced finishes reuse exterior maps, isolate reflective metals and free
     expect(wall.bumpMap).toBe(uvFinish('plaster', 1).bumpMap)
     expect(leather.specularMap).toBe(uvFinish('panel', 1).specularMap)
     expect(cloth.bumpMap).toBe(uvFinish('cloth', 1).bumpMap)
+    expect(kit.scene.userData.roomLight).toBe(true)
+    expect(Number(wall.defines.ROOM_GRAIN)).toBeLessThan(.65)
+    expect(Number(wall.defines.ROOM_GRAIN)).toBeGreaterThan(Number(steel.defines.ROOM_GRAIN))
     const shader = compile(wall)
     expect(shader.uniforms.roomGrain.value).toBe(grain())
     expect(shader.uniforms.roomField.value).toBe(field)
@@ -92,5 +95,46 @@ test('equal fixtures at opposite ends of a room cast equal pools of light', () =
     expect(difference).toBeLessThanOrEqual(1)
   } finally {
     kit.dispose()
+  }
+})
+
+// Thin ceiling lamps came out of the floor as stacks of stripes that crawled
+// as the visitor walked: the blur skipped texels between its samples.
+test('the floor blur leaves no gaps between its samples', () => {
+  stubRoomCanvas()
+  for (const roughness of [0.44, 1, 1.55, 2])
+    for (const size of [[320, 192], [384, 240], [768, 448]]) {
+      const floor = polishedFloor(roomKit(1), -1, -1, 2, 2, {
+        roughness, reflectionSize: size, light: 'vec3 lit=base; float reflection=.1;',
+      })
+      const level = Number(floor.mirror.material.fragmentShader.match(/blurLevel = ([\d.]+)/)[1])
+      // A sample read from level n is at least 2^n texels wide.
+      expect(2 ** level).toBeGreaterThanOrEqual(0.003 * roughness * size[0] - 0.01)
+      expect(2 ** level).toBeGreaterThanOrEqual(0.005 * roughness * size[1] - 0.01)
+      const target = floor.mirror.getRenderTarget()
+      expect(target.texture.generateMipmaps).toBe(true)
+      expect(target.samples).toBe(4)
+    }
+})
+
+test('the default grain is shared across shapes but owned by one room', () => {
+  stubRoomCanvas()
+  const rooms=[roomKit(22),roomKit(22)]
+  try {
+    const woods=rooms.map(k=>{
+      for (const shape of ['box','rounded','drum'])
+        k[shape](0,1,0,1,1,1,'#765432','wood')
+      const surfaces=k.finish().filter(m=>m.name==='wood')
+      expect(surfaces).toHaveLength(3)
+      expect(surfaces[0].defines.ROOM_PLANAR).toBe(1)
+      expect(surfaces[2].defines.ROOM_PLANAR).toBeUndefined()
+      expect(new Set(surfaces.map(m=>m.map)).size).toBe(1)
+      return surfaces[0].map
+    })
+    expect(woods[0]).not.toBe(woods[1])
+    expect(woods[0].isCanvasTexture).toBe(true)
+  } finally {
+    rooms.forEach(k=>k.dispose())
+    vi.unstubAllGlobals()
   }
 })

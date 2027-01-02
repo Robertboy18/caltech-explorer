@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { inside } from '../src/polygons.js'
+import { inside } from '../src/engine/polygons.js'
 
 const ready = (page) => expect(page.locator('#loading')).toHaveCount(0, { timeout: 180000 })
 async function open(page) {
@@ -13,13 +13,17 @@ async function reload(page) {
   await ready(page)
 }
 // The report file states the current view, whatever this build remembers.
-async function view(page) {
+async function report(page) {
   await page.locator('#settings').click()
   await page.locator('#report').click()
   const saved = page.waitForEvent('download')
   await page.locator('#reportText').click()
   const text = readFileSync(await (await saved).path(), 'utf8')
   await page.locator('#close').click()
+  return text
+}
+async function view(page) {
+  const text = await report(page)
   const [x, z, yaw, pitch, alt, mode] = text.match(/#at=([^\s]*)/)[1].split(',').map(Number)
   return { x, z, yaw, pitch, alt, mode }
 }
@@ -105,6 +109,22 @@ test('a room and a bike ride are picked up too', async ({ page }) => {
   await reload(page)
   await expect(page.locator('#roomType')).toContainText('Red Door')
   await expect(page.locator('#exitGym')).toBeVisible()
+})
+
+test('after a reload indoors, Exit returns to the door that was used', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#at=16.5,-287.5,1.57,-0.04,0,0,first')
+  await ready(page)
+  await page.locator('#interact', { hasText: /^Enter .*Bechtel/ }).click({ timeout: 90000 })
+  await expect(page.locator('#exitGym')).toBeVisible({ timeout: 90000 })
+  const indoors = (await report(page)).match(/#room=\S+/)[0]
+  await page.evaluate(() => history.replaceState(null, '', '/'))
+  await reload(page)
+  await expect(page.locator('#exitGym')).toBeVisible()
+  expect((await report(page)).match(/#room=\S+/)[0]).toBe(indoors)
+  await page.locator('#exitGym').click()
+  const outside = await view(page)
+  expect(Math.hypot(outside.x - 16.5, outside.z + 287.5)).toBeLessThan(0.5)
 })
 
 test('a place that is now blocked is not restored', async ({ page }) => {

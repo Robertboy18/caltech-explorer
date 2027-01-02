@@ -1,11 +1,11 @@
 import { test, expect } from 'vitest'
-import { obstruction } from '../src/navigation'
-import { placeBuilding } from '../src/foundations'
-import { buildingIndex, roofAt, occupied } from '../src/geo'
-import { parkingSpots } from '../src/carts'
+import { obstruction } from '../src/gameplay/navigation'
+import { placeBuilding } from '../src/world/kit/foundations'
+import { buildingIndex, roofAt, occupied } from '../src/gameplay/geo'
+import { parkingSpots } from '../src/gameplay/carts'
 import { grid, walk } from './terrainFixture'
 import data from '../public/data/campus.json'
-import { cahillEntry, cahillBase } from '../src/covered'
+import { cahillEntry, cahillBase } from '../src/world/kit/covered'
 
 const model = { ...data.buildings.find((o) => o.code === '017') }
 placeBuilding(model, grid.elevation)
@@ -70,7 +70,7 @@ test('a parked cart never straddles the Cahill garden or its rail', () => {
 })
 
 test('the Facilities walk follows both turns of the glazing', async () => {
-  const { glassAt } = await import('../src/cahillPlan')
+  const { glassAt } = await import('../src/world/cahill/cahillPlan')
   const path = data.surfaces.find(
     ([kind, ring]) => kind === 'Path' && ring[0][0] === -49.23 && ring[0][1] === 413.16,
   )
